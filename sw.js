@@ -1,6 +1,6 @@
 // Service Worker: یارییەکە بەتەواوی بە ئۆفلاین کاردەکات.
 // هەر کاتێک فایلێکت گۆڕی، ژمارەی VERSION زیاد بکە تا وەشانە نوێیەکە بگاتە یاریزانەکان.
-const VERSION = 'market-v41';
+const VERSION = 'market-v42';
 const VOICE_SET = '10';      // ئەگەر دەنگی ڕستەیەکی کۆنت گۆڕی، ئەمە زیاد بکە تا دەنگە کۆنەکە لە مۆبایلی یاریزانەکان نەمێنێتەوە
 const FILES = [
   'manifest.json', 'css/style.css', 'js/assets.js',
@@ -22,7 +22,7 @@ const HOME = new URL('./', self.location).pathname;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)
-    .then(c => Promise.all([page(c), c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))]))
+    .then(c => Promise.all([page(c), c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))]))
     .then(() => self.skipWaiting()));
 });
 

@@ -41,7 +41,7 @@ import { setTruck } from './data.js';
 import { tickGoals, setStars, seedStats, weekEnd } from './goals.js';
 import { drawStars } from './world.js';
 import { buildNotes } from './notes.js';
-import { natural, tier, ratio, applyTier, measure } from './look.js';
+import { natural, tier, ratio, applyTier, measure, initLook, reLite, Q } from './look.js';
 import { install, setupInstall, installed } from './install.js';
 import { tickDrive, driveSpeed, driveState, endDrive } from './drive.js';
 import { sfx, startAudio, ambience, suspend, loadTracks, voiceCount, importKhutbas, khutbas, from, hushVoice } from './audio.js';
@@ -59,7 +59,9 @@ function resize() {
 }
 function offset(w = root.clientWidth, h = root.clientHeight) { const s = mode === 'cashier' ? Math.min(380, Math.max(300, w * 0.37)) / 2 : mode === 'title' ? w * 0.17 : 0; s ? camera.setViewOffset(w, h, s, 0, w, h) : camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 function setMode(m) { mode = m; root.dataset.mode = m; offset(); cut(); if (m !== 'play') { releaseTrolley(); stopWalk(); if (!['cam', 'edit'].includes(m)) leaveUp(); if (placing()) decoBtn('no'); if (!['edit', 'cam'].includes(m)) dismount(true); me.jy = me.jv = 0; unlock(); showHighlight(null); } }
-function graphics() { renderer.setPixelRatio(ratio()); applyTier(); setShadows(tier()); renderer.shadowMap.autoUpdate = tier() > 1; resize(); }
+let lastTier = -1; function graphics() { renderer.setPixelRatio(ratio()); if (tier() !== lastTier) { lastTier = tier(); applyTier(); reLite(W.scene, W.env ??= tier() ? environment(renderer) : null); setShadows(tier()); renderer.shadowMap.autoUpdate = tier() > 1; } resize(); }
+/** پیشاندانی ئامادەبوون لە لاپەڕەی دەستپێک، و هەناسەیەک بۆ شاشە لەنێوان کارە قورسەکاندا */
+const step = k => { const e = $('load'); if (e) e.firstElementChild.style.width = k + '%'; return new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 60); }); };
 
 // ───────── دەستلێدان ─────────
 const ray = new THREE.Raycaster(), center = new THREE.Vector2();
@@ -247,11 +249,11 @@ function watch(ms) { if (measure(ms)) graphics(); }
 
 // ───────── ئامادەکردن ─────────
 async function boot() {
-  onWeekSetup(); const had = load(), prize = takePrize(); if (S.open && S.time >= CLOSE_MIN) S.open = false;
+  onWeekSetup(); const had = load(), prize = takePrize(); initLook(); await step(8); if (S.open && S.time >= CLOSE_MIN) S.open = false;
   await Promise.all([document.fonts.load('40px Rudaw', 'کوردی ڵڕێۆ ١٢٣'), document.fonts.load('40px Amiri', 'ٱللَّه'), document.fonts.load('40px Vazirmatn', 'کوردی')]).catch(() => {});
-  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  buildAssets(); await buildNotes(); { const [c, g] = canvas(256, 178); g.fillStyle = '#c9a066'; g.fillRect(0, 0, 256, 178); g.fillStyle = '#a3242f'; g.fillRect(118, 0, 20, 178); g.fillRect(0, 78, 256, 20); A.parcelMat = new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.9 }); }
-  renderThumbs(); await loadFolk(); buildLooks(); natural(A.folk, 'cloth'); portraits(['hemin', 'aram', 'karim', 'rahim', 'son0', 'son1', 'sarkawt', 'sherko', 'dana'], FACES); W.scene.environment = environment(renderer); W.scene.environmentIntensity = 0.5; await buildOutside(); W.dirt = []; setTruck(S.truck); buildStore(); buildDistrict(); syncRides(); buildWeather(); syncStaff();
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !(Q.lite && Q.scale < 0.6 && devicePixelRatio > 1.8), powerPreference: 'high-performance' }); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode !== 'title') save(); try { localStorage.setItem('market-gpu', JSON.stringify({ t: 0, s: 0.55 })); } catch { /* */ } setTimeout(() => location.reload(), 600); }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  await step(16); buildAssets(); await step(28); await buildNotes(); { const [c, g] = canvas(256, 178); g.fillStyle = '#c9a066'; g.fillRect(0, 0, 256, 178); g.fillStyle = '#a3242f'; g.fillRect(118, 0, 20, 178); g.fillRect(0, 78, 256, 20); A.parcelMat = new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.9 }); }
+  await step(36); renderThumbs(); await step(44); await loadFolk(); buildLooks(); await step(54); natural(A.folk, 'cloth'); portraits(['hemin', 'aram', 'karim', 'rahim', 'son0', 'son1', 'sarkawt', 'sherko', 'dana'], FACES); W.scene.environment = Q.lite ? null : (W.env = environment(renderer)); W.scene.environmentIntensity = 0.5; await buildOutside(); await step(66); W.dirt = []; setTruck(S.truck); buildStore(); await step(76); buildDistrict(); await step(84); syncRides(); buildWeather(); syncStaff();
   handMesh = new THREE.Mesh(A.boxGeo, A.boxMat.rice); handMesh.scale.setScalar(0.82); handMesh.visible = false; camera.add(handMesh); W.scene.add(camera);
   setCarrying(inHands); bindUI(); bindCloud(); $('b-cloud').hidden = window !== window.top; loadTracks().then(() => { voiceButton(); if (window === window.top && !WEEK) return connect(() => mode === 'title', () => { if (cloud.ask) $('cloudbox').hidden = false; panel(); if (mode === 'title' && cloud.user && voiceCount()[0]) $('b-voice').hidden = true; }); });
   setEventHooks({ staff: syncStaff, mode: () => mode, paused: () => paused, pause: v => { paused = v; if (v) unlock(); }, rebuild: () => rebuild(), stand: () => { if (mode === 'cashier') exitCashier(); if (hand) dropBox(); }, fade });
@@ -276,10 +278,17 @@ async function boot() {
   $('namebox').addEventListener('submit', e => { e.preventDefault(); S.name = $('name').value.trim() || 'مارکێتی کوردستان'; $('name').blur(); $('namebox').hidden = true; drawSign(); ui.labels(); save(); setTimeout(resize, 250); });
   on('b-new', () => { const b = $('b-new'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('دڵنیایت؟'); return; } import('./state.js').then(m => { m.reset(); location.reload(); }); });
   document.querySelectorAll('#game svg').forEach(s => s.setAttribute('viewBox', '0 0 24 24'));
-  ui.labels(); $('b-start').firstElementChild.textContent = t(had ? 'بەردەوامبوون' : 'دەستپێکردن'); $('b-start').disabled = false; $('b-new').hidden = !had;
+  setMode('title'); graphics(); await step(90); await warm(); $('load').hidden = true; ui.labels(); $('b-start').firstElementChild.textContent = t(had ? 'بەردەوامبوون' : 'دەستپێکردن'); $('b-start').disabled = false; $('b-new').hidden = !had;
   addEventListener('resize', resize); const keep = () => { if (mode !== 'title' && mode !== 'cam') save(); }; document.addEventListener('visibilitychange', () => { suspend(document.hidden); if (document.hidden) { keep(); if (mode !== 'title') autosave(); } }); addEventListener('pagehide', keep); setInterval(keep, 8000); setInterval(() => { if (mode !== 'title') autosave(); }, 180000); addEventListener('online', () => (cloud.user ? autosave() : connect()));
   dressed = decorKey(); if (WEEK) { $('b-cloud').hidden = $('b-new').hidden = true; } else if (prize) { save(); ui.toast(t('خەڵاتی تەحەدای هەفتانە: {x}', { x: iqd(prize) }), 'good'); }
-  setMode('title'); graphics(); requestAnimationFrame(frame); pwa();
+  requestAnimationFrame(frame); pwa();
+}
+/** سێبەرکار و وێنەکان پێش دەستپێکردن ئامادە دەکرێن، تا یەکەم دەستلێدان نەوەستێت */
+async function warm() {
+  try {
+    await Promise.race([renderer.compileAsync(W.scene, camera), new Promise(r => setTimeout(r, 9000))]); await step(95);
+    const seen = new Set(); W.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'normalMap']) if (m[k]?.image && !seen.has(m[k])) { seen.add(m[k]); renderer.initTexture(m[k]); } }); await step(100);
+  } catch (e) { console.warn(e); }
 }
 function switchLang() { setTimeout(buildDistrict); S.lang = S.lang === 'kmr' ? 'ckb' : 'kmr'; const m = A.mat.map; buildAssets(); m?.dispose(); buildStore(); drawScreen(); refreshBoxes(); ui.labels(); if (!$('b-start').disabled) $('b-start').firstElementChild.textContent = t('دەستپێکردن'); save(); }
 const wide = () => { try { Promise.resolve(document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* پشتگیری ناکرێت */ } };
@@ -304,7 +313,7 @@ function photo() {
 function resizeKeep() { const v = camera.fov; graphics(); camera.fov = v; camera.updateProjectionMatrix(); }
 function pwa() {
   setupInstall($('b-install')); $('b-install').addEventListener('click', () => ui.modal(install(), 'inst'));
-  try { if (window === window.top && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* لێرە ڕێگەپێدراو نییە */ }
+  try { if (window === window.top && 'serviceWorker' in navigator && location.protocol.startsWith('http')) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (mode === 'title') location.reload(); }, { once: true }); setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), navigator.serviceWorker.controller ? 1500 : 5000); } } catch { /* لێرە ڕێگەپێدراو نییە */ }
 }
 boot().catch(e => { console.error(e); $('b-start').firstElementChild.textContent = 'ئەم وێبگەڕە 3D پشتگیری ناکات'; });
 // بۆ تاقیکردنەوە لە کۆنسۆڵی وێبگەڕ

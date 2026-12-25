@@ -6,7 +6,7 @@ import { FEET } from './customers.js';
 import { STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, RIVAL, byId, num } from './data.js';
 import { S, feast, cal } from './state.js';
 import { t } from './i18n.js';
-import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
+import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
 import { TEXTS, WALLS } from './faith.js';
 import { buildNav } from './nav.js';
@@ -29,7 +29,7 @@ let store, ceiling, leafL, leafR, goods, highlight, arrow, ghost, sky, sun, hemi
 /** پانیی کۆگا لە تەنیشتی ڕاستی دووکانەکە */
 export const SIDE = 5.95;
 const GATE = -3.3;      // شوێنی دەرگای نێوان دووکان و کۆگا
-export const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
+export const mesh = (g, m, cast = true) => { const L = pack(g), one = q => { const o = new THREE.Mesh(q, m); o.castShadow = cast; o.receiveShadow = true; return o; }; if (L.length === 1) return one(L[0]); const G = new THREE.Group(); for (const q of L) G.add(one(q)); return G; };
 export const wall = (x0, x1, z0, z1) => W.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
 /** کۆکەرەوەی بەشەکان: q بۆ ماددەی سادە، w بۆ دار */
 export function kit() {
@@ -128,7 +128,7 @@ export function setDaylight(min, T0 = 0) {
   for (const m of [A.outMat, T.stoneOut, T.road, T.pave]) m.color.setRGB(r, g, bl); T.pave.roughness = T.road.roughness = 0.95;
   U.uNight.value = night; U.uWet.value = wet; U.uRain.value = wet; U.uSnow.value = sn; U.uHW.value = W.hw; U.uD.value = W.D; U.uShop.value = W.dark ? 1 - W.dark : 1;
   const v = Math.max(-1, Math.min(1, (h - 12.2) / 6.4)), day = 1 - night; dir.set(-v * 0.62 * day + 0.12 * night, 1 - 0.3 * Math.abs(v) * day, 0.44 + 0.12 * day).normalize(); M0.sunD.value.set(-v * 1.1, Math.max(0.05, 0.85 * Math.cos(v * 1.5)), 0.9); placeSun();
-  const dk = 1 - W.dark * 0.78; sun.color.copy(WHITE).lerp(GOLD, warm * 0.75).lerp(COOL, dull * 0.8).lerp(LAMP, night); sun.intensity = (0.55 + 1.95 * g0 * (1 - dull * 0.55) + night * 0.55) * dk; hemi.intensity = (0.98 + 0.12 * k + dull * 0.4 + night * 0.12) * dk; hemi.color.setRGB(0.96 - 0.1 * (1 - night) * (1 - warm), 0.95, 0.94 + 0.08 * (1 - night) * (1 - warm)).lerp(LAMP, night * 0.8); W.scene.environmentIntensity = (0.46 + night * 0.06) * dk;
+  const dk = 1 - W.dark * 0.78; sun.color.copy(WHITE).lerp(GOLD, warm * 0.75).lerp(COOL, dull * 0.8).lerp(LAMP, night); sun.intensity = (0.55 + 1.95 * g0 * (1 - dull * 0.55) + night * 0.55) * dk; hemi.intensity = (hemi.userData.lite || 1) * ((0.98 + 0.12 * k + dull * 0.4 + night * 0.12) * dk); hemi.color.setRGB(0.96 - 0.1 * (1 - night) * (1 - warm), 0.95, 0.94 + 0.08 * (1 - night) * (1 - warm)).lerp(LAMP, night * 0.8); W.scene.environmentIntensity = (0.46 + night * 0.06) * dk;
   W.scene.fog.color.copy(U.uLow.value).multiplyScalar(0.96); W.scene.fog.near = dull ? 26 : 60; W.scene.fog.far = dull ? 210 - wet * 40 : 340; nightShine(W.dark ? night * 0.2 : night); sunPatch(dull, k);
   if (signMat) signMat.emissiveIntensity = 0.12 + night * 0.95 * (W.dark ? 0.1 : 1);
   if (lamps && W.dark) lamps.color.setRGB(0.12, 0.11, 0.1); else if (lamps) lamps.color.setRGB(1.1 + night * 2.4, 0.95 + night * 1.75, 0.6 + night * 0.9);
@@ -562,7 +562,7 @@ export function animateStore(dt, near, tm) {
   const p = flag.geometry.attributes.position, b = flag.geometry.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], u = (1.75 - x) / 1.75; p.setZ(i, Math.sin(x * 4.2 + tm * 3.6) * 0.09 * u + Math.sin(x * 2 + tm * 2.1) * 0.05 * u); p.setY(i, b[i * 3 + 1] - u * u * 0.08); } p.needsUpdate = true;
 }
 /** سێبەر: ٠ نییە، ١ ناوەند، ٢ ورد */
-export function setShadows(q) { sun.castShadow = q > 0; const n = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (W.near) W.near.castShadow = q > 1; W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
+export function setShadows(q) { hemi.userData.lite = q ? 1 : 1.8; sun.castShadow = q > 0; const n = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } W.near?.traverse(o => { if (o.isMesh) o.castShadow = q > 1; }); W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
 export const seeStore = on => { if (store && store.visible !== on) store.visible = on; };

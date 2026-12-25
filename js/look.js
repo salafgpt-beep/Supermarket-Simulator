@@ -10,18 +10,37 @@ export const U = { uNight: v(0), uWet: v(0), uSnow: v(0), uRain: v(0), uTm: v(0)
 export const TAG = { win: 5, leaf: 6, glow: 7, block: 8, wall: 9 };
 
 // ───── پلەی گرافیک: ٠ سووک، ١ ناوەند، ٢ بەرز ─────
-export const Q = { auto: 2, scale: 1 };
+export const Q = { auto: 2, scale: 1, lite: false };
 export const tier = () => ({ low: 0, mid: 1, high: 2 })[S.gfx] ?? Q.auto;
+/** ئەنجامی خێراییی ئەم مۆبایلە لە جارەکانی پێشوو: tier و وردی. بۆیە هەموو جارێک لە سفرەوە تاقی ناکرێتەوە */
+const KEY = 'market-gpu', phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
+export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(tier() === 0); }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ t: next ?? Q.auto, s: Math.round(Q.scale * 100) / 100 })); } catch { /* */ } }; let next = null;
+/** گرافیکی سووک: سێبەرکارێکی زۆر سادەتر بۆ هەموو ماددەکان، بێ ڕەنگدانەوەی دەوروبەر */
+const FULL = THREE.ShaderLib.physical.fragmentShader, inc = a => a.map(k => `#include <${k}>`).join('\n');
+const LITE = `#define LAMBERT
+uniform vec3 diffuse;uniform vec3 emissive;uniform float opacity;
+${inc(['common', 'packing', 'color_pars_fragment', 'uv_pars_fragment', 'map_pars_fragment', 'alphamap_pars_fragment', 'alphatest_pars_fragment', 'emissivemap_pars_fragment', 'bsdfs', 'fog_pars_fragment', 'normal_pars_fragment', 'normalmap_pars_fragment', 'lights_pars_begin', 'lights_lambert_pars_fragment', 'shadowmap_pars_fragment', 'shadowmask_pars_fragment'])}
+void main(){vec4 diffuseColor=vec4(diffuse,opacity);
+ReflectedLight reflectedLight=ReflectedLight(vec3(0.),vec3(0.),vec3(0.),vec3(0.));vec3 totalEmissiveRadiance=emissive;float specularStrength=1.;
+${inc(['map_fragment', 'color_fragment', 'alphamap_fragment', 'alphatest_fragment', 'normal_fragment_begin', 'emissivemap_fragment', 'lights_lambert_fragment', 'lights_fragment_begin', 'lights_fragment_maps', 'lights_fragment_end'])}
+vec3 outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance;
+${inc(['opaque_fragment', 'tonemapping_fragment', 'colorspace_fragment', 'fog_fragment'])}
+}`;
+export function setLite(on) { Q.lite = on; THREE.ShaderLib.physical.fragmentShader = on ? LITE : FULL; }
+/** هەموو ماددەکانی ناو دیمەنەکە بۆ سێبەرکاری نوێ */
+export function reLite(scene, env) { const on = tier() === 0; scene.environment = on ? null : env; if (on === Q.lite) return; setLite(on); scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) { m.defines = { ...m.defines, STANDARD: '', LITE: on ? 1 : 0 }; m.needsUpdate = true; } }); }
 /** ڕێژەی وردیی وێنە بەپێی پلەکە */
-export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = tier(), r = [Math.min(d, 1), Math.min(d, 1.4), Math.min(d, 2)][t]; return S.gfx === 'auto' ? Math.max(0.75, r * Q.scale) : r; };
+export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = tier(), r = [Math.min(d, S.gfx === 'auto' ? 1.6 : 1), Math.min(d, 1.5), Math.min(d, 2)][t]; return S.gfx === 'auto' ? Math.max(0.65, r * Q.scale) : r; };
 const mats = new Set();
 export function applyTier() { const q = tier(); for (const m of mats) if (m.defines.TIER !== q) { m.defines.TIER = q; m.needsUpdate = true; } }
 /** تۆمارکردنی خێراییی هەر وێنەیەک؛ هەر کاتێک قورس بوو، یەک پلە سووکتر دەبێت. true: پێویستە شاشە ڕێک بخرێتەوە */
-let n = 0, sum = 0, good = 0, hold = 0;
+let n = 0, sum = 0, good = 0, hold = 1, calm = 0;
 export function measure(ms) {
-  if (S.gfx !== 'auto' || document.hidden || ms > 400) return false; n++; sum += ms; if (n < 75) return false; const a = sum / n; n = sum = 0; if (hold-- > 0) return false;
-  if (a > 27) { good = 0; if (Q.scale > 0.72) Q.scale = Math.max(0.7, Q.scale - (a > 40 ? 0.3 : 0.15)); else if (Q.auto > 0) { Q.auto--; Q.scale = 1; } else return false; hold = 1; return true; }
-  if (a < 18.5 && Q.scale < 1 && ++good > 8) { good = 0; Q.scale = Math.min(1, Q.scale + 0.1); hold = 2; return true; } return false;
+  if (S.gfx !== 'auto' || document.hidden || ms > 700) return false; n++; sum += ms; if (sum < 900 || n < 6) return false; const a = sum / n; n = sum = 0; if (hold-- > 0) return false; const q0 = Q.scale, min = [0.45, 0.6, 0.6][Q.auto];
+  if (a > 23) { good = 0; if (Q.scale > min + 0.01) Q.scale = Math.max(min, Q.scale * Math.max(0.62, Math.min(0.9, Math.sqrt(18 / a)))); else if (Q.auto > 0) { Q.auto--; Q.scale = 0.8; next = null; } else return false; hold = 1; calm = 12; keep(); return true; }
+  // خێرا بوو: وردی کەم کەم زیاد دەبێت. پلەی بەرزتر تەنها لە کردنەوەی داهاتوودا دادەنرێت تا لەناو یاریدا نەوەستێت
+  if (a < 17.8 && calm-- <= 0 && ++good > 4) { good = 0; if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale + 0.08); hold = 1; } else if (Q.auto < (phone ? 1 : 2) && next === null) { next = Q.auto + 1; } keep(); return Q.scale !== q0; } return false;
 }
 
 // ───── پارچە کۆدەکان ─────
@@ -41,7 +60,7 @@ const FRAG_HEAD = `varying vec3 nW,nN,nP;varying vec2 nT;
 uniform float uNight,uWet,uSnow,uRain,uTm,uHW,uD,uShop;uniform vec3 uDay,uTop,uLow;uniform vec4 uRooms[5];
 float nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.3);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+1.),f.x),f.y);}
-vec3 nLamp(vec3 p){float x=mod(p.x+8.5,17.)-8.5,a=1.+(x*x+(p.z-4.2)*(p.z-4.2))*.085,b=1.+(x*x+(p.z-14.4)*(p.z-14.4))*.085;float h=smoothstep(6.4,3.2,p.y);
+vec3 nLamp(vec3 p){if(uNight<.01)return vec3(0.);float x=mod(p.x+8.5,17.)-8.5,a=1.+(x*x+(p.z-4.2)*(p.z-4.2))*.085,b=1.+(x*x+(p.z-14.4)*(p.z-14.4))*.085;float h=smoothstep(6.4,3.2,p.y);
 float s=smoothstep(uHW+1.6,uHW-1.6,abs(p.x))*exp(-max(p.z,0.)*.42)*step(-.4,p.z)*smoothstep(4.6,2.2,p.y);
 return uNight*(vec3(1.,.7,.36)*h*(smoothstep(7.5,9.,abs(p.x))/(a*a)+1./(b*b))*1.25+vec3(1.,.8,.52)*s*uShop*1.05);}
 vec3 nSky(vec3 r){return mix(uLow,uTop,clamp(r.y*1.7,0.,1.));}`;
@@ -72,7 +91,7 @@ vec3 nG=normalize(nN);vec3 nE=vec3(0.);float nR=0.;
  float nO=smoothstep(.02,.34,nW.z);diffuseColor.rgb*=mix(vec3(1.),uDay+nLamp(nW),nO);
  #endif
  #ifdef SNOWY
- { float s=smoothstep(.45,.8,nG.y+(nz(nW.xz*3.)-.5)*.3)*uSnow; 
+ if(uSnow>.01){ float s=smoothstep(.45,.8,nG.y+(nz(nW.xz*3.)-.5)*.3)*uSnow; 
   #ifndef MULT
   s*=nO*smoothstep(2.1,2.4,nW.y);
   #endif
@@ -80,7 +99,12 @@ vec3 nG=normalize(nN);vec3 nE=vec3(0.);float nR=0.;
  #endif
 #endif
 #ifdef GROUND
- { float o=smoothstep(.0,.3,nW.z);float a=nz(nW.xz*.42)*.62+nz(nW.xz*1.3+7.)*.26+nz(nW.xz*3.7)*.12;
+ { float o=smoothstep(.0,.3,nW.z);
+  #if TIER>0
+  float a=nz(nW.xz*.42)*.62+nz(nW.xz*1.3+7.)*.26+nz(nW.xz*3.7)*.12;
+  #else
+  float a=.5;if(uSnow>.01)a=nz(nW.xz*.42);
+  #endif
   diffuseColor.rgb*=1.-.16*smoothstep(.35,.75,nz(nW.xz*.21+3.))*o;
   #if TIER>0
   float w=uWet*o;diffuseColor.rgb*=1.-.4*w;float pd=smoothstep(.52,.64,a)*w;nR=max(w*.72,pd);
@@ -95,9 +119,9 @@ vec3 nG=normalize(nN);vec3 nE=vec3(0.);float nR=0.;
   #else
   diffuseColor.rgb*=1.-.32*uWet*o;
   #endif
-  float s=uSnow*o*(.72+.28*smoothstep(.3,.6,a));
+  if(uSnow>.01){float s=uSnow*o*(.72+.28*smoothstep(.3,.6,a));
   if(nW.z>5.3&&nW.z<13.){float y=abs(abs(nW.z-9.2)-1.85);s*=mix(.35,1.,smoothstep(.55,1.05,abs(y-.78)+nz(nW.xz*2.)*.25));} else s*=mix(.72,1.,smoothstep(.2,1.2,abs(nW.z-3.5)+nz(nW.xz*1.6)*.7));
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.93,.985)*uDay*(1.+nLamp(nW)/max(uDay,vec3(.08))),s); }
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.93,.985)*uDay*(1.+nLamp(nW)/max(uDay,vec3(.08))),s);} }
 #endif
 #ifdef ROOM
  if(nW.z<-.02&&nW.z>-uD-.15&&abs(nW.x)<uHW+.12){

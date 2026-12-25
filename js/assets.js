@@ -90,6 +90,23 @@ export function part(geo, color, cell = WHITE, mapUV = null) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
 }
+/** تۆڕی گەورە: خاڵە دووبارەکان یەک دەگیرێن، و ئەگەر زۆر پان بوو بە پارچەی ١٦ مەتری دەبڕدرێت، تا تەنها ئەوەی دەبینرێت بکێشرێت */
+export function pack(g, cell = 16) {
+  const p = g.attributes.position, c = g.attributes.color, u = g.attributes.uv, m = g.attributes.normal; if (g.index || !c || !u || !m || p.count < 900 || Object.keys(g.attributes).length !== 4) return [g]; g.boundingSphere || g.computeBoundingSphere();
+  const P = p.array, C = c.array, T = u.array, N = m.array, tri = p.count / 3, split = g.boundingSphere.radius > 20, bins = new Map();
+  for (let i = 0; i < tri; i++) { const a = i * 9, x = (P[a] + P[a + 3] + P[a + 6]) / 3, z = (P[a + 2] + P[a + 5] + P[a + 8]) / 3, big = split && (Math.max(P[a], P[a + 3], P[a + 6]) - Math.min(P[a], P[a + 3], P[a + 6]) > cell * 1.5 || Math.max(P[a + 2], P[a + 5], P[a + 8]) - Math.min(P[a + 2], P[a + 5], P[a + 8]) > cell * 1.5), f = Math.hypot(x, z) > 90 ? 3 : 1, k = !split ? 0 : big ? 'b' : f > 1 ? `f${Math.floor(Math.atan2(z, x) * 1.3)}` : Math.floor(x / cell) * 512 + Math.floor(z / cell); let L = bins.get(k); if (!L) bins.set(k, L = []); L.push(i); }
+  const F = new Float32Array(1), H = new Uint32Array(F.buffer), out = [];
+  for (const L of bins.values()) {
+    const n = L.length * 3; let sz = 1; while (sz < n * 1.6) sz *= 2; const tab = new Int32Array(sz).fill(-1), src = new Uint32Array(n), I = new Uint32Array(n); let q = 0;
+    for (let j = 0; j < n; j++) {
+      const v = L[(j / 3) | 0] * 3 + j % 3, a = v * 3, b = v * 2; let h = 2166136261; for (let e = 0; e < 3; e++) { F[0] = P[a + e]; h = Math.imul(h ^ H[0], 16777619); h ^= h >>> 13; F[0] = N[a + e]; h = Math.imul(h ^ H[0], 16777619); F[0] = C[a + e]; h = Math.imul(h ^ H[0], 16777619); h ^= h >>> 15; } F[0] = T[b]; h = Math.imul(h ^ H[0], 16777619); F[0] = T[b + 1]; h = Math.imul(h ^ H[0], 16777619); h ^= h >>> 14; h &= sz - 1;
+      for (;;) { const w = tab[h]; if (w < 0) { tab[h] = q; src[q] = v; I[j] = q++; break; } const s = src[w] * 3, s2 = src[w] * 2; if (P[s] === P[a] && P[s + 1] === P[a + 1] && P[s + 2] === P[a + 2] && N[s] === N[a] && N[s + 1] === N[a + 1] && N[s + 2] === N[a + 2] && C[s] === C[a] && C[s + 1] === C[a + 1] && C[s + 2] === C[a + 2] && T[s2] === T[b] && T[s2 + 1] === T[b + 1]) { I[j] = w; break; } h = (h + 1) & (sz - 1); }
+    }
+    const NP = new Float32Array(q * 3), NC = new Float32Array(q * 3), NT = new Float32Array(q * 2), NN = new Int8Array(q * 4); for (let j = 0; j < q; j++) { const a = src[j] * 3, b = src[j] * 2; for (let e = 0; e < 3; e++) { NP[j * 3 + e] = P[a + e]; NC[j * 3 + e] = C[a + e]; NN[j * 4 + e] = Math.round(N[a + e] * 127); } NT[j * 2] = T[b]; NT[j * 2 + 1] = T[b + 1]; }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(NP, 3)); o.setAttribute('normal', new THREE.BufferAttribute(NN, 4, true)); o.setAttribute('color', new THREE.BufferAttribute(NC, 3)); o.setAttribute('uv', new THREE.BufferAttribute(NT, 2)); o.setIndex(new THREE.BufferAttribute(q > 65535 ? I : new Uint16Array(I), 1)); o.computeBoundingSphere(); o.computeBoundingBox(); out.push(o);
+  }
+  return out;
+}
 export function merge(parts) {
   const out = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) {
