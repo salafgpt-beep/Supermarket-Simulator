@@ -1,0 +1,108 @@
+// ───────── کارمەندەکان و داواکارییە تەلەفۆنییەکان ─────────
+import { STAFF, byId, rand, pick, capacity, NAMES } from './data.js';
+import { S, crewOf, present, canPlace, addTo, unlocked, onShelf, priceNow, avgCost, level, save, allSlots } from './state.js';
+import { t } from './i18n.js';
+import { A } from './assets.js';
+import { W, refreshGoods, refreshBoxes, refreshDirt, storeSpot } from './world.js';
+import { person, animate } from './people.js';
+import { findPath } from './nav.js';
+import { sfx, voice, hears, hushVoice } from './audio.js';
+import { line } from './lines.js';
+import { reply } from './customers.js';
+import { baraka } from './faith.js';
+import { teamBoost, tickManager } from './manager.js';
+import { part, merge, at, box, cyl } from './assets.js';
+import { lookAt } from './people.js';
+import { ui } from './ui.js';
+import { flyGoods, trash } from './tools.js';
+import { soldNow } from './goals.js';
+import { till2Home, tillFix } from './upgrade.js';
+import * as THREE from '../vendor/three.module.min.js';
+
+const crew = {};
+const HOME = { manager: () => [W.desk.x + 1.02, -1.2, -Math.PI / 2],  guard: () => [-0.62, -0.62, -Math.PI / 2],  cashier: () => [3.95, -1.9, -Math.PI / 2], cashier2: () => till2Home(), stocker: () => [W.hw - 1.5, -3.3, -Math.PI / 2], cleaner: () => [-W.hw + 0.8, -2.9, Math.PI / 2], courier: () => [W.bike.x - 1.3, 2.3, 0.3] };
+export function syncStaff() {
+  for (const k in STAFF) {
+    if (S.staff[k] && !crew[k]) { const [x, z, r] = HOME[k](), o = person(k); W.scene.add(o.g); crew[k] = { o, x, z, rot: r, face: r, path: [] }; if (k === 'stocker') { const b = new THREE.Mesh(A.boxGeo, A.boxMat.rice); b.position.set(0, 0.92, 0.36); b.scale.setScalar(0.85); b.visible = false; o.g.add(b); crew[k].box = b; } if (k === 'cleaner') { const m = new THREE.Mesh(merge([part(at(cyl(0.013, 0.013, 1.3, 8), 0, 0.68, 0), '#3f7fa8'), part(at(cyl(0.035, 0.05, 0.07, 10), 0, 0.08, 0), '#2d5f80'), ...[...Array(14)].map((_, i) => part(at(box(0.022, 0.1, 0.022), Math.cos(i * 2.4) * (0.03 + i * 0.005), 0.05, Math.sin(i * 2.4) * (0.03 + i * 0.005)), i % 3 ? '#e9e2d0' : '#cfc7b4'))]), A.mat); m.castShadow = true; m.position.set(-0.2, 0, 0.3); m.rotation.x = 0.16; o.g.add(m); crew[k].mop = m; } if (k === 'manager') { const m = new THREE.Mesh(merge([part(at(box(0.2, 0.28, 0.012), 0, 0, 0), '#8a5a30'), part(at(box(0.17, 0.23, 0.014), 0, -0.012, 0.002), '#fffdf4'), part(at(box(0.07, 0.025, 0.02), 0, 0.128, 0.004), '#c9cdd0'), ...[0, 1, 2, 3, 4].map(i => part(at(box(0.12 - (i % 2) * 0.03, 0.006, 0.016), 0.005, 0.07 - i * 0.036, 0.003), '#7a7264'))]), A.mat); m.position.set(-0.06, 0.02, 0.09); m.rotation.set(1.25, 0, 0); o.handR.add(m); o.board = m; o.umbrella = false; } }
+    if (!S.staff[k] && crew[k]) { drop(crew[k]); W.scene.remove(crew[k].o.g); delete crew[k]; }
+  }
+}
+/** شوێنی کارمەندەکان بۆ دەرگا خۆکارەکان */
+export const movers = () => Object.values(crew);
+export function sendHome() { for (const k in crew) { const c = crew[k]; drop(c); const [x, z, r] = HOME[k](); Object.assign(c, { x, z, face: r, path: [], then: null, busy: 0, job: null }); } }
+function drop(c) { if (!c.carry) return; Object.assign(c.carry, storeSpot(c.carry.id), { held: false }); c.carry = null; c.box.visible = false; refreshBoxes(); }
+const go = (c, to, then) => { const p = findPath([c.x, c.z], to); if (!p) return false; c.path = p; c.then = then; return true; };
+
+export function updateStaff(real, playerCashier) {
+  let dt = real;
+  for (const k in crew) {
+    const c = crew[k], on = present(k), sp = crewOf(k).sp * teamBoost(k); let mv = false; if (!on) { c.o.g.visible = false; continue; } if (!c.on) { c.on = 1; c.o.g.visible = true; } dt = real * sp;
+    if (c.busy > 0) c.busy -= dt;
+    else if (c.path.length) { const [x, z] = c.path[0], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), st = 1.55 * dt; if (d <= st) { c.x = x; c.z = z; c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(); } } else { c.x += dx / d * st; c.z += dz / d * st; c.face = Math.atan2(dx, dz); mv = true; } }
+    else ({ stocker, cleaner, manager }[k])?.(c, dt);
+    if (k === 'cashier2') { c.o.g.visible = !!tillFix(); const h = HOME.cashier2(); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
+    if (k === 'cashier') { c.o.g.visible = !playerCashier; const h = HOME.cashier(); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
+    if (c.mop) { const b = c.busy > 0 && c.scrub ? Math.sin(c.busy * 6) : 0; c.mop.position.z = 0.24 + (c.scrub ? 0.2 : 0) + b * 0.16; c.mop.position.x = c.scrub ? -0.16 : -0.34; c.mop.rotation.x = c.scrub ? -0.1 - b * 0.08 : 0.08; if (c.busy <= 0) c.scrub = 0; }
+    let a = c.face - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rot += a * Math.min(1, dt * 9); animate(c.o, dt, c.x, c.z, c.rot, mv, 1.55, { hold: !!c.carry, write: k === 'manager' && !mv, h: k === 'cleaner' ? 0.5 : 1.2, reach: k === 'cleaner' && c.busy > 0 ? 0.6 + Math.sin(c.busy * 6) * 0.25 : 0 });
+  }
+}
+/** باشترین خانە بۆ کاڵایەک: سەرەتا ئەوەی هەمان کاڵای تێدایە، ئینجا خانەی بەتاڵ */
+function slotFor(id) {
+  const ok = W.slots.filter(s => !canPlace(s.kind, s.slot, id)), same = ok.filter(s => s.slot.id === id && s.slot.n); if (same.length) return same.sort((a, b) => a.slot.n - b.slot.n)[0];
+  if (allSlots().some(s => s.id === id && s.n)) { const spare = ok.filter(s => !s.slot.n); return spare.length > 3 ? spare[0] : null; } return ok.find(s => !s.slot.n);
+}
+function stocker(c) {
+  if (c.carry) {
+    const b = c.carry, s = slotFor(b.id); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; fill(c, s); })) { drop(c); c.busy = 1; } return;
+  }
+  const jobs = S.boxes.filter(b => !b.held && !b.parcel && slotFor(b.id)).sort((a, b) => onShelf(a.id) / capacity(byId[a.id]) - onShelf(b.id) / capacity(byId[b.id])), b = jobs[0];
+  if (!b) { const [x, z, r] = HOME.stocker(); if (Math.hypot(c.x - x, c.z - z) > 0.4 && go(c, [x, z], () => { c.face = r; })) return; c.busy = 1.2; return; }
+  if (!go(c, [b.x, b.z + 0.75], () => { if (b.held || !S.boxes.includes(b)) return; b.held = true; c.carry = b; c.box.visible = true; c.box.material = A.boxMat[b.id]; refreshBoxes(); sfx.box(); })) c.busy = 2;
+}
+function fill(c, s) {
+  const b = c.carry; if (!b || canPlace(s.kind, s.slot, b.id)) return; addTo(s.slot, b.id, b.exp); b.n--; flyGoods(s, b.id, new THREE.Vector3(c.x, 1.05, c.z)); sfx.place();
+  if (!b.n) { trash(0.5); S.boxes.splice(S.boxes.indexOf(b), 1); c.carry = null; c.box.visible = false; c.busy = 0.4; } else { c.busy = 0.24; c.path = [[c.x, c.z]]; c.then = () => fill(c, s); }
+}
+/** بەڕێوەبەر: لەنێوان مێزی کۆمپیوتەر و ڕەفەکاندا دەگەڕێت و دەنووسێت */
+let hooks = {}; export const setManagerHooks = h => { hooks = h; };
+function manager(c) {
+  const desk = () => { const [x, z, r] = HOME.manager(); if (Math.hypot(c.x - x, c.z - z) > 0.3) return go(c, [x, z], () => { c.face = r; c.busy = 3; lookAt(c.o, 0, 0.22); }); c.face = r; c.busy = 3; return true; };
+  if ((c.turn = (c.turn || 0) + 1) % 4 === 0) return desk(); const s = pick(W.slots); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; c.busy = rand(1.6, 3); lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) desk();
+}
+export function updateManager(dt, closed) { return tickManager(dt, { open: () => hooks.open?.(), closed }); }
+function cleaner(c) {
+  const d = S.dirt[0]; if (!d) { const [x, z, r] = HOME.cleaner(); if (Math.hypot(c.x - x, c.z - z) > 0.4 && go(c, [x, z], () => { c.face = r; })) return; c.busy = 1.5; return; }
+  if (!go(c, [d.x, d.z + 0.45], () => { c.busy = 1.8; c.scrub = 1; c.face = Math.PI; sfx.mop(); clean(d); })) clean(d);
+}
+export function clean(d) { const i = S.dirt.indexOf(d); if (i >= 0) { S.dirt.splice(i, 1); refreshDirt(); } }
+
+// ───────── داواکاریی تەلەفۆن ─────────
+export const call = { order: null, t: 0, ringing: false, said: null }; let ring = 70, bell = 0; const sent = [];
+const noCall = () => { call.order = null; call.ringing = false; ui.call(); };
+export function updateOrders(dt) {
+  for (let i = sent.length - 1; i >= 0; i--) if ((sent[i].t -= dt) < 0) { paid(sent[i].o); sent.splice(i, 1); }
+  if (call.order) {
+    if (call.ringing && (bell -= dt) < 0) { bell = 2.6; sfx.ring(); }
+    if ((call.t -= dt) < 0) { const missed = call.ringing; noCall(); if (missed && hears()) ui.toast(t('وەڵامی تەلەفۆنەکەت نەدایەوە')); } return;
+  }
+  if (!S.open || level() < 2 || !hears()) return; ring -= dt; if (ring > 0) return; ring = rand(50, 95);
+  const have = unlocked().filter(p => onShelf(p.id) >= 2); if (have.length < 2) return;
+  const items = [...new Set([pick(have), pick(have), pick(have)])].map(p => ({ id: p.id, n: Math.min(onShelf(p.id), 1 + Math.floor(Math.random() * 2)) }));
+  call.order = { name: pick(NAMES), items, total: items.reduce((a, i) => a + priceNow(i.id) * i.n, 0), fee: pick([1000, 1500, 2000]) }; call.t = 20; call.ringing = true; bell = 0; ui.call();
+}
+/** وەڵامدانەوە: ئینجا کڕیارەکە قسە دەکات */
+export function pickUp() { if (!call.order || !call.ringing) return; call.ringing = false; call.t = 45; call.said = line('phone', 'p'); sfx.tap(); ui.call(); voice(call.said, 'p', true); }
+export function hangUp() { sfx.tap(); noCall(); }
+export function acceptOrder() {
+  const o = call.order; call.order = null; if (!o) return; hushVoice(); let short = false;
+  for (const i of o.items) for (let k = 0; k < i.n; k++) { const s = allSlots().find(q => q.id === i.id && q.n); if (s) { s.n--; if (!s.n) s.id = null; } else short = true; }
+  refreshGoods(); reply('phone_yes'); if (short) o.total = Math.round(o.total * 0.7 / 250) * 250; ui.call(); sfx.box();
+  if (present('courier')) { o.by = 1; sent.push({ o, t: 22 / crewOf('courier').sp }); ui.toast(t('گەیێنەر بەڕێکەوت'), 'good'); }
+  else { S.boxes.push({ parcel: true, order: o, n: 1, exp: 1e9, x: 1.2 + Math.random() * 0.5, z: -0.75, y: 0, r: 0.2 }); refreshBoxes(); ui.toast(t('پاکەتەکە ئامادەیە، بیبە بۆ لای ماتۆڕەکە'), 'good'); }
+}
+export function declineOrder() { call.order = null; hushVoice(); reply('phone_no'); ui.call(); }
+/** گەیاندن بە دەستی خۆت: پارەکە یەکسەر دێت */
+export function payOrder(o, tip) { paid({ ...o, by: 0, fee: o.fee + tip }); }
+export function shipParcel(b) { S.boxes.splice(S.boxes.indexOf(b), 1); sent.push({ o: b.order, t: 8 }); ui.toast(t('پاکەتەکە بەڕێکرا'), 'good'); sfx.box(); }
+/** پارەی گەیاندن: بۆ گەیێنەرەکەیە؛ ئەگەر خۆت بەڕێت کردبێت، بۆ خۆتە */
+function paid(o) { const v = o.total + (o.by ? 0 : o.fee); S.money += v; S.total += v; const d = S.today; d.revenue += v; d.cogs += o.items.reduce((a, i) => a + avgCost(i.id) * i.n, 0); d.orders++; soldNow(o.items); S.xp += o.items.length; baraka(0.5); sfx.note(); ui.toast(`${t('گەیاندن')}: ${o.name} · ${ui.iqd(v)} +${o.by ? ` (${t('{x} بۆ گەیێنەر', { x: ui.iqd(o.fee) })})` : ''}`, 'good'); save(); }

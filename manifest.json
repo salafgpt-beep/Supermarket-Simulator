@@ -1,0 +1,62 @@
+{
+  "id": "./",
+  "name": "Supermarket Simulator Kurdish",
+  "short_name": "Supermarket Simulator Kurdish",
+  "description": "یاریی سێ ڕەهەندیی بەڕێوەبردنی سوپەرمارکێت بە زمانی کوردی",
+  "lang": "ckb",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#1b1a5e",
+  "theme_color": "#1b1a5e",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/shot-1.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "label": "دووکانەکە لە شەقامەوە",
+      "form_factor": "wide"
+    },
+    {
+      "src": "img/shot-2.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "label": "ناو دووکانەکە"
+    },
+    {
+      "src": "img/shot-3.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "label": "ڕاوەماسی لە دەریاچە"
+    }
+  ]
+}
