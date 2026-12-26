@@ -1,6 +1,6 @@
 // ───────── نەخشەی بچووک و ئاگادارییەکانی سەر شاشە ─────────
 import { PRAYERS, num } from './data.js';
-import { S } from './state.js';
+import { WHITE, S } from './state.js';
 import { t } from './i18n.js';
 import { W } from './world.js';
 import { me } from './player.js';
@@ -35,6 +35,6 @@ function map(e) {
 const icon = n => `<svg viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`; let fk = '';
 /** کڕیارەکانی ناو دووکان، کاڵای کەمبوو، ماوەی بانگ */
 function facts() {
-  const inn = customers.filter(c => c.z < -0.3 && !['guest', 'collector'].includes(c.state)).length, lw = lows().length, p = PRAYERS.find(q => q[0] > S.time), m = p ? Math.round(p[0] - S.time) : 0, tx = !p ? '' : m >= 60 ? t('{x} کاتژمێر', { x: num(Math.round(m / 30) / 2) }) : t('{x} خولەک', { x: num(Math.max(1, Math.round(m / 5) * 5)) }), k = [inn, lw, tx, p?.[1], S.lang].join(); if (k === fk) return; fk = k;
+  const inn = customers.filter(c => c.z < -0.3 && !['guest', 'collector'].includes(c.state)).length, lw = lows().length, p = !WHITE && PRAYERS.find(q => q[0] > S.time), m = p ? Math.round(p[0] - S.time) : 0, tx = !p ? '' : m >= 60 ? t('{x} کاتژمێر', { x: num(Math.round(m / 30) / 2) }) : t('{x} خولەک', { x: num(Math.max(1, Math.round(m / 5) * 5)) }), k = [inn, lw, tx, p?.[1], S.lang].join(); if (k === fk) return; fk = k;
   $('facts').innerHTML = `<span title="${t('کڕیار لە دووکان')}">${icon('staff')}${num(inn)}</span>${lw ? `<span class="low">${icon('buy')}${num(lw)}</span>` : ''}${p ? `<span>${icon('minaret')}${t(p[1])} ${tx}</span>` : ''}`;
 }

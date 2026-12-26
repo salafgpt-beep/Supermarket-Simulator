@@ -2,7 +2,7 @@
 // هەموو کاڵاکان یەک وێنە (atlas) و یەک ماددە بەکاردەهێنن، بۆیە لەسەر مۆبایلیش سووکە.
 import * as THREE from '../vendor/three.module.min.js';
 import { PRODUCTS, num } from './data.js';
-import { S, priceNow } from './state.js';
+import { S, priceNow, isWhite } from './state.js';
 import { t } from './i18n.js';
 import { kilim } from './textures.js';
 
@@ -357,7 +357,7 @@ function buildTags() {
 export function drawTags() {
   PRODUCTS.forEach((p, i) => {
     const g = tagCtx, x = (i % 4) * TW, y = Math.floor(i / 4) * TH;
-    const off = S.offers.includes(p.id);
+    const off = S.offers.includes(p.id) || isWhite();
     g.fillStyle = off ? '#d8262f' : '#ffd23f'; g.fillRect(x, y, TW, TH);
     g.fillStyle = '#fffdf4'; g.fillRect(x + 4, y + 4, TW - 8, 30);
     g.fillStyle = '#33160c';

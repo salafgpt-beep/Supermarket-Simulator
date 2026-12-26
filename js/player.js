@@ -123,7 +123,7 @@ let body; me.rot = 0;
 export function updateBody(dt, mode, carrying) {
   if (!body) { applyCut(); body = person('me'); W.scene.add(body.g); dodge.me = body; }
   dodge.on = mode === 'play'; dodge.x = me.x; dodge.z = me.z;
-  body.g.visible = (mode === 'play' && (S.view === 3 || me.ride) && me.ride?.kind !== 'truck') || mode === 'cam'; if (!body.g.visible) return; if (mode === 'cam') return animate(body, dt, me.x, me.z, me.rot, false, 0, { hold: carrying });
+  body.g.visible = (mode === 'play' && (S.view === 3 || me.ride) && me.ride?.kind !== 'truck' && me.ride?.kind !== 'car') || mode === 'cam'; if (!body.g.visible) return; if (mode === 'cam') return animate(body, dt, me.x, me.z, me.rot, false, 0, { hold: carrying });
   let a = me.yaw + Math.PI - me.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); me.rot += a * Math.min(1, dt * 10);
   animate(body, dt, me.x, me.z, me.rot, me.moving, me.pace, { hold: carrying }); body.g.position.y += curb(me.z, me.x) + (me.jy || 0) + (me.fl ? me.fy : 0); if (me.ride) ext.pose?.(body, dt);
 }
@@ -149,7 +149,7 @@ export function placeCamera(dt, mode, t) {
   if (mode === 'pray') { const p = W.mosque.spot, [h, tilt] = me.pose || [EYE, 0]; tp.set(p.x, h, p.z - tilt * 0.35); e.set(-0.12 - tilt * 0.8, 0, 0); tq.setFromEuler(e); camera.position.lerp(tp, Math.min(1, dt * 5)); camera.quaternion.slerp(tq, Math.min(1, dt * 5)); blend = 0; return; }
   if (mode === 'cashier') { tp.copy(CASH.from); tq.setFromRotationMatrix(mt.lookAt(CASH.from, CASH.to, up)); }
   else { me.dip = (me.dip || 0) + (curb(me.z, me.x) - (me.dip || 0)) * Math.min(1, dt * 10); const Y = EYE + me.dip + (me.jy || 0) + (me.fl ? me.fy : 0); tp.set(me.x, Y + Math.sin(me.bob * Math.PI * 2) * 0.022, me.z); e.set(me.pitch, me.yaw, 0); tq.setFromEuler(e);
-    if (me.ride) { const M = me.ride.kind === 'truck' ? 7.4 : 4.6; let L = 1.4; while (L < M && !hidden(me.x + Math.sin(me.yaw) * L, me.z + Math.cos(me.yaw) * L)) L += 0.25; const cp = Math.cos(me.pitch), a = me.yaw; tp.set(me.x + Math.sin(a) * cp * L, 1.5 - Math.sin(me.pitch - 0.2) * L, me.z + Math.cos(a) * cp * L); tp.y = Math.max(0.7, tp.y); mt.lookAt(tp, e2.set(me.x, 1.25, me.z), up); tq.setFromRotationMatrix(mt); }
+    if (me.ride) { const M = me.ride.kind === 'truck' || me.ride.kind === 'car' ? 7.4 : 4.6; let L = 1.4; while (L < M && !hidden(me.x + Math.sin(me.yaw) * L, me.z + Math.cos(me.yaw) * L)) L += 0.25; const cp = Math.cos(me.pitch), a = me.yaw; tp.set(me.x + Math.sin(a) * cp * L, 1.5 - Math.sin(me.pitch - 0.2) * L, me.z + Math.cos(a) * cp * L); tp.y = Math.max(0.7, tp.y); mt.lookAt(tp, e2.set(me.x, 1.25, me.z), up); tq.setFromRotationMatrix(mt); }
     else if (S.view === 3) { const cp = Math.cos(me.pitch), bx = Math.sin(me.yaw) * cp, by = -Math.sin(me.pitch) + 0.16, bz = Math.cos(me.yaw) * cp, sx = Math.cos(me.yaw) * 0.42, sz = -Math.sin(me.yaw) * 0.42, d = clearDist(me.x, me.fl ? 9 : 1.7, me.z, bx, by, bz, 2.5), k = Math.min(1, d); tp.set(me.x + bx * d + sx * k, Y + 0.08 + by * d, me.z + bz * d + sz * k); } }
   if (blend < 1) { blend = Math.min(1, blend + dt * 2.6); const k = blend * blend; camera.position.lerp(tp, k); camera.quaternion.slerp(tq, k); }
   else { camera.position.copy(tp); camera.quaternion.copy(tq); }

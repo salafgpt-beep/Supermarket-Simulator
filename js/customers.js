@@ -1,7 +1,7 @@
 // ───────── کڕیارەکان: سڵاو، گەڕان، بڕیاری کڕین و سەرە ─────────
 import * as THREE from '../vendor/three.module.min.js';
 import { STAGES, NAMES, byId, rand, pick } from './data.js';
-import { S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday } from './state.js';
+import { S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday, isWhite, WHITE } from './state.js';
 import { t } from './i18n.js';
 import { canvas, texture, fitText } from './assets.js';
 import { W, refreshGoods, refreshBoxes, refreshDirt } from './world.js';
@@ -14,9 +14,11 @@ import { TAKE, takeCart, giveCart, carry, unload, tickCart, clearCarts } from '.
 import { pull } from './goals.js';
 import { lane2, till2, laneSpot, laneFace, tickTill, resetTill, driveIn, driveOut, exitTo, clearLot, tickLot, up } from './upgrade.js';
 import { ui } from './ui.js';
+import { whiteNews } from './plus.js';
+import { tier } from './look.js';
 
 /** کاشێری دڵخۆش: کڕیار درەنگتر بێزار دەبێت */
-const calm = () => (S.staff.cashier && crewOf('cashier').trait === 'charm' ? 0.55 : 1);
+const calm = () => (isWhite() ? 0.55 : 1) * (S.staff.cashier && crewOf('cashier').trait === 'charm' ? 0.55 : 1);
 export const customers = [], queue = [];
 const REACH = 1, smooth = v => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 const SALAM = 'السلام عليكم ورحمة الله وبركاته';
@@ -137,10 +139,10 @@ function giveUp(c) { talk(c, 'waited'); amana(-3, 'کڕیارێک زۆر چاو�
 let timer = 1.5;
 export function updateCustomers(dt, serving, paused) {
   const st = STAGES[S.stage]; if (!paused) timer -= dt;
-  if (S.open && !paused && timer < 0) {
-    if (customers.filter(c => c.state !== 'leaving').length < st.max + (till2() ? 2 : 0) && !(up('park') && Math.random() < 0.34 && driveIn(spawn))) spawn();
+  if (S.open && !paused) whiteNews(); if (S.open && !paused && timer < 0) {
+    if (customers.filter(c => c.state !== 'leaving').length < st.max + (till2() ? 2 : 0) + (isWhite() ? (tier() ? 9 : 5) : 0) && !(up('park') && Math.random() < 0.34 && driveIn(spawn))) spawn();
     const f = feast(), h = S.time / 60, rush = f === 'ramadan' ? (h > 15 && h < 18.3 ? 0.55 : 1.35) : f ? 0.6 : isFriday() && h < 13 ? 1.4 : 1, wx = { rain: 1.2, snow: 1.35 }[S.weather] || 1;
-    timer = rand(0.7, 1.3) * 10.5 * rush * wx * (S.rival ? 1.1 : 1) / (flow() * pull() * (up('park') ? 1.1 : 1) * (1 + S.stage * 0.42 + level() * 0.04));
+    timer = (isWhite() ? 0.28 : WHITE ? 0.7 : 1) * rand(0.7, 1.3) * 10.5 * rush * wx * (S.rival ? 1.1 : 1) / (flow() * pull() * (up('park') ? 1.1 : 1) * (1 + S.stage * 0.42 + level() * 0.04));
   }
   if (!paused) tickTill(dt, leave); tickLot(dt); let near = false;
   for (let i = customers.length - 1; i >= 0; i--) {

@@ -2,7 +2,7 @@
 // هەفتە لە شەممەوە دەست پێدەکات. هەموو یاریزانێک لە هەمان هەفتەدا هەمان تەحەدا، هەمان نرخی کۆ، کەشوهەوا و ڕووداوی هەیە.
 // یاریی سەرەکی دەستی لێ نادرێت: تەحەداکە پاشەکەوتی خۆی هەیە.
 import { LEVELS, num, iqd } from './data.js';
-import { S, WEEK, onWeek, MAIN_KEY, WEEK_KEY, startFixtures, newFixture, snapshot } from './state.js';
+import { S, WEEK, WHITE, WHITE_KEY, onWeek, MAIN_KEY, WEEK_KEY, startFixtures, newFixture, snapshot } from './state.js';
 import { t } from './i18n.js';
 
 const DAY = 864e5, SAT = Date.UTC(1970, 0, 3), local = () => Date.now() + 3 * 36e5;      // کاتی کوردستان
@@ -34,9 +34,15 @@ export const show = (w, v) => (w.money ? `${v < 0 ? '-' : ''}${iqd(v)}` : num(v)
 
 /** دەستپێکردن: دۆخی تەحەداکە ئامادە دەکات و لاپەڕەکە نوێ دەبێتەوە */
 export function enterWeek(fresh) {
-  const n = weekNo(), w = weekOf(n), old = read(WEEK_KEY); if (!WEEK) write(MAIN_KEY, snapshot());
+  const n = weekNo(), w = weekOf(n), old = read(WEEK_KEY); if (!WEEK && !WHITE) write(MAIN_KEY, snapshot());
   if (fresh || !old || old.week?.n !== n || old.week.over) write(WEEK_KEY, { begin: n, keep: { name: S.name, lang: S.lang, sound: S.sound, gfx: S.gfx, view: S.view, look: S.look, logo: S.logo, channel: S.channel, intro: S.intro } }); write('market-mode', 'week'); location.reload();
 }
+/** چوونە بەشی هەینی سپی؛ fresh: لە ڕۆژی یەکەمەوە */
+export function enterWhite(fresh) {
+  if (!WEEK && !WHITE) write(MAIN_KEY, snapshot());
+  if (fresh || !read(WHITE_KEY)) write(WHITE_KEY, { money: 500000, step: Math.max(S.step, 5), name: S.name, lang: S.lang, sound: S.sound, gfx: S.gfx, view: S.view, look: S.look, logo: S.logo, channel: S.channel, intro: 0, asked: 1, map: S.map, wear: S.wear, cut: S.cut }); write('market-mode', 'white'); location.reload();
+}
+export const whiteDay = () => read(WHITE_KEY)?.day || 0;
 export function leaveWeek() { write('market-mode', null); location.reload(); }
 /** لە state.loadـەوە: یارییەکی نوێی تەحەدا */
 export function setupWeek(d) {
@@ -51,7 +57,7 @@ export function finishWeek() {
   const w = live(), v = weekScore(), st = starsFor(w, v), b = book(), o = b[S.week.n] || { best: -1e12, stars: 0, tries: 0 }, record = v > o.best; let prize = 0;
   if (!S.week.over) { prize = PAY[st] - PAY[o.stars] > 0 ? PAY[st] - PAY[o.stars] : 0; o.tries++; o.best = Math.max(o.best, v); o.stars = Math.max(o.stars, st); b[S.week.n] = o; write(BOOK, b); if (prize) write(PRIZE, (read(PRIZE) || 0) + prize); S.week.over = 1; S.week.prize = prize; } return { w, v, st, o, record, prize: S.week.prize || 0 };
 }
-export function takePrize() { const p = WEEK ? 0 : read(PRIZE) || 0; if (p) { write(PRIZE, null); S.money += p; } return p; }
+export function takePrize() { const p = WEEK || WHITE ? 0 : read(PRIZE) || 0; if (p) { write(PRIZE, null); S.money += p; } return p; }
 
 export const starRow = n => `<span class="stars">${[0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6L2.5 9.500l6.600-.8z"/></svg>`).join('')}</span>`;
 export function weekCard() {

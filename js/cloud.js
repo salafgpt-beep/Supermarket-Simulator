@@ -2,7 +2,7 @@
 // یاری:   users/{uid}/game/save    · پاشەکەوتی پێشوو: users/{uid}/game/backup
 // دەنگ:   users/{uid}/game/sounds  (لیستەکە) و users/{uid}/sounds/{ناو}-{پارچە}
 // Firestore ڕێگە بە ١ مێگابایت دەدات بۆ هەر بەڵگەیەک، بۆیە دەنگەکان پارچە پارچە دەکرێن. Cloud Storage بەکارنایەت، چونکە کارتی بانکی دەوێت.
-import { S, WEEK, save, snapshot, restore } from './state.js';
+import { S, WEEK, WHITE, save, snapshot, restore } from './state.js';
 import { deviceTracks, blobOf, setCloud, importKhutbas } from './audio.js';
 import { num, iqd, clock } from './data.js';
 import { t } from './i18n.js';
@@ -69,7 +69,7 @@ export function push(force) {
     const rev = m.rev + 1; await F.setDoc(at('game', 'save'), { rev, data, day: S.day, money: S.money, name: S.name, at: Date.now() }); put(META, { uid: cloud.user.uid, rev, hash: h, day: S.day }); cloud.at = Date.now(); set('in');
   })().finally(() => { busy = null; });
 }
-export const autosave = () => (WEEK ? Promise.resolve() : push()).catch(fail);
+export const autosave = () => (WEEK || WHITE ? Promise.resolve() : push()).catch(fail);
 
 // ───────── دەنگەکان ─────────
 async function sounds() { const d = await F.getDoc(at('game', 'sounds')); cloud.list = d.exists() ? d.data().list || {} : {}; setCloud(Object.keys(cloud.list), download); draw(); for (const k of missing()) if (cloud.list[k]?.size < 700000 && !cloud.job) await blobOf(k); draw(); }      // قسەکان و قورئان هەر ئێستا، وتارە درێژەکان کاتی پێویست

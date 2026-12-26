@@ -1,10 +1,12 @@
 // ───────── دۆخی یاری، پاشەکەوتکردن و حیسابات ─────────
-import { TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
+import { TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, CLOSE_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
 
 export const MAIN_KEY = 'kurdish-market-v2', WEEK_KEY = 'kurdish-market-week'; const OLD = 'kurdish-market-v1';
 /** ئایا یاریزان لەناو تەحەدای هەفتانەدایە؟ */
 export const WEEK = (() => { try { return localStorage.getItem('market-mode') === 'week'; } catch { return false; } })();
-const KEY = WEEK ? WEEK_KEY : MAIN_KEY; let weekSetup = null;
+/** بەشی «هەینی سپی»: ١٠٠ ڕۆژی چوار خولەکی، تەنها کڕین و فرۆشتن، بە پاشەکەوتی خۆی */
+export const WHITE_KEY = 'kurdish-market-white', WHITE = (() => { try { return localStorage.getItem('market-mode') === 'white'; } catch { return false; } })(), WHITE_PACE = (CLOSE_MIN - OPEN_MIN) / 240;
+const KEY = WEEK ? WEEK_KEY : WHITE ? WHITE_KEY : MAIN_KEY; let weekSetup = null;
 export const onWeek = f => { weekSetup = f; };
 /** هەڕەمەکیی جێگیر: لە تەحەدادا هەموو یاریزانێک هەمان نرخ، کەشوهەوا و ڕووداوی بەردەکەوێت */
 export function seeded(k, f) { if (!S.week) return f(); const r = Math.random; let a = (S.week.n * 7919 + S.day * 104729 + k) >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; try { return f(); } finally { Math.random = r; } }
@@ -49,7 +51,7 @@ export function load() {
       S.carry = []; S.boxes.forEach(b => { b.held = false; });
       return true;
     }
-    if (WEEK) return false;
+    if (WEEK || WHITE) return false;
     const o = JSON.parse(localStorage.getItem(OLD));                    // هێنانەوەی پارە و ئاستی وەشانی یەکەم
     if (o) { S.name = o.name; S.money = Math.max(START_MONEY, o.money); S.xp = o.xp; S.day = o.day; S.step = o.step >= 5 ? 5 : 0; newDayWorld(); return true; }
   } catch { /* داتای تێکچوو */ }
@@ -66,9 +68,15 @@ export const unlocked = () => PRODUCTS.filter(p => p.level <= level());
 export const allSlots = () => S.fixtures.flatMap(f => f.slots);
 export const onShelf = id => allSlots().reduce((a, s) => a + (s.id === id ? s.n : 0), 0);
 export const inBoxes = id => [...S.boxes, ...S.pending].reduce((a, b) => a + (b.id === id ? b.n : 0), 0);
-export const costNow = p => Math.max(25, Math.round(p.cost * (S.mult[p.id] || 1) / 25) * 25);
+/** هەینی سپی: هەموو ١٠٠ ڕۆژ جارێک. دوو ڕۆژ پێشتر عەلوە هەرزان دەبێت */
+export const WHITE_BUY = 0.6, WHITE_SELL = 0.8;
+export const isWhite = (d = S.day) => WHITE && d % 100 === 0, whiteIn = (d = S.day) => (100 - d % 100) % 100, whiteBuy = () => WHITE && whiteIn() <= 2;
+/** یارمەتیدەرەکان: تا پێنج کەس بۆ هەر دووکانێک، بەپێی ئاست */
+export const HELP = { stocker: 'پڕکەرەوەی ڕەفە', cashier: 'کاشێر', cleaner: 'پاککەرەوە', courier: 'گەیێنەر' }, HELP_PAY = PAY_MIN, HELP_MAX = 5;
+export const teamN = T => Object.values(T || {}).reduce((a, b) => a + b, 0), slotsNow = () => clamp(level() - 1, 0, HELP_MAX), teamDay = T => teamN(T) * HELP_PAY / PAY_DAYS;
+export const costNow = p => Math.max(25, Math.round(p.cost * (S.mult[p.id] || 1) * (whiteBuy() ? WHITE_BUY : 1) / 25) * 25);
 export const avgCost = id => S.avg[id] || byId[id].cost;
-export const priceNow = id => (S.offers.includes(id) ? Math.max(250, r250(S.prices[id] * (1 - OFFER_CUT))) : S.prices[id]);
+export const priceNow = id => (S.offers.includes(id) ? Math.max(250, r250(S.prices[id] * (1 - OFFER_CUT))) : isWhite() ? Math.max(250, r250(S.prices[id] * WHITE_SELL)) : S.prices[id]);
 export const stockValue = () => PRODUCTS.reduce((a, p) => a + (onShelf(p.id) + inBoxes(p.id)) * p.market, 0);
 /** کارمەندی ئێستا: {i ژمارەی کەس، sp خێرایی، raise زیادکردنی مووچە} */
 export const crewOf = k => { const c = S.crew[k] ??= { i: 2, sp: CREW[k][2][1], raise: 0, from: S.day }; const [name, , pay, trait, text] = CREW[k][c.i]; return { c, name, trait, text, sp: c.sp, wage: wageOf(k, c.i, c.raise) }; };
@@ -80,12 +88,12 @@ export const owed = k => r250(S.crew[k]?.due || 0);
 export const toPayday = () => (PAY_DAYS - (S.day % PAY_DAYS)) % PAY_DAYS;
 const staffOn = () => Object.keys(STAFF).filter(k => S.staff[k]);
 /** ئەوەی لە ڕۆژی مووچەی داهاتوودا دەدرێت، ئەگەر هەمان کارمەند بمێننەوە */
-export const nextPay = () => staffOn().reduce((a, k) => a + owed(k) + crewOf(k).wage / PAY_DAYS * (toPayday() + 1), 0) + (S.shop2 ? (S.shop2.due || 0) + S.shop2.wage / PAY_DAYS * (toPayday() + 1) : 0);
+export const nextPay = () => staffOn().reduce((a, k) => a + owed(k) + crewOf(k).wage / PAY_DAYS * (toPayday() + 1), 0) + (S.teamDue || 0) + teamDay(S.team) * (toPayday() + 1) + (S.shop2 ? (S.shop2.due || 0) + (S.shop2.wage / PAY_DAYS + teamDay(S.shop2.team)) * (toPayday() + 1) : 0);
 /** ئایا ئێستا لەسەر کارە؟ خەواڵووەکان لە کاتژمێر دەوە دێن */
 export const present = k => !!S.staff[k] && !(crewOf(k).trait === 'late' && S.time < 600 && !(S.staff.manager && !S.mgr?.off?.team));
 export const dayCosts = () => ({
   rent: STAGES[S.stage].rent, power: S.fixtures.reduce((a, f) => a + FIXTURES[f.kind].power, 0) + (S.tools?.cold ? TOOLS.cold.power : 0),
-  wages: toPayday() ? 0 : r250(staffOn().reduce((a, k) => a + (crewOf(k).c.due || 0) + crewOf(k).wage / PAY_DAYS, 0)),
+  wages: toPayday() ? 0 : r250(staffOn().reduce((a, k) => a + (crewOf(k).c.due || 0) + crewOf(k).wage / PAY_DAYS, 0) + (S.teamDue || 0) + teamDay(S.team)),
 });
 export const rank = () => 1 + CITY.filter(c => c[1] > S.total).length;
 
@@ -99,8 +107,9 @@ export const yearOf = (d = S.day) => Math.floor((d + 8) / YEAR_DAYS);
 /** لە ڕەمەزاندا لە بەیانییەوە تا مەغریب */
 export const fasting = () => feast() === 'ramadan' && S.time >= FAJR_MIN && S.time < PRAYERS[2][0];
 export function eat(id) { const [f, w] = EAT[id]; if (fasting() || !consume(id, 1)) return false; S.food = Math.min(100, S.food + f); S.water = Math.min(100, S.water + w); S.today.home += avgCost(id); return true; }
-export const isFriday = (d = S.day) => d % 7 === 0;
+export const isFriday = (d = S.day) => !WHITE && d % 7 === 0;
 export function feast(d = S.day) {
+  if (WHITE) return '';
   const { m, i } = cal(d), first = i === 0;
   return m === 8 ? 'ramadan' : m === 9 && first ? 'fitr' : m === 11 && !first ? 'adha' : '';
 }
@@ -154,7 +163,7 @@ export function closeDay() {
   if (S.partner) { partner = Math.round(net * PARTNER.share / 250) * 250; net -= partner; S.money -= partner; }
   t.branch = 0; for (const f of dayHooks) f(t); net += t.branch;
   const rec = { day: S.day, ...t, ...c, partner, net };
-  S.money -= c.rent + c.power + c.wages; for (const k of staffOn()) { const m = crewOf(k); m.c.due = toPayday() ? (m.c.due || 0) + m.wage / PAY_DAYS : 0; }
+  S.money -= c.rent + c.power + c.wages; for (const k of staffOn()) { const m = crewOf(k); m.c.due = toPayday() ? (m.c.due || 0) + m.wage / PAY_DAYS : 0; } S.teamDue = toPayday() ? (S.teamDue || 0) + teamDay(S.team) : 0; if (isWhite()) S.white = { day: S.day, rev: t.revenue, n: t.served };
   S.history.push(rec); if (S.history.length > 30) S.history.shift();
   S.day++; S.time = FAJR_MIN; S.open = false; S.prayed = 0; S.today = emptyDay();
   newDayWorld(); save();

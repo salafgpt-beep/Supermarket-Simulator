@@ -53,7 +53,7 @@ function tickTable(dt) {
 
 /** mode: 'player' یاریزان لە کاشێرە | 'staff' کرێکارەکە | '' کەس */
 export function updateCheckout(real, mode) {
-  const dt = mode === 'staff' ? real * crewOf('cashier').sp : real; tickTable(real); if (pos.hand !== (mode === 'player')) { pos.hand = !pos.hand; ui.checkout(); }
+  const dt = mode === 'staff' ? real * crewOf('cashier').sp * (1 + 0.3 * (S.team?.cashier || 0)) : real; tickTable(real); if (pos.hand !== (mode === 'player')) { pos.hand = !pos.hand; ui.checkout(); }
   if (!pos.customer && queue[0]?.ready) begin(queue[0]);
   for (let i = pos.items.length - 1; i >= 0; i--) {
     const m = pos.items[i], u = m.userData; if (!u.t) { if (pos.hand && u.next) m.position.y = u.y0 + Math.abs(Math.sin((u.w = (u.w || 0) + real * 3))) * 0.022; continue; } u.t += dt * 2.3;       // یەکەم بۆ سەر سکانەر، ئینجا بۆ ناو کیسەکە
