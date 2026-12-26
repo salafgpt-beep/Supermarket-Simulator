@@ -38,10 +38,13 @@ function free() { cam.x = camera.position.x; cam.y = camera.position.y; cam.z = 
 // ───── دیمەنی سەرەتا: هێواش لە ئاسمانەوە تا بەردەم دەرگا ─────
 const INTRO = 15.5;
 export function openIntro(done) {
-  keep = { yaw: me.yaw, pitch: me.pitch, weather: S.weather, fov: camera.fov }; Object.assign(cam, { on: true, path: 'intro', T: 0, hour: null, zoom: 1, slow: 0, up: 0, intro: 1, done }); hooks.enter(); const e = $('cine'); e.hidden = false; e.className = ''; e.innerHTML = `<i></i><div><b>${esc(S.name)}</b>${S.channel ? `<span>${esc(S.channel)}</span>` : ''}</div><i></i><small>${t('بۆ پەڕاندن دەست لە شاشە بدە')}</small>`; void e.offsetWidth; e.className = 'on';
+  keep = { yaw: me.yaw, pitch: me.pitch, weather: S.weather, fov: camera.fov }; Object.assign(cam, { on: true, path: 'intro', T: 0, hour: null, zoom: 1, slow: 0, up: 0, intro: 1, done }); hooks.enter(); const e = $('cine'); e.hidden = false; e.className = ''; e.innerHTML = `<i></i><div><b>${esc(S.name)}</b>${S.channel ? `<span>${esc(S.channel)}</span>` : ''}</div><i></i><button>${t('بچۆ ژوورەوە')}</button>`; void e.offsetWidth; e.className = 'on'; t0 = performance.now();
+  // لە هەر شوێنێکەوە، بە لێدان یان ڕاگرتن، یەکسەر دەچێتە ژوورەوە
+  for (const k of ['pointerdown', 'touchstart', 'click']) e.addEventListener(k, skip, { passive: false });
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-function endIntro() { if (!cam.intro) return; cam.intro = 0; const e = $('cine'); e.className = ''; setTimeout(() => { e.hidden = true; }, 650); const f = cam.done; closeStudio(); f?.(); }
+let t0 = 0; const skip = ev => { ev.preventDefault?.(); ev.stopPropagation(); endIntro(); };
+function endIntro() { if (!cam.intro) return; cam.intro = 0; const e = $('cine'); e.className = ''; for (const k of ['pointerdown', 'touchstart', 'click']) e.removeEventListener(k, skip); setTimeout(() => { e.hidden = true; }, 650); const f = cam.done; closeStudio(); f?.(); }
 const ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, P = new THREE.Vector3(), L = new THREE.Vector3();
 const MOVES = {
   intro: T => { const k = Math.min(1, T / INTRO), D = W.D; if (k < 0.42) { const q = ease(k / 0.42); P.set(mix(-26, -11, q), mix(15, 5.2, q), mix(27, 15, q)); L.set(mix(-2, -0.5, q), mix(1.5, 2.6, q), mix(-3, 0, q)); } else if (k < 0.76) { const q = ease((k - 0.42) / 0.34); P.set(mix(-11, 3.6, q), mix(5.2, 2.9, q), mix(15, 8.6, q)); L.set(mix(-0.5, 0, q), mix(2.6, 3.05, q), 0); } else { const q = ease((k - 0.76) / 0.24); P.set(mix(3.6, -2, q), mix(2.9, 1.72, q), mix(8.6, 2.6, q)); L.set(mix(0, -2, q), mix(3.05, 1.6, q), mix(0, -D * 0.6, q)); } },
@@ -52,7 +55,7 @@ const MOVES = {
   sky: T => { const k = ease((1 - Math.cos(T * 0.16)) / 2), a = T * 0.05; P.set(Math.sin(a) * mix(8, 34, k), mix(5, 25, k), mix(13, 34, k)); L.set(0, mix(2, 0, k), mix(-1, -3, k)); },
 };
 export function tickStudio(dt) { eye.x = camera.position.x; eye.z = camera.position.z;
-  const sp = cam.slow ? 0.45 : 1; cam.T += dt * sp;
+  const sp = cam.slow ? 0.45 : 1; cam.T += dt * sp; if (cam.intro) cam.T = (performance.now() - t0) / 1000;
   if (cam.intro && cam.T > INTRO) return endIntro();
   if (cam.path) { MOVES[cam.path](cam.T); camera.position.copy(P); camera.up.set(0, 1, 0); camera.lookAt(L); }
   else {

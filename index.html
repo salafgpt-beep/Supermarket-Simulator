@@ -114,6 +114,19 @@
   <g id="i-send" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M13 21H6V3h12v7M10 6h4M12 16h9M18 13l3 3-3 3"/></g>
   <g id="i-report" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></g>
 </defs></svg>
+<script>
+// ئەگەر یارییەکە نەکرایەوە: هۆکارەکە پیشان دەدرێت، و دوگمەیەک فایلە کۆنەکان دەسڕێتەوە و دووبارە دایاندەبەزێنێت (یارییە پاشەکەوتکراوەکە دەمێنێتەوە)
+(function () {
+  var done = 0, l = document.getElementById('load');
+  window.bootFail = function (m, gpu) {
+    if (done || !l || l.hidden) return; done = 1; l.className = 'bad'; l.querySelector('span').textContent = gpu ? 'مۆبایلەکەت یان وێبگەڕەکەت 3D ناکاتەوە. لە Chrome تاقی بکەرەوە.' : 'یارییەکە نەکرایەوە.';
+    var b = document.createElement('button'), s = document.createElement('small'); b.textContent = 'دووبارە هەوڵ بدەوە'; s.textContent = 'v56 · ' + String(m).slice(0, 160); l.append(b, s);
+    b.onclick = function () { b.disabled = true; b.textContent = 'چاوەڕێ بە…'; var go = function () { location.replace(location.pathname + '?r=' + Date.now()); }; setTimeout(go, 4000); try { Promise.all([caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('market-') === 0; }).map(function (n) { return caches.delete(n); })); }), navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); })]).then(go, go); } catch (e) { go(); } };
+  };
+  window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') window.bootFail('script'); else if (e.message) window.bootFail(e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); }, true);
+  setTimeout(function () { window.bootFail('timeout ' + (l.firstElementChild.style.width || '0%')); }, 120000);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
