@@ -1,5 +1,6 @@
 // ───────── یاریزان: جووڵە، سەیرکردن، ماوس، کیبۆرد و جۆیستیک ─────────
 import * as THREE from '../vendor/three.module.min.js';
+import { applyCut } from './people.js';
 import { S } from './state.js';
 import { streetHit, curb, doorShut, W } from './world.js';
 import { person, animate, eye, dodge } from './people.js';
@@ -120,7 +121,7 @@ const e2 = new THREE.Vector3(), tp = new THREE.Vector3(), tq = new THREE.Quatern
 let body; me.rot = 0;
 /** یاریزان خۆی (لە دیمەنی پشتەوەدا دیارە) */
 export function updateBody(dt, mode, carrying) {
-  if (!body) { body = person('me'); W.scene.add(body.g); dodge.me = body; }
+  if (!body) { applyCut(); body = person('me'); W.scene.add(body.g); dodge.me = body; }
   dodge.on = mode === 'play'; dodge.x = me.x; dodge.z = me.z;
   body.g.visible = (mode === 'play' && (S.view === 3 || me.ride) && me.ride?.kind !== 'truck') || mode === 'cam'; if (!body.g.visible) return; if (mode === 'cam') return animate(body, dt, me.x, me.z, me.rot, false, 0, { hold: carrying });
   let a = me.yaw + Math.PI - me.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); me.rot += a * Math.min(1, dt * 10);
@@ -129,7 +130,7 @@ export function updateBody(dt, mode, carrying) {
 const hidden = (x, z) => ext.wall?.(x, z, 0.35) || W.colliders.some(c => c.x1 - c.x0 > 1 && c.z1 - c.z0 > 1 && x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3);
 function clearDist(x, y, z, dx, dy, dz, max) {
   if (me.fl) return 1.5;
-  for (let d = 0.2; d < max; d += 0.1) { const px = x + dx * d, pz = z + dz * d, py = y + dy * d; if (py > W.CEIL - 0.25 && pz < 0.3) return d - 0.1; if (py < 2.1 && W.colliders.some(c => px > c.x0 - 0.12 && px < c.x1 + 0.12 && pz > c.z0 - 0.12 && pz < c.z1 + 0.12)) return d - 0.15;  }
+  for (let d = 0.2; d < max; d += 0.1) { const px = x + dx * d, pz = z + dz * d, py = y + dy * d; if (py > W.CEIL - 0.25 && pz < 0.3) return d - 0.1; if (py < 2.1 && W.colliders.some(c => px > c.x0 - 0.12 && px < c.x1 + 0.12 && pz > c.z0 - 0.12 && pz < c.z1 + 0.12)) return d - 0.15; if (pz > 14.4 && py < 3.3 && ext.wall?.(px, pz, 0.1)) return d - 0.15;  }
   return max;
 }
 const CASH = { from: new THREE.Vector3(4.14, 1.82, -1.82), to: new THREE.Vector3(2.35, 1.06, -1.76) };

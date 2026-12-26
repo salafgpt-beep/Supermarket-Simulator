@@ -33,6 +33,22 @@ function stone() {
   speckle(g, 512, 512, 9000, 0.07, 2.6); speckle(q, 512, 512, 9000, 0.12, 2.6);
   return [c, b];
 }
+/** بەردی تاشراوی کاڵ: ڕیزی ڕێک بە درزی باریک */
+function ashlar() {
+  const [c, g] = cv(512, 512), [b, q] = cv(512, 512); g.fillStyle = '#b9a988'; g.fillRect(0, 0, 512, 512); q.fillStyle = '#444'; q.fillRect(0, 0, 512, 512);
+  for (let r = 0; r < 8; r++) {
+    const off = (r % 2 ? 58 : 0) + rnd() * 26, ws = []; let sum = 0; while (sum < 512) { let w = 92 + rnd() * 62; if (512 - sum - w < 70) w = 512 - sum; ws.push(w); sum += w; }
+    let x = off; for (const w of ws) { const L = 79 + rnd() * 9, H = 36 + rnd() * 8, S = 34 + rnd() * 16; for (const o of [0, -512]) { const X = x + o + 1.2, Y = r * 64 + 1.2; g.fillStyle = hsl(H, S, L); g.fillRect(X, Y, w - 2.4, 61.6); g.fillStyle = 'rgba(255,250,232,.35)'; g.fillRect(X, Y, w - 2.4, 2.2); g.fillStyle = 'rgba(96,72,34,.16)'; g.fillRect(X, Y + 58.6, w - 2.4, 3); q.fillStyle = hsl(0, 0, 70 + rnd() * 16); q.fillRect(X + 1, Y + 1, w - 4.4, 59.6); } x += w; }
+  }
+  for (let i = 0; i < 26; i++) { const x = rnd() * 512, y = rnd() * 512, r = 16 + rnd() * 46, m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, `rgba(150,112,58,${0.05 + rnd() * 0.07})`); m.addColorStop(1, 'rgba(150,112,58,0)'); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  speckle(g, 512, 512, 7000, 0.045, 2); speckle(q, 512, 512, 7000, 0.09, 2); return [c, b];
+}
+/** کاشیی سادەی کاڵ بە خاڵی ورد (ماڵ و حەوشە) */
+function ceramic() {
+  const [c, g] = cv(512, 512), [b, q] = cv(512, 512); g.fillStyle = '#b8ad97'; g.fillRect(0, 0, 512, 512); q.fillStyle = '#555'; q.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = hsl(38 + rnd() * 6, 26 + rnd() * 8, 86 + rnd() * 4); g.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(i * 128 + 2, j * 128 + 2, 124, 2); q.fillStyle = '#ddd'; q.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = ['rgba(150,110,80,.32)', 'rgba(110,100,90,.28)', 'rgba(190,150,110,.35)', 'rgba(255,255,255,.4)'][i % 4]; g.beginPath(); g.ellipse(rnd() * 512, rnd() * 512, 1 + rnd() * 3.4, 0.8 + rnd() * 2, rnd() * 3, 0, 7); g.fill(); } return [c, b];
+}
 function wood() {
   const [c, g] = cv(512, 512), [b, q] = cv(512, 512);
   for (let p = 0; p < 4; p++) {
@@ -73,7 +89,7 @@ function paving() {
   for (let r = 0; r < 6; r++) for (let k = -1; k < 5; k++) { const w = 512 / 4, h = 512 / 6; for (const o of [0]) { const x = k * w + (r % 2) * w / 2 + o; const l = 65 + ((k * 7 + r * 13 + 70) % 11); g.fillStyle = hsl(34, 16, k === 4 || k === -1 ? 70 : l); g.beginPath(); g.roundRect(x + 2, r * h + 2, w - 4, h - 4, 5); g.fill(); } }
   speckle(g, 512, 512, 9000, 0.06, 2.4); return [c, c];
 }
-function asphalt() { const [c, g] = cv(256, 256); g.fillStyle = '#77727f'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 5000, 0.05, 2.4); return [c, c]; }
+function asphalt() { const [c, g] = cv(256, 256); g.fillStyle = '#74757a'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 6500, 0.07, 2.2); return [c, c]; }
 
 /** بەڕەی کوردی */
 export function kilim(cols, rows, unit = 64, border = true) {
@@ -95,8 +111,11 @@ export function buildTextures() {
   const mk = (fn, rep, k, rough, extra) => { const [c, b] = fn(); return std(tex(c, rep), tex(b, rep, false), k, rough, extra); };
   T.stone = mk(stone, [0.42, 0.42], 2.2, 0.95);
   T.stoneOut = T.stone.clone();
+  T.ashlar = mk(ashlar, [0.345, 0.345], 1.1, 0.92);
   T.wood = mk(wood, [0.8, 0.8], 0.9, 0.62);
   T.plaster = mk(plaster, [0.32, 0.32], 1.1, 0.95);
+  T.plasterOut = T.plaster.clone(); T.city = T.ashlar.clone();
+  T.tile = mk(ceramic, [0.5, 0.5], 0.4, 0.4); T.tileOut = T.tile.clone();
   T.floor = mk(tiles, [0.62, 0.62], 0.6, 0.42);
   T.pave = mk(paving, [0.4, 0.4], 1, 0.95);
   T.road = mk(asphalt, [0.5, 0.5], 0.6, 0.98);

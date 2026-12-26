@@ -13,7 +13,7 @@ export const NB = 5.7;
 const PI = Math.PI, D = 5.2; let men = [], here = null;
 export function rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, mesh }) {
   const cx = -W.hw - 0.3 - NB / 2, K = kit(), P = [], C = [], G = [], q = (g, c) => P.push(part(g, c)), B = (a, b, c, x, y, z, col) => q(at(box(a, b, c), cx + x, y, z), col); here = { x: cx };
-  roomShell(add, { cx, w: NB, d: D, h: 3, door: 1.3, outer: '#e6cd9c', inner: '#f3e6cc', top: 4.3, bare: true, slot: 4 }); W.zones.push([cx - NB / 2, cx + NB / 2, -D - 0.6, 0]);
+  roomShell(add, { cx, w: NB, d: D, h: 3, door: 1.3, outer: '#ffffff', inner: '#f3e6cc', top: 4.3, bare: true, slot: 4, mat: T.city }); W.zones.push([cx - NB / 2, cx + NB / 2, -D - 0.6, 0]);
   add(mesh(tint(new THREE.PlaneGeometry(NB - 0.3, D + 0.2).rotateX(-PI / 2), '#a9764a', 'grain'), T.wood, false), cx, 0.005, -D / 2 - 0.2); { const r = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.15).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: kilimTexture(6, 4), roughness: 0.97 })); r.receiveShadow = true; add(r, cx, 0.014, -0.95); }
   // ڕووکار: پەنجەرەی بچووک، گوێسەبان، دەرگای تەختەیی کراوە و سێبەری قوماش
   for (const s of [-1, 1]) {

@@ -145,6 +145,11 @@ vec3 nG=normalize(nN);vec3 nE=vec3(0.);float nR=0.;
    diffuseColor.rgb*=1.+(nz(vec2(p.x*330.+p.z*250.,p.y*330.))-.5)*.13*nr; }
   #endif
   if(nk>13.5&&nk<14.5){ float an=atan(p.x,p.z+.012),r=length(p.xz+vec2(0.,.012));vec2 u=r>.055?vec2(an*r*46.+p.y*18.,p.y*62.-an*2.4):p.xz*60.;float w=clamp(length(fwidth(u)),.0,2.),q=sin(u.x*3.1416)*sin(u.y*3.1416);w=min(w,3.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.8)*(.35+.65*clamp(length(vColor)*3.2,.0,1.)),mix(smoothstep(-w*.9-.02,w*.9+.02,q+.12),.52,smoothstep(.7,1.6,w))); }
+  if(nk>15.5&&nk<16.5){ float an=atan(p.x,p.z+.012),R=an+.32,r=length(p.xz+vec2(0.,.012)),f=R>0.?1.628+.1*smoothstep(-.12,.92,R)-.068*smoothstep(.95,2.2,R)+.01*smoothstep(2.4,3.3,R):1.628+.062*smoothstep(-.1,.9,-R)-.03*smoothstep(1.,2.6,-R),e=(p.y-f)*(R>0.&&R<.85?.8:.93),A=abs(e);
+   vec2 u=r>.06?vec2(an*r*62.,p.y*62.-r*38.):p.xz*62.;float w=clamp(length(fwidth(u)),0.,3.),q=sin(u.x*3.1416)*sin(u.y*3.1416)+.3*sin((u.x+u.y)*3.1416);
+   if(e<-.026&&R>0.&&p.y>1.637){ vec2 z=vec2(an*r*116.,p.y*112.);q=sin((z.y+abs(fract(z.x*.5)-.5)*2.6)*3.1416)*1.1+.1; }
+   float k=mix(smoothstep(-w*.8-.04,w*.8+.04,q+.1),.55,smoothstep(.7,1.6,w)),v=clamp(fwidth(p.y)*1.2,.0004,.01);vec3 c=mix(vec3(.05,.05,.065),vec3(1.),k);
+   float s=1.-smoothstep(.0265-v,.0265+v,A);vec3 b=vec3(.97);b=mix(b,vec3(.4,.4,.44),1.-smoothstep(.0017,.0017+v,abs(A-.0195)));b=mix(b,vec3(.33,.33,.37),1.-smoothstep(.012,.012+v,A));b=mix(b,vec3(.05,.05,.11),(1.-smoothstep(.012,.012+v,A))*smoothstep(-.05,0.,R)*smoothstep(.2,.15,R));diffuseColor.rgb*=mix(c,b,s); }
   if(nk>14.5&&nk<15.5){ float an=atan(p.x,p.z+.012)*7.,b=smoothstep(1.604,1.609,p.y)*smoothstep(1.644,1.639,p.y),d=abs(fract(an)-.5)+abs(p.y-1.622)*22.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.29,.07),b*(smoothstep(.36,.3,d)*(1.-smoothstep(.2,.14,d))+smoothstep(.1,.05,d)));diffuseColor.rgb*=1.-.13*(1.-b)*smoothstep(.3,.5,abs(fract(an*2.)-.5)); }
   if(nk>20.5&&nk<21.5){ float an=atan(p.x,p.z);diffuseColor.rgb*=.86+.3*nz(vec2(an*34.+sin(p.y*22.)*1.4,p.y*9.)); }
   if(nk>19.5&&nk<20.5){ vec3 c=vec3(abs(p.x)-.07,p.y-1.485,p.z-.11);diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.9,.86),exp(-dot(c,c)*420.)); }

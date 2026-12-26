@@ -1,5 +1,6 @@
 // ───────── شار: ئەو بیناگەلەی بە خێر دروست دەبن، دووکانی دووەم، پیکاب و ڕێبواران (بەشی بینین) ─────────
 import * as THREE from '../vendor/three.module.min.js';
+import { vehicle } from './vehicles.js';
 import { S } from './state.js';
 import { t } from './i18n.js';
 import { PROJECTS, PRODUCTS, byId, num, rand, pick } from './data.js';
@@ -101,7 +102,7 @@ const SHELF = [];
 function secondShop() {
   const { x, w } = site('shop2'), d = 7.4, own = !!S.shop2; goods = null; SHELF.length = 0;
   if (!own) { const P = [], m = mk(P); m.b(9.2, 4.2, 6.6, 0, 2.1, -3.5, '#d9c49a'); m.b(9.5, 0.2, 6.9, 0, 4.25, -3.5, '#a98d62'); m.b(3.4, 2.5, 0.1, 0, 1.25, -0.16, '#8d9296'); for (let i = 0; i < 9; i++) m.b(3.4, 0.03, 0.13, 0, 0.2 + i * 0.27, -0.15, '#6f757a'); for (const s of [-1, 1]) win(m, s * 3.1, 1.6, -0.17, 1.2, 1.3, '#7d7466'); addTo(mesh(merge(P), A.outMat), x, 0, 0); board(addTo, 'دووکانێک بۆ فرۆشتن', x, 3.3, -0.06, 3.2); wall(x - 4.7, x + 4.7, -7, -0.1); hit(box(3.6, 2.8, 0.8), x, 1.3, -0.1, { type: 'plot', ref: 'shop2' }, G); return; }
-  roomShell(addTo, { cx: x, w, d, h: 3.2, door: 0.95, outer: '#f7dfb0', inner: '#fff8ea', top: 4.6, slot: 3 }); W.zones.push([x - w / 2, x + w / 2, -d - 1, 0]); doorAt(addTo, { key: 'shop2', x, z: -0.14, w: 1.8, double: true, color: '#1f6f6b' });
+  roomShell(addTo, { cx: x, w, d, h: 3.2, door: 0.95, outer: '#ffffff', inner: '#fff8ea', top: 4.6, slot: 3, mat: T.city }); W.zones.push([x - w / 2, x + w / 2, -d - 1, 0]); doorAt(addTo, { key: 'shop2', x, z: -0.14, w: 1.8, double: true, color: '#1f6f6b' });
   addTo(mesh(tint(new THREE.PlaneGeometry(w - 0.3, d).rotateX(-Math.PI / 2), '#e2d6c2'), T.floor, false), x, 0.005, -d / 2 - 0.25);
   const K = kit(); for (const [sx, sz, r] of [[-4.2, -2.6, 1], [-4.2, -5.2, 1], [-2.1, -7.2, 0], [0.6, -7.2, 0], [4.2, -5.6, 3]]) {
     const g = new THREE.Group(), q = kit(); q.w(2.3, 2, 0.05, 0, 1, -0.27, '#a87040'); for (const s of [-1.13, 1.13]) q.w(0.05, 2, 0.55, s, 1, 0, '#8a5a30'); for (const y of [0.2, 0.82, 1.44]) { q.w(2.26, 0.04, 0.55, 0, y - 0.02, 0, '#cf9a64'); q.w(2.26, 0.12, 0.03, 0, y - 0.08, 0.28, '#1f6f6b'); } q.w(2.4, 0.07, 0.64, 0, 2.03, 0, '#7a4c26'); q.into(g); addTo(g, x + sx, 0, sz); g.rotation.y = r * Math.PI / 2; g.updateMatrix(); SHELF.push(g.matrix.clone()); r % 2 ? wall(x + sx - 0.32, x + sx + 0.32, sz - 1.2, sz + 1.2) : wall(x + sx - 1.2, x + sx + 1.2, sz - 0.35, sz + 0.35);
@@ -120,12 +121,9 @@ export function stockShelves() {
   goods.forEach(m => { m.instanceMatrix.needsUpdate = true; m.visible = m.count > 0; });
 }
 // ───── پیکاب ─────
-export function pickupModel(load = 0, color = '#e9e3d2') {
-  const g = new THREE.Group(), P = [], { b, q } = mk(P); q(at(soft(4.5, 0.55, 1.75, 0.14), 0, 0.72), color); q(at(soft(1.7, 0.85, 1.6, 0.2), 0.45, 1.32), color); b(1.5, 0.46, 1.64, 0.45, 1.4, 0, '#26313a'); q(at(box(0.05, 0.62, 1.42).rotateZ(0.32), 1.24, 1.36), '#33424d'); b(0.05, 0.44, 1.36, -0.41, 1.42, 0, '#26313a'); q(at(soft(1.25, 0.2, 1.68, 0.09), 1.62, 1), color);
-  for (const s of [-1, 1]) { b(1.9, 0.42, 0.07, -1.3, 1.16, s * 0.82, color); b(1.92, 0.05, 0.1, -1.3, 1.39, s * 0.82, '#a3242f'); b(4.3, 0.09, 0.03, 0, 0.72, s * 0.885, '#a3242f'); q(at(cyl(0.12, 0.12, 0.06, 14).rotateZ(Math.PI / 2), 2.26, 0.82, s * 0.62), '#fff3cf'); b(0.05, 0.16, 0.24, -2.26, 0.84, s * 0.7, '#c22a24'); b(0.14, 0.12, 0.2, 1.02, 1.3, s * 0.94, '#26262b'); } b(0.07, 0.42, 1.7, -2.23, 1.16, 0, color); b(1.8, 0.05, 1.6, -1.3, 0.98, 0, '#5b5f63'); b(0.06, 0.24, 1, 2.27, 0.7, 0, '#33373c'); b(0.12, 0.16, 1.8, 2.28, 0.48, 0, '#8d9296'); b(0.12, 0.16, 1.8, -2.28, 0.48, 0, '#8d9296');
-  for (const x of [-1.4, 1.42]) for (const s of [-1, 1]) q(at(cyl(0.38, 0.38, 0.24, 20).rotateX(Math.PI / 2), x, 0.38, s * 0.78), '#1d1d20'), q(at(cyl(0.19, 0.19, 0.26, 12).rotateX(Math.PI / 2), x, 0.38, s * 0.78), '#c9cdd0');
-  for (let i = 0; i < 5; i++) q(at(cyl(0.012, 0.004, 0.1, 5), 1.05, 1.02, 0), '#a3242f'); g.add(mesh(merge(P), A.outMat));
-  if (load) { const ids = ['rice', 'tea', 'dates', 'soap', 'sugar', 'honey', 'lentil', 'milk'].filter(k => A.boxMat[k]); g.userData.boxes = []; for (let i = 0; i < Math.min(12, load); i++) { const m = mesh(A.boxGeo, A.boxMat[ids[i % ids.length]]); m.userData.keep = true; m.position.set(-1.98 + (i % 4) * 0.46, 1.0 + Math.floor(i / 8) * 0.36, -0.38 + (Math.floor(i / 4) % 2) * 0.76); g.add(m); g.userData.boxes.push(m); } } return g;
+export function pickupModel(load = 0) {
+  const g = new THREE.Group(); g.add(vehicle('pickup'));
+  if (load) { const ids = ['rice', 'tea', 'dates', 'soap', 'sugar', 'honey', 'lentil', 'milk'].filter(k => A.boxMat[k]); g.userData.boxes = []; for (let i = 0; i < Math.min(12, load); i++) { const m = mesh(A.boxGeo, A.boxMat[ids[i % ids.length]]); m.userData.keep = true; m.position.set(-1.9 + (i % 4) * 0.46, 0.68 + Math.floor(i / 8) * 0.36, -0.36 + (Math.floor(i / 4) % 2) * 0.72); g.add(m); g.userData.boxes.push(m); } } return g;
 }
 export const parking = () => ({ x: -W.hw - 14.2 - NB, z: 2.2 });
 

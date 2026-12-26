@@ -219,10 +219,10 @@ export const HOME_ITEMS = [
 ];
 /** دیزاینی دووکان. stone بەردی پێشەوە، wood پەنجەرە و دەرگا، sign پشتی تابلۆ، trim کەوانەکان */
 export const STYLES = {
-  base: { name: 'کلاسیک', cost: 0, stone: '#f4e2bd', wood: '#2f6f6b', panel: '#3b807b', sign: '#123f3b', trim: ['#fff6dd', '#e2c492', '#c47a48'], text: 'بەردی زەرد و داری سەوزباو.' },
-  hewler: { name: 'شێوازی هەولێر', cost: 60000, stone: '#eab773', wood: '#7a3b22', panel: '#95502f', sign: '#6d1f28', trim: ['#f7d9a0', '#c98a4e', '#8f3f2a'], text: 'خشتی سووری قەڵا و دەرگای داری تاریک.' },
-  slemani: { name: 'شێوازی سلێمانی', cost: 60000, stone: '#d3e0fb', wood: '#2f5f9c', panel: '#4577b3', sign: '#1c3560', trim: ['#ffffff', '#c3ccd4', '#8fa3b5'], text: 'بەردی خۆڵەمێشی و پەنجەرەی شین.' },
-  duhok: { name: 'شێوازی دهۆک', cost: 60000, stone: '#f6f7ff', wood: '#3f7a43', panel: '#57935a', sign: '#1e4a2c', trim: ['#ffffff', '#e6dcc0', '#b98a52'], text: 'بەردی سپی چیا و داری سەوز.' },
+  base: { name: 'کلاسیک', cost: 0, frame: '#8b969b', board: ['#fdf0c8', '#2b3e63', '#5d6b7c'], stone: '#f4e2bd', wood: '#2f6f6b', panel: '#3b807b', sign: '#123f3b', trim: ['#fff6dd', '#e2c492', '#c47a48'], text: 'بەردی کاڵ، چوارچێوەی ئەلەمنیۆم و تابلۆی ڕووناک.' },
+  hewler: { name: 'شێوازی هەولێر', cost: 60000, frame: '#7a3b22', stone: '#eab773', wood: '#7a3b22', panel: '#95502f', sign: '#6d1f28', trim: ['#f7d9a0', '#c98a4e', '#8f3f2a'], text: 'خشتی سووری قەڵا و دەرگای داری تاریک.' },
+  slemani: { name: 'شێوازی سلێمانی', cost: 60000, frame: '#2f5f9c', board: ['#eef4fb', '#1c3560', '#2f5f9c'], stone: '#d3e0fb', wood: '#2f5f9c', panel: '#4577b3', sign: '#1c3560', trim: ['#ffffff', '#c3ccd4', '#8fa3b5'], text: 'بەردی خۆڵەمێشی و پەنجەرەی شین.' },
+  duhok: { name: 'شێوازی دهۆک', cost: 60000, frame: '#3f7a43', stone: '#f6f7ff', wood: '#3f7a43', panel: '#57935a', sign: '#1e4a2c', trim: ['#ffffff', '#e6dcc0', '#b98a52'], text: 'بەردی سپی چیا و داری سەوز.' },
 };
 export const WALLS_C = [['گەچی سپی', '#ffffff', 0], ['هەنگوین', '#ffe0a3', 8000], ['پرتەقاڵیی کاڵ', '#ffd0b0', 8000], ['سەوزی نەعنا', '#cfeedd', 8000], ['ئاسمانی', '#cfe5f7', 8000], ['گوڵی', '#f9d6de', 8000]];
 export const FLOORS = [['کاشیی ئەستێرە', 'tile', '#ddd2c0', 0], ['دار', 'wood', '#c08a55', 15000], ['بەردی کۆن', 'pave', '#d9ccb4', 15000], ['کاشیی تاریک', 'tile', '#a99b94', 15000]];

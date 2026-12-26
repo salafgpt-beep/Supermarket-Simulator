@@ -1,5 +1,6 @@
 // ───────── کێڵگەی چۆڵەوانی: مریشک، مەڕ و مانگا، دوور لە ماڵەکان و پەرژینکراو ─────────
 import * as THREE from '../vendor/three.module.min.js';
+import { tier } from './look.js';
 import { S, save } from './state.js';
 import { t } from './i18n.js';
 import { iqd, num, rand, byId } from './data.js';
@@ -59,7 +60,7 @@ export function buildFarm() {
   if (P.length) G.add(mesh(merge(P), A.outMat)); if (!hens.length) makeHens();
 }
 export function tickFarm(dt, see) {
-  tickAnimals(dt); if (!G) return; seeStore(!(me.x < -70 && me.z > 24)); G.visible = see && me.x < 12; const near = G.visible && me.x < -48 && me.z > 13; for (const h of hens) { h.g.visible = near && has('coop') && h.i < herd().n.hen; if (h.g.visible) hen(h, dt); }
+  tickAnimals(dt); if (!G) return; seeStore(!(me.x < -70 && me.z > 24)); { const lo = tier() === 0; G.visible = see && me.x < (lo ? -12 : 12); if (still) still.children.at(-1).visible = me.x < (lo ? -46 : -26); } const near = G.visible && me.x < -48 && me.z > 13; for (const h of hens) { h.g.visible = near && has('coop') && h.i < herd().n.hen; if (h.g.visible) hen(h, dt); }
   for (const s of beasts) {
     s.g.visible = near; if (!near) continue; s.t = (s.t || 0) + dt; if ((s.w -= dt) < 0) { s.go = s.go ? 0 : 1; s.w = s.go ? rand(2, 5) : rand(3, 9); if (s.go) s.tr = Math.atan2(rand(s.box[0], s.box[1]) - s.x, rand(s.box[2], s.box[3]) - s.z); }
     if (s.go) { let a = s.tr - s.r; a = Math.atan2(Math.sin(a), Math.cos(a)); s.r += a * Math.min(1, dt * 2.4); const x = s.x + Math.sin(s.r) * dt * s.v, z = s.z + Math.cos(s.r) * dt * s.v, B = s.box; if (x > B[0] && x < B[1] && z > B[2] && z < B[3] && Math.hypot(x - me.x, z - me.z) > s.rad + 0.6 + (me.ride ? 1.6 : 0) && !walls.some(w => x > w[0] - s.rad && x < w[1] + s.rad && z > w[2] - s.rad && z < w[3] + s.rad) && !beasts.some(o => o !== s && Math.hypot(o.x - x, o.z - z) < o.rad + s.rad + 0.25)) { s.x = x; s.z = z; } else s.w = 0; }

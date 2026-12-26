@@ -1,4 +1,5 @@
 // ───────── ڕووکار: زانیاری، دەفتەری دووکان، کاشێر، پێوەری ئەمانەت و ڕاپۆرت ─────────
+import { homeName } from './district.js';
 import { UPS, TOOLS, SUPPLIERS, TRUCK2_COST, CYCLE_COST } from './data.js';
 import { lows, lowOf, known } from './tools.js';
 import { goal, goalText, goalState, goalPage, weekReport, medalArt, starRow5, stars } from './goals.js';
@@ -166,7 +167,7 @@ export const ui = {
   call() {
     const el = $('call'), o = call.order; el.hidden = !o; el.className = ''; if (!o) return;
     if (call.ringing) { el.className = 'ring'; el.innerHTML = `<i><svg viewBox="0 0 24 24"><path d="M6.6 3.5l3 .5 1.2 4-2 1.6a13 13 0 0 0 5.6 5.6l1.6-2 4 1.2.5 3c-.2 1.6-1.4 2.7-3 2.6C9.900 19.500 4.500 14.100 4 6.500c-.1-1.600 1-2.800 2.600-3z" fill="currentColor"/></svg></i><b>${t('تەلەفۆن')}: ${t(o.name)}</b><div><button class="go" data-pick>${t('وەڵامدانەوە')}</button><button class="pale" data-hang>${t('داخستن')}</button></div>`; return; }
-    el.innerHTML = `<b>${t('تەلەفۆن')}: ${t(o.name)}</b><p class="hm">«${t(call.said.text)}»</p>${o.items.map(i => `${t(byId[i.id].name)} × ${num(i.n)}`).join('، ')}<br>${iqd(o.total)} + ${t('گەیاندن')} ${num(o.fee)}<div><button class="go" data-accept>${t('ئامادەی بکە')}</button><button class="pale" data-decline>${t('ناتوانم')}</button></div>`;
+    el.innerHTML = `<b>${t('تەلەفۆن')}: ${t(o.name)}</b><small>${homeName(o.name)}</small><p class="hm">«${t(call.said.text)}»</p>${o.items.map(i => `${t(byId[i.id].name)} × ${num(i.n)}`).join('، ')}<br>${iqd(o.total)} + ${t('گەیاندن')} ${num(o.fee)}<div><button class="go" data-accept>${t('ئامادەی بکە')}</button><button class="pale" data-decline>${t('ناتوانم')}</button></div>`;
   },
 
   // ───── پەنجەرەکان ─────

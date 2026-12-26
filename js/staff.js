@@ -77,7 +77,7 @@ function cleaner(c) {
 export function clean(d) { const i = S.dirt.indexOf(d); if (i >= 0) { S.dirt.splice(i, 1); refreshDirt(); } }
 
 // ───────── داواکاریی تەلەفۆن ─────────
-export const call = { order: null, t: 0, ringing: false, said: null }; let ring = 70, bell = 0; const sent = [];
+export const call = { order: null, t: 0, ringing: false, said: null }; let ring = 70, bell = 0; export const sent = [];
 const noCall = () => { call.order = null; call.ringing = false; ui.call(); };
 export function updateOrders(dt) {
   for (let i = sent.length - 1; i >= 0; i--) if ((sent[i].t -= dt) < 0) { paid(sent[i].o); sent.splice(i, 1); }

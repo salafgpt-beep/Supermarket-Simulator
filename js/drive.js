@@ -4,8 +4,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { t } from './i18n.js';
 import { num, rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, soft, canvas, texture, fitText } from './assets.js';
+import { cityWalls } from './street.js';
 import { W, mesh, tree, house } from './world.js';
 import { camera } from './player.js';
+import { vehicle } from './vehicles.js';
 import { pickupModel } from './town.js';
 import { sfx } from './audio.js';
 
@@ -18,8 +20,8 @@ const strip = (mat, uvk) => { const g = new THREE.BufferGeometry(), n = (ROWS + 
 const color = (m, c) => { const q = new THREE.Color(c), a = m.geometry.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, q.r, q.g, q.b); };
 
 export function sheep(k) { const g = new THREE.Group(), c = k % 4 ? '#f7f1e2' : '#4a3a30', P = [part(at(ball(0.36, 16, 11).scale(0.85, 0.85, 1.25), 0, 0.62), c)]; for (let i = 0; i < 9; i++) { const a = i * 2.4; P.push(part(at(ball(0.17, 9, 7), Math.cos(a) * 0.2, 0.72 + (i % 3) * 0.06, (i / 9 - 0.5) * 0.75), c)); } P.push(part(at(ball(0.15, 11, 8).scale(0.8, 1, 1.15), 0, 0.82, 0.5), '#3b2d26')); for (const s of [-1, 1]) { P.push(part(at(ball(0.06, 7, 5).scale(1.5, 0.5, 0.8), s * 0.16, 0.86, 0.46), '#3b2d26')); for (const z of [-0.25, 0.25]) P.push(part(at(cyl(0.045, 0.04, 0.4, 7), s * 0.16, 0.2, z), '#3b2d26')); } g.add(mesh(merge(P), A.outMat)); return g; }
-export function lorry(c) { const g = new THREE.Group(), P = [part(at(soft(1.7, 1.9, 2.1, 0.12), 2.1, 1.35), c), part(at(box(0.06, 0.75, 1.8), 2.95, 1.75), '#26313a'), part(at(box(3.9, 2.2, 2.2), -0.9, 1.65), '#f3e6c8'), part(at(box(3.94, 0.4, 2.24), -0.9, 1.5), '#1f6f6b'), part(at(box(6, 0.2, 1.6), 0, 0.5), '#2b2d33')]; for (const s of [-1, 1]) { for (const x of [-2.2, -1.1, 2]) P.push(part(at(cyl(0.45, 0.45, 0.3, 16).rotateX(Math.PI / 2), x, 0.45, s * 0.95), '#1d1d20')); P.push(part(at(box(0.05, 0.2, 0.3), -2.87, 0.75, s * 0.85), '#d8232a')); } g.add(mesh(merge(P), A.outMat)); return g; }
-function smallCar(c) { const g = new THREE.Group(), P = [part(at(soft(4, 0.62, 1.7, 0.18), 0, 0.62), c), part(at(soft(2.1, 0.6, 1.5, 0.2), -0.15, 1.15), c), part(at(box(2.12, 0.34, 1.36), -0.15, 1.17), '#26313a'), part(at(box(1.5, 0.34, 1.52), -0.15, 1.17), '#26313a')]; for (const s of [-1, 1]) { P.push(part(at(box(0.06, 0.14, 0.4), 1.99, 0.68, s * 0.5), '#fff3cf'), part(at(box(0.06, 0.14, 0.4), -1.99, 0.68, s * 0.5), '#d8232a')); for (const x of [-1.25, 1.25]) P.push(part(at(cyl(0.33, 0.33, 0.22, 14).rotateX(Math.PI / 2), x, 0.33, s * 0.78), '#1d1d20')); } g.add(mesh(merge(P), A.outMat)); return g; }
+export const lorry = () => { const g = new THREE.Group(); g.add(vehicle('lorry')); return g; };
+const smallCar = () => { const g = new THREE.Group(); g.add(vehicle(['taxi', 'sedan', 'old', 'suv', 'oldblue', 'oldwhite'][Math.floor(Math.random() * 6)])); return g; };
 const hole = () => { const g = new THREE.Group(); g.add(mesh(merge([part(at(cyl(0.85, 0.85, 0.02, 14).scale(1, 1, 0.72), 0, 0.02), '#3a3438'), part(at(cyl(0.62, 0.62, 0.02, 12).scale(1, 1, 0.7), 0.06, 0.03), '#231f22')]), A.outMat, false)); return g; };
 
 /** load: ژمارەی کارتۆن؛ done(زیان لە ٠ تا ١) */
@@ -33,7 +35,7 @@ export function startDrive({ load = 8, done, el }) {
   const mt = []; for (let i = 0; i < 15; i++) { const a = -1.35 + i * 0.193, h = 24 + (i * 7) % 5 * 5; mt.push(part(at(new THREE.ConeGeometry(25, h, 7, 2), Math.sin(a) * 150, h / 2 - 7, -Math.cos(a) * 150), ['#7fa98d', '#8fb0d4', '#76a86a'][i % 3])); if (h > 35) mt.push(part(at(new THREE.ConeGeometry(7.6, h * 0.3, 7), Math.sin(a) * 150, h * 0.85 - 7, -Math.cos(a) * 150), '#f3f4f5')); } D.mt = mesh(merge(mt), A.outMat, false); g.add(D.mt);
   const T1 = []; tree(T1, 0, 0); const tg = merge(T1), Pl = merge([part(at(cyl(0.09, 0.12, 6.5, 8), 0, 3.25), '#7a5a3a'), part(at(box(1.5, 0.1, 0.1), 0, 6.1), '#7a5a3a')]), rk = merge([part(at(ball(0.9, 9, 6).scale(1.3, 0.7, 1), 0, 0.3), '#b0a48e'), part(at(ball(0.5, 8, 6), 1, 0.2, 0.3), '#9c917d')]);
   for (let i = 0; i < 66; i++) { const s = 8 + i * 11.6, side = i % 2 ? 1 : -1, k = i % 8, m = new THREE.Mesh(k === 3 ? Pl : k === 6 ? rk : tg, A.outMat); m.castShadow = i % 2 === 0; m.scale.setScalar(k === 3 ? 1 : 0.9 + (i * 7 % 5) * 0.13); put(m, s, side * (k === 3 ? 6.2 : 7.6 + (i * 13 % 9) * 1.5)); }
-  for (let i = 0; i < 9; i++) { const P = []; house(P, 0, 0, 7 + i % 3, 5 + (i % 4), ['#f3d08a', '#e9a27c', '#cfe3c4', '#f7e6bf'][i % 4], 1, i); const m = mesh(merge(P), A.outMat, false); m.rotation.y = (i % 2 ? -1 : 1) * Math.PI / 2; put(m, i < 4 ? 26 + i * 15 : LEN - 74 + (i - 4) * 17, (i % 2 ? 1 : -1) * 12.5); }
+  for (let i = 0; i < 9; i++) { const P = []; house(P, 0, 0, 7 + i % 3, 5 + (i % 4), ['#f3d08a', '#e9a27c', '#cfe3c4', '#f7e6bf'][i % 4], 1, i); const m = new THREE.Group(); m.add(cityWalls(P), mesh(merge(P), A.outMat, false)); m.rotation.y = (i % 2 ? -1 : 1) * Math.PI / 2; put(m, i < 4 ? 26 + i * 15 : LEN - 74 + (i - 4) * 17, (i % 2 ? 1 : -1) * 12.5); }
   gate(30, 'عەلوەی شار'); gate(LEN - 14, 'گەڕەکەکەمان');
   // کۆسپەکان: لای ڕاست هی خۆمانە، لای چەپ بەرانبەر دێن
   const sheepAt = 250 + rand(-20, 60); for (let s = 70; s < LEN - 60; s += rand(24, 34)) { if (Math.abs(s - sheepAt) < 34) continue; const r = Math.random(); r < 0.36 ? ob(hole(), s, pick([-2, 0.4, 2, 2.4]), { r: 0.95, l: 1, hole: 1 }) : r < 0.62 ? ob(lorry(pick(['#c9402f', '#2f66a8', '#d98a1f'])), s, 2.05, { r: 2, l: 3.4, v: 7 }) : ob(smallCar(pick(['#b9302c', '#2f5fa8', '#e9e4da', '#3f8f5a'])), s + 40, -2.05, { r: 1.75, l: 2.6, v: -11 }); }

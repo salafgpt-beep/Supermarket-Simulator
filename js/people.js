@@ -1,6 +1,7 @@
 // ───────── خەڵک: کارەکتەری ئەنیمەیشن بە جلی کوردی (بێ ڕوخسار) ─────────
 // شێوەکان لە models/folk.bin ـدان؛ هەر کەسێک یەک تۆڕی یەکپارچەیە و بە ئێسک دەجووڵێت، بۆیە شان و ئەژنۆ و ئانیشک بە نەرمی دەچەمێنەوە.
 import * as THREE from '../vendor/three.module.min.js';
+import { S } from './state.js';
 import { rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft } from './assets.js';
 import { U, tier } from './look.js';
@@ -24,7 +25,7 @@ function piece(name, far) {
 function sew(list, far, seed) {
   const L = list.map(([p, c, k, x = {}]) => [piece(p, far), new THREE.Color(c), k, x]).filter(q => q[0]), n = L.reduce((a, q) => a + q[0].n, 0), P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), T = new Float32Array(n * 2), B = new Uint8Array(n * 4), W = new Uint8Array(n * 4), I = []; let o = 0; const c2 = new THREE.Color();
   for (const [q, c, k, x] of L) {
-    P.set(q.P, o * 3); B.set(q.B, o * 4); W.set(q.W, o * 4);
+    P.set(x.fix ? x.fix(q.P) : q.P, o * 3); B.set(q.B, o * 4); W.set(q.W, o * 4);
     for (let i = 0; i < q.n; i++) { N[(o + i) * 4] = q.N[i * 3]; N[(o + i) * 4 + 1] = q.N[i * 3 + 1]; N[(o + i) * 4 + 2] = q.N[i * 3 + 2]; c2.copy(x.col?.(i, q) || c); const a = 0.22 + 0.78 * q.O[i] / 255, w = k === 20 ? 0.45 : 0.85; C[(o + i) * 3] = c2.r * a ** w; C[(o + i) * 3 + 1] = c2.g * a; C[(o + i) * 3 + 2] = c2.b * a ** 1.05; T[(o + i) * 2] = k; T[(o + i) * 2 + 1] = seed; }
     for (let i = 0; i < q.I.length; i += 3) { if (x.cut && Math.max(q.P[q.I[i] * 3 + 1], q.P[q.I[i + 1] * 3 + 1], q.P[q.I[i + 2] * 3 + 1]) > x.cut) continue; I.push(q.I[i] + o, q.I[i + 1] + o, q.I[i + 2] + o); } o += q.n;
   }
@@ -34,11 +35,38 @@ let seeds = 0;
 const both = list => { const s = (seeds = (seeds * 16807 + 11) % 9973) / 9973; return { near: sew(list, 0, s), far: sew(list, 1, s), list, s }; };
 /** بێ پێڵاو: بۆ مزگەوت و ناو ماڵ */
 export function barefoot(o) { const l = o.L, q = l.socks ??= (() => { const a = l.list.map(e => (e[0] === 'shoes' || e[0] === 'soles' ? [e[0], '#efe6d2', 10] : e)); return { near: sew(a, 0, l.s), far: sew(a, 1, l.s) }; })(); o.near.geometry = q.near; o.away.geometry = q.far; return o; }
+/** قەبارە و درێژیی قژ: [پڕی، درێژیی خوارەوە، نووسان بە سەرەوە]؛ ناوەندی سەر (٠، ١.٥٢، ٠) */
+const trim = ([k, long, flat]) => P => {
+  const Q = new Float32Array(P); for (let i = 0; i < Q.length; i += 3) {
+    const x = Q[i], y = Q[i + 1] - 1.52, z = Q[i + 2] + 0.005, low = Math.max(0, -y), f = 1 + (k - 1) * (0.55 + 0.45 * Math.min(1, Math.abs(y) / 0.12 + 0.4)); let X = x * f, Y = y > 0 ? y * k : y * (1 + long * Math.min(1, low / 0.08)), Z = z * f;
+    if (flat) { if (y > 0) { const r = Math.hypot(x / 0.172, y / 0.206, z / 0.166) || 1; X += (x / r - X) * flat; Y += (y / r - Y) * flat; Z += (z / r - Z) * flat; } else { const r = (Math.hypot(x / 0.172, z / 0.166) || 1) / Math.sqrt(Math.max(0.05, 1 - (y / 0.25) ** 2)); X += (x / r - X) * flat; Z += (z / r - Z) * flat; Y = y * (1 - 0.12 * flat); } } Q[i] = X; Q[i + 1] = Y + 1.52; Q[i + 2] = Z - 0.005;
+  } return Q;
+};
+const ME = { weave: 11, cloth: '#8f7440', sash: '#b3202e', skin: SKIN[0], beard: '#2b1c14' };
+/** جلەکانی یاریزان: [ناو، نرخ، ڕەنگ، زیادە]؛ ژمارە ٠ هەر لە سەرەتاوە هی خۆیەتی */
+export const WEAR = {
+  suit: [['شاڵ و شەپکی قاوەیی', 0, '#8f7440', { weave: 11 }], ['شاڵ و شەپکی خۆڵەمێشی', 60000, '#737b82', { weave: 11 }], ['شاڵ و شەپکی ڕەش', 75000, '#34363d', { weave: 11 }], ['ڕانک و چۆغەی سپی', 55000, '#ece4d0', { weave: 10 }], ['ڕانک و چۆغەی زەیتوونی', 50000, '#66734a', { weave: 10 }], ['ڕانک و چۆغەی شین', 50000, '#41597c', { weave: 10 }], ['سەڵتە و شەرواڵ', 45000, '#6b4a30', { weave: 10, cloth: '#f2e6cc', vest: '#6b4a30', trousers: '#4a4238' }], ['جلی دفن', 85000, '#565452', { weave: 10, cut: 'dfn' }, { sash: 6, hat: 4 }]],
+  sash: [['پشتێنی سوور', 0, '#b3202e'], ['پشتێنی شین', 8000, '#2f5d9c'], ['پشتێنی سەوز', 8000, '#1f7a5a'], ['پشتێنی زەرد', 8000, '#dba236'], ['پشتێنی ڕەش', 8000, '#2a2a30'], ['پشتێنی سپی', 8000, '#f1ead9'], ['پشتێنی پانی ڕەش', 10000, '#353332', 1]],
+  hat: [['جامانەی ڕەش', 0, 'jamana'], ['جامانەی سوور', 12000, 'red'], ['کڵاو', 0, 'cap'], ['سەری ڕووت', 0, 'none'], ['جامانەی پێچراو', 15000, 'kefi']],
+  shoe: [['پێڵاوی قاوەیی', 0, '#7a4524'], ['کڵاشی سپی', 15000, '#f2ece0'], ['پێڵاوی ڕەش', 12000, '#1f1f24']],
+};
+/** ڕەنگەکانی جلی دفن؛ هەر ڕەنگێک جلێکی جیایە */
+export const DFN = [['ڕەساسی', '#565452'], ['ڕەش', '#2d2c2d'], ['شینی تۆخ', '#343b4b'], ['قاوەیی', '#6b4c34'], ['خاکی', '#9c8660'], ['زەیتوونی', '#5f6845'], ['بێژ', '#cbb894'], ['ڕەساسیی کاڵ', '#969694'], ['سپی', '#ece8de'], ['شینی ئاسمانی', '#7f9cb8'], ['سەوزی تۆخ', '#2f5243'], ['شەرابی', '#5e2c37']];
+export const wearing = () => { const w = S.wear || {}, h = WEAR.hat.findIndex(x => x[2] === (S.cut?.hat || 'jamana')); return { suit: w.suit || 0, sash: w.sash || 0, shoe: w.shoe || 0, hat: Math.max(0, h), col: w.col || DFN[0][1] }; };
+/** قژ، جل و سەرپۆشی یاریزان دەگۆڕێت */
+export function dressMe({ hat = 'jamana', hair = null, wear = wearing() } = {}) { const u = WEAR.suit[wear.suit] || WEAR.suit[0], l = man({ ...ME, cloth: u[3].cut === 'dfn' && wear.col || u[2], ...u[3], sash: (WEAR.sash[wear.sash] || WEAR.sash[0])[2], wide: (WEAR.sash[wear.sash] || [])[3], shoe: (WEAR.shoe[wear.shoe] || WEAR.shoe[0])[2], hat: hat === 'none' ? '' : hat, fur: hair }), old = [L.me.near, L.me.far]; delete L.me.socks; Object.assign(L.me, l); for (const o of folk) if (o.L === L.me) { o.near.geometry = l.near; o.away.geometry = l.far; } for (const g of old) g.dispose(); }
+/** شێوەکان: [ناو، پڕی، درێژیی خوارەوە، نووسان بە سەرەوە] */
+export const CUTS = { bald: ['تاشینی تەواو', 1, 0, 1], short: ['کورت', 0.99, 0, 0.42], mid: ['مامناوەند', 1.02, 0.14, 0], long: ['تا نەرمەی گوێ', 1.05, 0.5, 0] };
+/** قژ و سەرپۆشی یاریزان، وەک خۆی هەڵیبژاردووە */
+export const myLook = () => { const c = S.cut || {}, q = CUTS[c.style]; return { hat: c.hat || 'jamana', hair: q ? q.slice(1) : null }; };
+export const applyCut = () => dressMe(myLook());
 function man(o) {
-  const { cloth, sash, skin, trousers, vest, apron, shirt = '#fff8ea', weave = 10, beard, hat, hair = '#2b1c14', kid, shoe = '#7a4524', long } = o, light = new THREE.Color(cloth).getHSL({}).l > 0.6;
-  const L = [...(vest ? [['vest', vest, 10], ['sleeve', shirt, 10]] : [['jacket', cloth, weave]]), ['shirt', shirt, 10], ['lapel', vest ? '#e2b755' : shade(cloth, light ? -0.13 : 0.12, 0.05), 30], ['collar', shirt, 10], ['buttons', '#d2a347', 30], ['cuffs', vest ? shade(shirt, -0.07) : shirt, 10], ['hands', skin, 20], ['sash', sash, 12], ['knot', shade(sash, 0.03), 12], [trousers ? 'trousers' : 'pants', trousers || cloth, trousers ? 10 : weave], ['shoes', shoe, 30], ['soles', '#eadfc6', 30], ['head', skin, 20]];
+  const { cloth, sash, skin, trousers, vest, apron, fur, cut, wide, shirt = '#fff8ea', weave = 10, beard, hat, hair = '#2b1c14', kid, shoe = '#7a4524', long } = o, light = new THREE.Color(cloth).getHSL({}).l > 0.6;
+  const seam = shade(cloth, -0.115), top = cut === 'dfn' ? [['kurta', cloth, 10], ['placket', shade(cloth, 0.022), 10], ['stitch', seam, 30], ['welt', shade(cloth, 0.03), 10], ['weltline', seam, 30], ['stand', shade(cloth, 0.018), 10], ['knopf', shade(cloth, 0.09), 30], ['cuff2', shade(cloth, 0.012), 10], ['cuffline', seam, 30], ['hands', skin, 20], ['slacks', shade(cloth, -0.012), 10], ['fly', seam, 30], ['hemline', seam, 30]] : null;
+  const belt = wide ? [['wrap', sash, 10]] : [['sash', sash, 12], ['knot', shade(sash, 0.03), 12]];
+  const L = top ? [...top, ...belt, ['shoes', shoe, 30], ['soles', '#eadfc6', 30], ['head', skin, 20]] : [...(vest ? [['vest', vest, 10], ['sleeve', shirt, 10]] : [['jacket', cloth, weave]]), ['shirt', shirt, 10], ['lapel', vest ? '#e2b755' : shade(cloth, light ? -0.13 : 0.12, 0.05), 30], ['collar', shirt, 10], ['buttons', '#d2a347', 30], ['cuffs', vest ? shade(shirt, -0.07) : shirt, 10], ['hands', skin, 20], ...belt, [trousers ? 'trousers' : 'pants', trousers || cloth, trousers ? 10 : weave], ['shoes', shoe, 30], ['soles', '#eadfc6', 30], ['head', skin, 20]];
   if (apron) L.push(['apron', apron, 10]); if (beard) L.push([long ? 'beard2' : 'beard', beard, 21], ['stache', shade(beard, 0.03), 21]);
-  if (!hat) L.push(['hair', hair, 21]); else { L.push(['hair', beard || hair, 21, { cut: 1.628 }]); if (hat === 'cap') L.push(['kilaw', '#fffaf0', 15]); else L.push(['jamana', hat === 'red' ? '#b3202e' : '#26262d', 14], ['tassel', hat === 'red' ? '#b3202e' : '#f4ecd8', 30]); }
+  const hk = fur?.[2] > 0.6 ? 20 : 21, fx = fur ? { fix: trim(fur) } : {}, hc = fur?.[2] > 0.6 ? new THREE.Color(skin).lerp(new THREE.Color('#8f8a88'), 0.5) : beard || hair; if (!hat) L.push(['hair', fur ? hc : hair, hk, fx]); else { L.push(['hair', hc, hk, { cut: hat === 'kefi' ? 1.585 : 1.628, ...fx }]); if (hat === 'kefi') L.push(['kefi', '#dedbd4', 16]); else if (hat === 'cap') L.push(['kilaw', '#fffaf0', 15]); else L.push(['jamana', hat === 'red' ? '#b3202e' : '#26262d', 14], ['tassel', hat === 'red' ? '#b3202e' : '#f4ecd8', 30]); }
   return { ...both(L), man: 1, kid, coat: vest ? '#f2e6cc' : cloth };
 }
 /** خاتوون: عەبا، خیمار و نیقاب */
@@ -62,8 +90,9 @@ export function buildLooks() {
     kids: [man({ cloth: '#e0862f', sash: '#1f8a80', skin: s[2], hat: '', kid: 1, shoe: '#c23a3a' }), man({ cloth: '#4a86c5', sash: '#d9342b', skin: s[0], hat: 'cap', kid: 1, shoe: '#f2e6cf' }), man({ cloth: '#5fa04e', sash: '#f0c75e', skin: s[1], hat: 'jamana', kid: 1 })],
     son0: man({ cloth: '#3f8f86', sash: '#e2a93b', skin: s[0], hat: 'cap', kid: 1, shoe: '#5a3520' }), son1: man({ cloth: '#d9573f', sash: '#2f5d9c', skin: s[2], hat: '', hair: '#3a2418', kid: 1, shoe: '#f2e6cf' }),
     sarkawt: man({ cloth: '#5a3f6e', sash: '#e2b755', skin: s[1], beard: '#1f1510', hat: '', shirt: '#f7ecd2', shoe: '#22262b' }), sherko: man({ weave: 11, cloth: '#75845a', sash: '#7a4c26', skin: s[0], beard: '#6b625a', long: 1, hat: 'jamana', shirt: '#f4efe2' }), dana: man({ cloth: '#e8dcc0', sash: '#c23a3a', skin: s[2], beard: '#4a2f1c', hat: 'cap', trousers: '#4d5f7a', vest: '#2f86d1', shoe: '#f2f2f2' }),
+    barber: man({ cloth: '#eef1f4', sash: '#2f66a8', skin: s[1], beard: '#241812', hat: 'cap', apron: '#2f66a8', shirt: '#ffffff', shoe: '#22262b' }),
     imam: man({ cloth: '#fbf4e2', sash: '#1f7a72', skin: s[0], beard: '#3a2418', hat: 'cap', shoe: '#5a3520' }),
-    me: man({ weave: 11, cloth: '#8f7440', sash: '#b3202e', skin: s[0], beard: '#2b1c14', hat: 'jamana' }),
+    me: man({ ...ME, hat: 'jamana' }),
     tourist: man({ cloth: '#f59f3b', sash: '#6b4a30', skin: '#f3c9a6', beard: '#b9773a', hat: '', hair: '#b9773a', trousers: '#6d93b5', shirt: '#ffffff', shoe: '#4d4238' }), hajji: man({ cloth: '#fffdf6', sash: '#d9ceb4', skin: s[0], beard: '#efe9dc', long: 1, hat: 'cap' }),
     official: man({ cloth: '#e9edf2', sash: '#20242c', skin: s[2], beard: '#241812', hat: '', trousers: '#2c3a55', vest: '#2c3a55', shirt: '#dfe8f2', shoe: '#1f1f24' }), lender: man({ cloth: '#3a3145', sash: '#c9982e', skin: s[0], beard: '#1f1510', hat: 'red', shirt: '#f7e3b0', shoe: '#17171b' }),
     trader: man({ weave: 11, cloth: '#7d5a78', sash: '#3b3b44', skin: s[1], beard: '#3a2418', hat: 'jamana', shirt: '#e8dcc6' }), tuber: man({ cloth: '#f2e6cc', sash: '#333a4a', skin: s[2], beard: '#2b1c14', hat: '', trousers: '#333a4a', vest: '#d8453a', shoe: '#f2f2f2' }),

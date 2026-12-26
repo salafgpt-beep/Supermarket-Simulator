@@ -75,6 +75,7 @@ export const sfx = {
   place: () => { burst({ f: 900, to: 300, dur: 0.07, vol: 0.32 }); burst({ type: 'lowpass', f: 220, to: 90, dur: 0.1, vol: 0.4 }); },
   box: () => { burst({ type: 'lowpass', f: 600, to: 140, dur: 0.2, vol: 0.45 }); burst({ f: 2200, to: 900, dur: 0.12, vol: 0.08, delay: 0.05 }); },
   tear: () => { for (let i = 0; i < 4; i++) burst({ f: 1500 + Math.random() * 1500, dur: 0.06, vol: 0.12, delay: i * 0.05 }); },
+  snip: () => { for (const d of [0, 0.13]) { burst({ type: 'highpass', f: 5200, to: 7600, dur: 0.035, vol: 0.2, delay: d }); burst({ type: 'bandpass', f: 3100, to: 4300, q: 3, dur: 0.045, vol: 0.16, delay: d + 0.035 }); } },
   note: () => { burst({ type: 'highpass', f: 2600, to: 5200, dur: 0.09, vol: 0.12 }); burst({ type: 'highpass', f: 4200, to: 2500, dur: 0.07, vol: 0.08, delay: 0.08 }); },
   drawer: () => { burst({ type: 'lowpass', f: 900, to: 200, dur: 0.22, vol: 0.4 }); for (let i = 0; i < 5; i++) burst({ f: 5200 + Math.random() * 2600, q: 18, dur: 0.07, vol: 0.3, delay: 0.08 + Math.random() * 0.16 }); },
   door: () => burst({ type: 'bandpass', f: 320, to: 900, q: 0.8, dur: 0.5, vol: 0.12 }),
