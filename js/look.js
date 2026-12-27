@@ -10,11 +10,17 @@ export const U = { uNight: v(0), uWet: v(0), uSnow: v(0), uRain: v(0), uTm: v(0)
 export const TAG = { win: 5, leaf: 6, glow: 7, block: 8, wall: 9 };
 
 // ───── پلەی گرافیک: ٠ سووک، ١ ناوەند، ٢ بەرز ─────
-export const Q = { auto: 2, scale: 1, lite: false };
+export const Q = { auto: 2, scale: 1, fit: 1, lite: false };
 export const tier = () => ({ low: 0, mid: 1, high: 2 })[S.gfx] ?? Q.auto;
 /** ئەنجامی خێراییی ئەم مۆبایلە لە جارەکانی پێشوو: tier و وردی. بۆیە هەموو جارێک لە سفرەوە تاقی ناکرێتەوە */
-const KEY = 'market-gpu', phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
-export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(tier() < 2); }
+const KEY = 'market-gpu'; export const phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
+/** لەسەر مۆبایل هەموو پلەکان سێبەرکارە سووکەکە بەکاردەهێنن؛ «بەرز» تەنها وردی و سێبەری زیاترە، بۆیە بیرگە پڕ ناکات */
+export const lite = () => phone || tier() < 2; const shade = () => phone ? Math.min(1, tier()) : tier();
+const RUN = 'market-run';
+/** ئەگەر جاری پێشوو لە کاتی «بەرز»دا یارییەکە لەناکاو داخرابوو، یەک پلە سووکتر دەستپێدەکات */
+export function mark(on) { try { on && S.gfx === 'high' ? localStorage.setItem(RUN, '1') : localStorage.removeItem(RUN); } catch { /* */ } }
+export function guard() { try { if (localStorage.getItem(RUN) && S.gfx === 'high' && phone) S.gfx = 'mid'; } catch { /* */ } mark(true); }
+export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(lite()); }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ t: next ?? Q.auto, s: Math.round(Q.scale * 100) / 100 })); } catch { /* */ } }; let next = null;
 /** گرافیکی سووک: سێبەرکارێکی زۆر سادەتر بۆ هەموو ماددەکان، بێ ڕەنگدانەوەی دەوروبەر */
 const FULL = THREE.ShaderLib.physical.fragmentShader, inc = a => a.map(k => `#include <${k}>`).join('\n');
@@ -29,15 +35,16 @@ ${inc(['opaque_fragment', 'tonemapping_fragment', 'colorspace_fragment', 'fog_fr
 }`;
 export function setLite(on) { Q.lite = on; THREE.ShaderLib.physical.fragmentShader = on ? LITE : FULL; }
 /** هەموو ماددەکانی ناو دیمەنەکە بۆ سێبەرکاری نوێ */
-export function reLite(scene, env) { const on = tier() < 2; scene.environment = on ? null : env; if (on === Q.lite) return; setLite(on); scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) { m.defines = { ...m.defines, STANDARD: '', LITE: on ? 1 : 0 }; m.needsUpdate = true; } }); }
+export function reLite(scene, env) { const on = lite(); scene.environment = on ? null : env; if (on === Q.lite) return; setLite(on); scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) { m.defines = { ...m.defines, STANDARD: '', LITE: on ? 1 : 0 }; m.needsUpdate = true; } }); }
 /** ڕێژەی وردیی وێنە بەپێی پلەکە */
-export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = tier(), r = [Math.min(d, S.gfx === 'auto' ? 1.6 : 1), Math.min(d, 1.5), Math.min(d, 2)][t]; return S.gfx === 'auto' ? Math.max(0.65, r * Q.scale) : r; };
+export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = tier(), r = Math.min(d, S.gfx === 'auto' ? [1.7, 1.8, 2][t] : [1.5, 1.8, phone ? 2.2 : 2][t]); return Math.max(Math.min(d, 1), r * (S.gfx === 'auto' ? Q.scale : Q.fit)); };
 const mats = new Set();
-export function applyTier() { const q = tier(); for (const m of mats) if (m.defines.TIER !== q) { m.defines.TIER = q; m.needsUpdate = true; } }
+export function applyTier() { const q = shade(); for (const m of mats) if (m.defines.TIER !== q) { m.defines.TIER = q; m.needsUpdate = true; } }
 /** تۆمارکردنی خێراییی هەر وێنەیەک؛ هەر کاتێک قورس بوو، یەک پلە سووکتر دەبێت. true: پێویستە شاشە ڕێک بخرێتەوە */
 let n = 0, sum = 0, good = 0, hold = 1, calm = 0;
 export function measure(ms) {
-  if (S.gfx !== 'auto' || document.hidden || ms > 700) return false; n++; sum += ms; if (sum < 900 || n < 6) return false; const a = sum / n; n = sum = 0; if (hold-- > 0) return false; const q0 = Q.scale, min = [0.45, 0.6, 0.6][Q.auto];
+  if (document.hidden || ms > 700) return false; n++; sum += ms; if (sum < 900 || n < 6) return false; const a = sum / n; n = sum = 0;
+  if (S.gfx !== 'auto') { if (hold-- > 0 || a < 30 || Q.fit <= 0.72) return false; Q.fit = Math.max(0.7, Q.fit * 0.88); hold = 2; return true; } if (hold-- > 0) return false; const q0 = Q.scale, min = [0.62, 0.66, 0.6][Q.auto];
   if (a > 23) { good = 0; if (Q.scale > min + 0.01) Q.scale = Math.max(min, Q.scale * Math.max(0.62, Math.min(0.9, Math.sqrt(18 / a)))); else if (Q.auto > 0) { Q.auto--; Q.scale = 0.8; next = null; } else return false; hold = 1; calm = 12; keep(); return true; }
   // خێرا بوو: وردی کەم کەم زیاد دەبێت. پلەی بەرزتر تەنها لە کردنەوەی داهاتوودا دادەنرێت تا لەناو یاریدا نەوەستێت
   if (a < 17.8 && calm-- <= 0 && ++good > 4) { good = 0; if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale + 0.08); hold = 1; } else if (Q.auto < (phone ? 1 : 2) && next === null) { next = Q.auto + 1; } keep(); return Q.scale !== q0; } return false;
@@ -172,7 +179,7 @@ outgoingLight+=nE;
 const KIND = { out: ['OUTDOOR', 'OUT', 'MULT', 'SNOWY'], stoneOut: ['OUTDOOR', 'MULT', 'SNOWY'], ground: ['OUTDOOR', 'MULT', 'GROUND'], lit: ['OUTDOOR', 'ROOM'], wood: ['OUTDOOR', 'ROOM', 'SNOWY'], room: ['ROOM'], cloth: ['OUTDOOR', 'CLOTH'], plainlit: ['OUTDOOR'] };
 /** ماددەیەکی ئاسایی دەکات بە ماددەی سرووشتی */
 export function natural(m, kind) {
-  m.defines = { ...m.defines, TIER: tier() }; for (const d of KIND[kind]) m.defines[d] = 1;
+  m.defines = { ...m.defines, TIER: shade() }; for (const d of KIND[kind]) m.defines[d] = 1;
   m.onBeforeCompile = q => {
     Object.assign(q.uniforms, U); q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\n${VERT_HEAD}`).replace('#include <project_vertex>', VERT);
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`).replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', FRAG_ROUGH).replace('#include <normal_fragment_maps>', FRAG_NORMAL).replace('#include <opaque_fragment>', FRAG_OUT);

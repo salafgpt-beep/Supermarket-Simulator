@@ -47,7 +47,7 @@ import { setTruck } from './data.js';
 import { tickGoals, setStars, seedStats, weekEnd } from './goals.js';
 import { drawStars } from './world.js';
 import { buildNotes } from './notes.js';
-import { natural, tier, ratio, applyTier, measure, initLook, reLite, Q } from './look.js';
+import { natural, tier, ratio, applyTier, measure, initLook, reLite, Q, lite, phone, mark, guard } from './look.js';
 import { install, setupInstall, installed } from './install.js';
 import { tickDrive, driveSpeed, driveState, endDrive } from './drive.js';
 import { sfx, startAudio, ambience, suspend, loadTracks, voiceCount, importKhutbas, khutbas, from, hushVoice } from './audio.js';
@@ -73,7 +73,7 @@ function resize() {
 }
 function offset(w = root.clientWidth, h = root.clientHeight) { const s = mode === 'cashier' ? Math.min(380, Math.max(300, w * 0.37)) / 2 : mode === 'title' ? w * 0.17 : 0; s ? camera.setViewOffset(w, h, s, 0, w, h) : camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 function setMode(m) { mode = m; root.dataset.mode = m; offset(); cut(); if (m !== 'play') { releaseTrolley(); stopWalk(); if (!['cam', 'edit'].includes(m)) leaveUp(); if (placing()) decoBtn('no'); if (!['edit', 'cam'].includes(m)) dismount(true); me.jy = me.jv = 0; unlock(); showHighlight(null); } }
-let lastTier = -1; function graphics() { renderer.setPixelRatio(ratio()); if (tier() !== lastTier) { lastTier = tier(); applyTier(); reLite(W.scene, W.env ??= tier() > 1 ? environment(renderer) : null); setShadows(tier()); renderer.shadowMap.autoUpdate = tier() > 1; } resize(); }
+let lastTier = -1; function graphics() { renderer.setPixelRatio(ratio()); if (tier() !== lastTier) { lastTier = tier(); applyTier(); reLite(W.scene, lite() ? null : (W.env ??= environment(renderer))); setShadows(tier()); renderer.shadowMap.autoUpdate = !lite(); renderer.shadowMap.needsUpdate = true; Q.fit = 1; mark(true); } resize(); }
 /** پیشاندانی ئامادەبوون لە لاپەڕەی دەستپێک، و هەناسەیەک بۆ شاشە لەنێوان کارە قورسەکاندا */
 const step = k => { const e = $('load'); if (e) e.firstElementChild.style.width = k + '%'; return new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 60); }); };
 
@@ -230,7 +230,7 @@ function promptFor(u) {
 /** ئایا یاریزان لە دووکان (یان کۆگا، یان بەردەرگا) یە؟ ئەگەر نا، دەنگی ناو دووکان نابیستێت */
 const inShop = (p = me) => !(p === me && (me.ride || (me.fl && false))) &&  mode === 'cashier' || mode === 'edit' || (p.x > -W.hw - 0.4 && p.x < W.room.x1 + 0.2 && p.z > -W.D - 0.4 && p.z < 1.9); let was = true;
 let last = 0, fr = 0, stopped = false, carD = 99;
-function frame(now) { if (stopped) return; requestAnimationFrame(frame); const ms = now - last; last = now; if (!$('cloudbox').hidden) return; const st = Math.min(0.05, ms / 1000 || 0.016); tick(st); if (fast()) tick(st, true); if (tier() === 1 && (odd = !odd)) renderer.shadowMap.needsUpdate = true; renderer.render(W.scene, camera); watch(ms); }
+let odd = false; function frame(now) { if (stopped) return; requestAnimationFrame(frame); const ms = now - last; last = now; if (!$('cloudbox').hidden) return; const st = Math.min(0.05, ms / 1000 || 0.016); tick(st); if (fast()) tick(st, true); if (tier() && lite() && (odd = !odd)) renderer.shadowMap.needsUpdate = true; renderer.render(W.scene, camera); watch(ms); }
 /** خێرایی ×٢: تەنها لە کاتی کاری دووکاندا، نەک لە نوێژ و ڕووداو و پەیامدا */
 const fast = () => S.fast && !paused && !pr.on && !running() && ['play', 'cashier'].includes(mode);
 /** twice: گەڕی دووەمی خێرایی ×٢؛ یاریزان و کامێرا ناگرێتەوە */
@@ -268,9 +268,9 @@ function watch(ms) { if (measure(ms)) graphics(); }
 
 // ───────── ئامادەکردن ─────────
 async function boot() {
-  onWeekSetup(); const had = load(), prize = takePrize(); initLook(); await step(8); if (S.open && S.time >= CLOSE_MIN) S.open = false;
+  onWeekSetup(); const had = load(), prize = takePrize(); guard(); initLook(); await step(8); if (S.open && S.time >= CLOSE_MIN) S.open = false;
   await Promise.all([document.fonts.load('40px Rudaw', 'کوردی ڵڕێۆ ١٢٣'), document.fonts.load('40px Amiri', 'ٱللَّه'), document.fonts.load('40px Vazirmatn', 'کوردی')]).catch(() => {});
-  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !(Q.lite && Q.scale < 0.6 && devicePixelRatio > 1.8), powerPreference: 'high-performance' }); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode !== 'title') save(); try { const o = JSON.parse(localStorage.getItem('market-gpu') || '{}'); localStorage.setItem('market-gpu', JSON.stringify({ t: 0, s: o.t === 0 && o.s <= 0.55 ? Math.max(0.3, o.s - 0.12) : 0.55 })); } catch { /* */ } setTimeout(() => location.reload(), 600); }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !(Q.lite && Q.scale < 0.65 && devicePixelRatio > 1.8), powerPreference: 'high-performance' }); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.gfx === 'high' || S.gfx === 'mid') S.gfx = 'auto'; if (mode !== 'title') save(); try { const o = JSON.parse(localStorage.getItem('market-gpu') || '{}'); localStorage.setItem('market-gpu', JSON.stringify({ t: 0, s: o.t === 0 && o.s <= 0.55 ? Math.max(0.3, o.s - 0.12) : 0.55 })); } catch { /* */ } setTimeout(() => location.reload(), 600); }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   await step(16); buildAssets(); await step(28); await buildNotes(); { const [c, g] = canvas(256, 178); g.fillStyle = '#c9a066'; g.fillRect(0, 0, 256, 178); g.fillStyle = '#a3242f'; g.fillRect(118, 0, 20, 178); g.fillRect(0, 78, 256, 20); A.parcelMat = new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.9 }); }
   await step(36); renderThumbs(); await step(44); await Promise.all([loadFolk(), loadCars()]); buildLooks(); await step(54); natural(A.folk, 'cloth'); portraits(['hemin', 'aram', 'karim', 'rahim', 'son0', 'son1', 'sarkawt', 'sherko', 'dana'], FACES); W.scene.environment = Q.lite ? null : (W.env = environment(renderer)); W.scene.environmentIntensity = 0.5; await buildOutside(); await step(66); W.dirt = []; setTruck(S.truck); buildStore(); await step(76); buildDistrict(); buildRival(); await step(84); syncRides(); buildWeather(); syncStaff();
   handMesh = new THREE.Mesh(A.boxGeo, A.boxMat.rice); handMesh.scale.setScalar(0.82); handMesh.visible = false; camera.add(handMesh); W.scene.add(camera);
@@ -300,7 +300,7 @@ async function boot() {
   on('b-new', () => { const b = $('b-new'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('دڵنیایت؟'); return; } import('./state.js').then(m => { m.reset(); location.reload(); }); });
   document.querySelectorAll('#game svg').forEach(s => s.setAttribute('viewBox', '0 0 24 24'));
   setMode('title'); graphics(); await step(90); await warm(); $('load').hidden = true; ui.labels(); $('b-start').firstElementChild.textContent = t(had ? 'بەردەوامبوون' : 'دەستپێکردن'); $('b-start').disabled = false; $('b-new').hidden = !had;
-  addEventListener('resize', resize); const keep = () => { if (mode !== 'title' && mode !== 'cam') save(); }; document.addEventListener('visibilitychange', () => { suspend(document.hidden); if (document.hidden) { keep(); if (mode !== 'title') autosave(); } }); addEventListener('pagehide', keep); setInterval(keep, 8000); setInterval(() => { if (mode !== 'title') autosave(); }, 180000); addEventListener('online', () => (cloud.user ? autosave() : connect()));
+  addEventListener('resize', resize); const keep = () => { if (mode !== 'title' && mode !== 'cam') save(); }; document.addEventListener('visibilitychange', () => { suspend(document.hidden); mark(!document.hidden); if (document.hidden) { keep(); if (mode !== 'title') autosave(); } }); addEventListener('pagehide', keep); setInterval(keep, 8000); setInterval(() => { if (mode !== 'title') autosave(); }, 180000); addEventListener('online', () => (cloud.user ? autosave() : connect()));
   dressed = decorKey(); if (WEEK || WHITE) { $('b-cloud').hidden = $('b-new').hidden = true; } else if (prize) { save(); ui.toast(t('خەڵاتی تەحەدای هەفتانە: {x}', { x: iqd(prize) }), 'good'); }
   requestAnimationFrame(frame); pwa();
 }

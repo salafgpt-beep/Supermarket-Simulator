@@ -20,7 +20,7 @@ import { home } from './home.js';
 import { buildTown } from './town.js';
 import { rahimShop, NB } from './rahim.js';
 import { details, shelfTop, tickInterior } from './interior.js';
-import { U, natural, tag, TAG, tier } from './look.js';
+import { U, natural, tag, TAG, tier, lite, phone } from './look.js';
 import { villa } from './villa.js';
 import { tree, pot, house, car, lampPosts, streetBits, nightShine, LAMPS, BITS } from './street.js';
 export { tree, pot, house };
@@ -531,7 +531,7 @@ export function animateStore(dt, near, tm) {
   const p = flag.geometry.attributes.position, b = flag.geometry.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], u = (1.75 - x) / 1.75; p.setZ(i, Math.sin(x * 4.2 + tm * 3.6) * 0.09 * u + Math.sin(x * 2 + tm * 2.1) * 0.05 * u); p.setY(i, b[i * 3 + 1] - u * u * 0.08); } p.needsUpdate = true;
 }
 /** سێبەر: ٠ نییە، ١ ناوەند، ٢ ورد */
-export function setShadows(q) { hemi.userData.lite = q > 1 ? 1 : q ? 2.5 : 1.85; sun.castShadow = q > 0; const n = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } W.near?.traverse(o => { if (o.isMesh) o.castShadow = q > 1; }); W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
+export function setShadows(q) { hemi.userData.lite = !lite() ? 1 : q ? 2.75 : 1.95; sun.castShadow = q > 0; const big = q > 1 && !phone, n = big ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } W.near?.traverse(o => { if (o.isMesh) o.castShadow = big; }); W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
 /** کاڵای سەر ڕەفەکان لە دوورەوە نابینرێن، بۆیە ناکێشرێن */
