@@ -100,6 +100,7 @@ export function buildLooks() {
     karim: man({ weave: 11, cloth: '#a89b86', sash: '#5b2a36', skin: s[0], beard: '#fbf7ee', long: 1, hat: 'jamana', shirt: '#efe9dc', shoe: '#4a2f20' }), rahim: man({ cloth: '#6f8a6a', sash: '#c98f3c', skin: s[2], beard: '#efe9dc', long: 1, hat: 'cap', shirt: '#f7f0dc', shoe: '#4a2f20' }),
     khidir: man({ cloth: '#5b6f95', sash: '#a3242f', skin: s[2], beard: '#d9d2c4', long: 1, hat: 'jamana', shirt: '#f2ead8', shoe: '#3a2418' }),
     guard: man({ cloth: '#4f5b45', sash: '#22262b', skin: s[1], beard: '#1f1510', hat: 'jamana', vest: '#343d33', shirt: '#cfd6bf', shoe: '#22262b' }),
+    designer: man({ weave: 11, cloth: '#2f4f6b', sash: '#e2b04a', skin: s[1], beard: '#241812', hat: '', vest: '#8a3f5a', shirt: '#fbf5e6', shoe: '#3a2418' }),
     manager: man({ weave: 11, cloth: '#46505f', sash: '#2d7a72', skin: s[0], beard: '#2b1c14', hat: 'cap', shirt: '#ffffff', shoe: '#2a221d' }),
     cashier: man({ cloth: '#5d7391', sash: '#f0c75e', skin: s[1], beard: '#2b1c14', hat: 'cap', apron: '#1b8f86' }), cashier2: man({ cloth: '#8a6f4d', sash: '#24405e', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), stocker: man({ weave: 11, cloth: '#a98a55', sash: '#7a2c4a', skin: s[0], beard: '#3a2418', hat: '', apron: '#d0342c' }),
     cleaner: man({ cloth: '#76905c', sash: '#f2e2b8', skin: s[2], beard: '#5a371f', hat: 'cap', apron: '#2f86d1' }), courier: man({ cloth: '#4b5768', sash: '#f09a2e', skin: s[1], beard: '#241812', hat: 'red', apron: '#f09a2e' }),

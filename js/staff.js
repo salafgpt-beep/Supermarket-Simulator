@@ -22,7 +22,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const crew = {};
 /** شوێنی یارمەتیدەرەکان لە تەنیشت کارمەندە سەرەکییەکە */
 const spotOf = (k, n) => { const [x, z, r] = HOME[k](); if (!n) return [x, z, r]; return k === 'cashier' ? [3.95 + (n > 2 ? 0.62 : 0), -1.9 + [0.85, -0.85, 0.4, -0.4, 0][n - 1], r] : k === 'courier' ? [x - 0.8 * n, z, r] : [x, z - 0.75 * n, r]; };
-const HOME = { manager: () => [W.desk.x + 1.02, -1.2, -Math.PI / 2],  guard: () => [-0.62, -0.62, -Math.PI / 2],  cashier: () => [3.95, -1.9, -Math.PI / 2], cashier2: () => till2Home(), stocker: () => [W.hw - 1.5, -3.3, -Math.PI / 2], cleaner: () => [-W.hw + 0.8, -2.9, Math.PI / 2], courier: () => [W.bike.x - 1.3, 2.3, 0.3] };
+const HOME = { designer: () => [-W.hw + 1.1, -2.1, Math.PI / 2], manager: () => [W.desk.x + 1.02, -1.2, -Math.PI / 2],  guard: () => [-0.62, -0.62, -Math.PI / 2],  cashier: () => [3.95, -1.9, -Math.PI / 2], cashier2: () => till2Home(), stocker: () => [W.hw - 1.5, -3.3, -Math.PI / 2], cleaner: () => [-W.hw + 0.8, -2.9, Math.PI / 2], courier: () => [W.bike.x - 1.3, 2.3, 0.3] };
 export function syncStaff() {
   const want = {}; for (const k in STAFF) if (S.staff[k]) want[k] = [k, 0]; for (const r in HELP) for (let i = 1; i <= (S.team?.[r] || 0); i++) want[r + ':' + i] = [r, i];
   for (const id of new Set([...Object.keys(want), ...Object.keys(crew)])) { const [k, nth] = want[id] || [];
@@ -42,18 +42,20 @@ export function updateStaff(real, playerCashier) {
     const c = crew[id], k = c.role, on = c.nth ? true : present(k), sp = (c.nth ? 1 : crewOf(k).sp) * teamBoost(k); let mv = false; if (!on) { c.o.g.visible = false; continue; } if (!c.on) { c.on = 1; c.o.g.visible = true; } dt = real * sp;
     if (c.busy > 0) c.busy -= dt;
     else if (c.path.length) { const [x, z] = c.path[0], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), st = 1.55 * dt; if (d <= st) { c.x = x; c.z = z; c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(); } } else { c.x += dx / d * st; c.z += dz / d * st; c.face = Math.atan2(dx, dz); mv = true; } }
-    else ({ stocker, cleaner, manager }[k])?.(c, dt);
+    else ({ stocker, cleaner, manager, designer: tidy }[k])?.(c, dt);
     if (k === 'cashier2') { c.o.g.visible = !!tillFix(); const h = HOME.cashier2(); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
     if (k === 'cashier') { c.o.g.visible = !!c.nth || !playerCashier; const h = spotOf('cashier', c.nth); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
     if (c.mop) { const b = c.busy > 0 && c.scrub ? Math.sin(c.busy * 6) : 0; c.mop.position.z = 0.24 + (c.scrub ? 0.2 : 0) + b * 0.16; c.mop.position.x = c.scrub ? -0.16 : -0.34; c.mop.rotation.x = c.scrub ? -0.1 - b * 0.08 : 0.08; if (c.busy <= 0) c.scrub = 0; }
-    let a = c.face - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rot += a * Math.min(1, dt * 9); animate(c.o, dt, c.x, c.z, c.rot, mv, 1.55, { hold: !!c.carry, write: k === 'manager' && !mv, h: k === 'cleaner' ? 0.5 : 1.2, reach: k === 'cleaner' && c.busy > 0 ? 0.6 + Math.sin(c.busy * 6) * 0.25 : 0 });
+    let a = c.face - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rot += a * Math.min(1, dt * 9); animate(c.o, dt, c.x, c.z, c.rot, mv, 1.55, { hold: !!c.carry, write: k === 'manager' && !mv, h: k === 'cleaner' ? 0.5 : 1.2, reach: k === 'cleaner' && c.busy > 0 ? 0.6 + Math.sin(c.busy * 6) * 0.25 : k === 'designer' && !mv && c.busy > 0 ? 0.7 + Math.sin(c.busy * 2) * 0.2 : 0 });
   }
 }
 /** باشترین خانە بۆ کاڵایەک: سەرەتا ئەوەی هەمان کاڵای تێدایە، ئینجا خانەی بەتاڵ */
 function slotFor(id) {
-  const ok = W.slots.filter(s => !canPlace(s.kind, s.slot, id)), same = ok.filter(s => s.slot.id === id && s.slot.n); if (same.length) return same.sort((a, b) => a.slot.n - b.slot.n)[0];
+  const ok = W.slots.filter(s => !canPlace(s.kind, s.slot, id)).sort((a, b) => (b.kind === 'counter') - (a.kind === 'counter')), same = ok.filter(s => s.slot.id === id && s.slot.n); if (same.length) return same.sort((a, b) => a.slot.n - b.slot.n)[0];
   if (allSlots().some(s => s.id === id && s.n)) { const spare = ok.filter(s => !s.slot.n); return spare.length > 3 ? spare[0] : null; } return ok.find(s => !s.slot.n);
 }
+/** دیزاینەر: لەبەردەم ڕەفەکاندا دەگەڕێت و دەستیان لێ دەدات */
+function tidy(c) { const s = pick(W.slots.filter(q => !q.out)); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; c.busy = rand(2.5, 5); c.touch = 1; lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) c.busy = 2; }
 function stocker(c) {
   if (c.carry) {
     const b = c.carry, s = slotFor(b.id); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; fill(c, s); })) { drop(c); c.busy = 1; } return;

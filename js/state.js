@@ -51,6 +51,7 @@ export function load() {
       if (!S.long) { S.long = 1; if (S.shop2) S.shop2.wage = Math.round(S.shop2.wage * 3.5 / 250) * 250; }      // وەشانی ڕۆژە درێژەکان: کرێی ڕۆژانە گەورەترە
       if (!S.monthly) { S.monthly = 1; for (const c of [...Object.values(S.crew || {}), ...Object.values(S.known || {})]) { c.raise = Math.round((c.raise || 0) / 1500) * PAY_RAISE; c.due = 0; } if (S.shop2) { S.shop2.wage = MANAGERS[S.shop2.mgr].wage; S.shop2.due = 0; } }      // مووچەی ڕۆژانە بوو بە مانگانە
       S.pending.forEach(b => { if (b.t > 60) b.t = 4; });                // گەمەکە لە ناوەڕاستی لێخوڕیندا داخراوە
+      startFront().forEach((f, i) => { S.front[i] ??= f; });               // ستاندی سەر مێز لە پاشەکەوتە کۆنەکاندا نەبوو
       S.carry = []; S.boxes.forEach(b => { b.held = false; });
       return true;
     }
@@ -125,7 +126,8 @@ export function demand(p) {
   if (f || isFriday()) up(['siwak', 'musk', 'attar'], 2);
   if (f === 'fitr') up(['kulicha', 'sweets', 'baklava', 'walnut', 'tea'], 3.5);
   if (f === 'adha') up(['lamb', 'mince', 'rice', 'sweets', 'baklava'], 3);
-  if (S.weather === 'hot') up(['water', 'sherbet', 'mastaw', 'cucumber', 'grape'], 2.6);
+  if (f === 'fitr' || f === 'adha') up(['choco', 'candy', 'biscuit', 'juice'], 2.5);
+  if (S.weather === 'hot') up(['water', 'sherbet', 'mastaw', 'cucumber', 'grape', 'juice', 'soda', 'icecream'], 2.6);
   if (s === 3) up(['tea', 'honey', 'lentil', 'dushaw', 'raisin', 'fig', 'oliveoil'], 2);
   if (s === 2) up(['pomeg', 'grape', 'apple', 'walnut'], 2);
   if (S.offers.includes(p.id)) k *= 2.4;

@@ -16,6 +16,7 @@ export const FIXTURES = {
   wear:    { name: 'بەشی جلی کوردی',     cost: 140000, power: 0,    level: 2, stage: 1, w: 2.4, d: 0.7,  h: 2.1 },
   paper:   { name: 'بەشی کتێب و قورتاسییە', cost: 90000,  power: 0, level: 2, stage: 1, w: 2.4, d: 0.62, h: 2.05 },
   toys:    { name: 'بەشی یاریی منداڵان', cost: 90000,  power: 0,    level: 2, stage: 1, w: 2.4, d: 0.62, h: 2.05 },
+  counter: { name: 'ستاندی سەر مێز', cost: 0, power: 0, level: 99, hidden: 1, w: 0.4, d: 0.2, h: 0.4 },
   till:    { name: 'کاشێری دووەم',       cost: 220000, power: 1500, level: 3, stage: 1, one: 1, w: 2.4, d: 1.5, h: 1.45 },
 };
 /** گەورەکردنەکانی تر: S.up */
@@ -28,7 +29,7 @@ const three = [0.2, 0.82, 1.44].flatMap(y => [{ x: 0.59, y, z: 0.25, sw: 1.14, s
 const row3 = (y, z, sd, sh) => [0.78, 0, -0.78].map(x => ({ x, y, z, sw: 0.74, sd, sh }));
 /** شوێنی خانەکانی هەر جۆرێک */
 export const LAYOUT = {
-  till: [],
+  till: [], counter: [],
   shelf: three, fridge: three, bakery: three, paper: three, toys: three,
   oven: [0.62, 1.02].flatMap(y => [-0.98, -0.6, -0.22].map(x => ({ x, y, z: y < 1 ? 0.5 : 0.2, sw: 0.37, sd: 0.42, sh: 0.3 }))),
   wear: [0.2, 0.7].flatMap(y => row3(y, 0.32, 0.5, 0.44)),
@@ -43,6 +44,8 @@ export const FRONT = [
   ['fridge', 0.6, col(0.6, 0.72, 0.76, 0.84, 0.42, [0.36, 0.8, 1.24])],
   ['produce', 1.86, [[1.12, 0.46], [0.76, 0.7], [0.38, 0.9]].flatMap(([y, z]) => [-0.355, 0.355].map(e => ({ x: 1.86 + e, y, z, k: 0.9, rx: 0.38, sw: 0.72, sd: 0.36, sh: 0.3, y0: -0.055, z0: 0.15 })))],
   ['bakery', 3.1, col(3.1, 0.85, 0.74, 0.86, 0.44, [0.3, 0.72, 1.14])],
+  // ستاندی بنێشت و چوکلێت لەسەر مێزی کاشێر: ڕووی لە کڕیارە
+  ['counter', 0, [0.985, 1.15, 1.315].flatMap(y => [0.83, 1.07].map(z => ({ x: 2.9 - 0.27, y, z: -1.9 + z, k: 0.62, rx: 0, ry: -Math.PI / 2, sw: 0.36, sd: 0.26, sh: 0.25, at: [2.02, -0.95] })))],
 ];
 export const DEPTS = { food: 'خۆراک', cold: 'ساردەمەنی', produce: 'میوە و سەوزە', bakery: 'نانەواخانە', meat: 'گۆشتی حەڵاڵ', clean: 'پاککەرەوە', sunnah: 'سوننەت و پەرتووک', wear: 'جلی کوردی', paper: 'قورتاسییە', toys: 'یاریی منداڵان' };
 const ZONE = { food: ['shelf'], cold: ['fridge'], produce: ['produce'], bakery: ['bakery'], meat: ['meat'], clean: ['shelf'], sunnah: ['shelf'], wear: ['wear'], paper: ['paper'], toys: ['toys'] };
@@ -115,6 +118,36 @@ const P = [
   ['kite', 'کۆلارە', 'هەڵمات', 'toys', 2000, 3000, 8, 2, 999, [4, 1], 'kite', '#d9342b', '#1f6f6b', 'baklava', { two: '#f0c02e' }],
   ['top', 'مزراح', 'هەڵمات', 'toys', 500, 1000, 16, 2, 999, [5, 2], 'top', '#a3642f', '#1f6f6b', 'drop', { two: '#d9342b' }],
   ['rope', 'پەتی بازدان', 'هەڵمات', 'toys', 1000, 1500, 12, 2, 999, [4, 2], 'rope', '#2f9e8f', '#7a4c26', 'leaf'],
+  // ── خۆراکی خێرا، بنێشت و پێداویستییەکانی تر ──
+  ['chips', 'چپس', 'قرچە', 'food', 250, 500, 20, 1, 60, [4, 3], 'puff', '#f2b632', '#c8202c', 'chip', { snack: 1 }],
+  ['chipshot', 'چپسی تیژ', 'قرچە', 'food', 250, 500, 20, 1, 60, [4, 3], 'puff', '#c8202c', '#2a1a1c', 'chip', { snack: 1 }],
+  ['indomie', 'ئەندۆمی', 'خێرا', 'food', 250, 500, 24, 1, 90, [4, 2, 3], 'noodle', '#f0a02c', '#e2711d', 'waves'],
+  ['macaroni', 'مەعکەڕۆنی', 'گوڵەگەنم', 'food', 750, 1000, 12, 1, 90, [5, 2], 'pack', '#ecc46a', '#1f5fa8', 'tube'],
+  ['biscuit', 'پسکیت', 'شنە', 'food', 250, 500, 24, 1, 60, [5, 2, 3], 'bar', '#d99a4e', '#7a3f1c', 'round', { snack: 1 }],
+  ['gum', 'بنێشت', 'نێرگز', 'food', 125, 250, 30, 1, 90, [3, 3, 2], 'gum', '#e84a8a', '#e84a8a', 'heart', { snack: 1, zones: ['counter', 'shelf'] }],
+  ['gummint', 'بنێشتی نەعنا', 'نێرگز', 'food', 125, 250, 30, 1, 90, [3, 3, 2], 'gum', '#1f9e6b', '#1f9e6b', 'leaf', { snack: 1, zones: ['counter', 'shelf'] }],
+  ['candy', 'شەکرۆکە', 'ڕەنگین', 'food', 125, 250, 30, 1, 90, [3, 3, 2], 'gum', '#f0a02c', '#7a3fa0', 'drop', { snack: 1, zones: ['counter', 'shelf'] }],
+  ['choco', 'چوکلێت', 'شیرین', 'food', 250, 500, 24, 1, 60, [3, 3, 2], 'gum', '#5a2d18', '#5a2d18', 'cube', { snack: 1, zones: ['counter', 'shelf'] }],
+  ['puffs', 'پفەک', 'قرچە', 'food', 250, 500, 20, 2, 60, [4, 3], 'puff', '#e8842c', '#1f6fb0', 'waves', { snack: 1 }],
+  ['seeds', 'گوڵەبەڕۆژە', 'قرچە', 'food', 500, 750, 16, 2, 60, [4, 3], 'puff', '#2f7d4f', '#23402f', 'round', { snack: 1 }],
+  ['wafer', 'وێفەر', 'شنە', 'food', 250, 500, 24, 2, 60, [5, 2, 3], 'bar', '#e8c07a', '#a3242f', 'cube', { snack: 1 }],
+  ['cake', 'کێک', 'شنە', 'food', 250, 500, 20, 2, 25, [5, 2, 3], 'bar', '#6b3d1c', '#d9a02c', 'heart', { snack: 1 }],
+  ['spaghetti', 'سپاگێتی', 'گوڵەگەنم', 'food', 750, 1000, 12, 2, 90, [5, 2], 'pack', '#e8b850', '#a3242f', 'tube'],
+  ['salt', 'خوێ', 'کانی', 'food', 250, 500, 16, 2, 999, [5, 2], 'box', '#ffffff', '#2a62b5', 'cube'],
+  ['flour', 'ئارد', 'گوڵەگەنم', 'food', 1500, 2000, 8, 2, 90, [4, 2], 'bag', '#fbf5e6', '#a3642f', 'grain'],
+  ['cookoil', 'ڕۆنی گیایی', 'زێڕین', 'food', 2250, 3000, 8, 2, 90, [6, 2], 'bottle', '#f2c53d', '#c8202c', 'drop', { cap: '#c8202c' }],
+  ['tompaste', 'دۆشاوی تەماتە', 'باخ', 'food', 1000, 1500, 12, 2, 90, [5, 2], 'jar', '#b3201c', '#f3e2c0', 'pom', { cap: '#d9a520' }],
+  ['juice', 'شەربەتی پرتەقاڵ', 'باخ', 'cold', 500, 750, 16, 2, 30, [6, 2], 'carton', '#f0902c', '#f0902c', 'pom'],
+  ['soda', 'گازۆز', 'بڵق', 'cold', 250, 500, 24, 2, 90, [7, 3], 'bottle', '#3a1a14', '#c8202c', 'round', { cap: '#c8202c' }],
+  ['egg', 'هێلکە', 'مێرگ', 'cold', 4500, 6000, 8, 2, 20, [3, 2, 3], 'eggs', '#e6c49a', '#8a7a62', 'drop', { zones: ['fridge', 'shelf'] }],
+  ['tuna', 'تونە', 'دەریا', 'food', 1000, 1500, 16, 3, 90, [5, 2, 3], 'can', '#c9d0d3', '#1f5f9c', 'fish'],
+  ['coffee', 'قاوە', 'هێلانە', 'food', 3000, 4000, 8, 3, 90, [5, 2], 'jar', '#3a2016', '#d9a05b', 'grain', { cap: '#1c1410' }],
+  ['spice', 'بەهارات', 'هێلانە', 'food', 750, 1000, 12, 3, 90, [5, 2], 'pack', '#b5521c', '#5b2a1c', 'leaf'],
+  ['tahin', 'تەحین', 'خۆماڵی', 'food', 3000, 4000, 8, 3, 90, [5, 2], 'jar', '#d9b27a', '#6b3d1c', 'grain', { cap: '#6b3d1c' }],
+  ['icecream', 'ئایسکرێم', 'بەفرین', 'cold', 750, 1000, 14, 3, 40, [5, 2], 'tub', '#f9d6de', '#c8437a', 'heart', { snack: 1 }],
+  ['shampoo', 'شامپۆ', 'نەرمین', 'clean', 2250, 3000, 10, 3, 999, [6, 2], 'bottle', '#7a4a9a', '#f3e6fa', 'leaf', { cap: '#ffffff' }],
+  ['toothpaste', 'هەویری ددان', 'نەرمین', 'clean', 1000, 1500, 14, 3, 999, [4, 2, 3], 'bar', '#ffffff', '#1f8fc9', 'drop'],
+  ['diaper', 'دایبی منداڵ', 'نەرمین', 'clean', 6000, 8000, 6, 3, 999, [3, 1], 'bag', '#dff1fa', '#3a8fd8', 'heart'],
 ];
 export const PRODUCTS = P.map(([id, name, brand, dept, cost, market, box, level, life, grid, shape, color, label, motif, x]) =>
   ({ id, name, brand, dept, zones: ZONE[dept], cost, market, box, level, life, grid, shape, color, label, motif, ...x }));
@@ -158,6 +191,7 @@ export const STAFF = {
   cleaner: { name: 'پاککەرەوە', wage: 370000, level: 1, text: 'زەوی دووکانەکە پاک ڕادەگرێت.' },
   guard: { name: 'پاسەوان', wage: 460000, level: 3, text: 'لای دەرگاکە دەوەستێت و دزەکان دەگرێت.' },
   courier: { name: 'گەیێنەر', wage: 0, level: 3, text: 'داواکارییە تەلەفۆنییەکان دەگەیەنێتە ماڵان. مووچەی نییە، پارەی هەر گەیاندنێک بۆ خۆیەتی.' },
+  designer: { name: 'دیزاینەر', wage: 400000, level: 1, text: 'ڕەفەکان بە جوانی ڕیز دەکات، کاڵا هاوشێوەکان لە تەنیشت یەک دادەنێت و ڕەنگ و شێوازی دووکانەکە دەگۆڕێت.' },
 };
 
 /** سێ کەس بۆ هەر کارێک: sp خێرایی، pay کرێ، k ڕەوشت (fast خێرا، charm دڵخۆش، learn فێرخواز، late خەواڵوو، sharp چاوتیژ، careful وریا) */
@@ -169,11 +203,12 @@ export const CREW = {
   cleaner: [['بڕیار', 1.4, 1.35, 'fast', 'پێش ئەوەی شتێک بڕژێت، سڕیویەتی.'], ['مام مەجید', 0.8, 0.9, 'charm', 'بە دەم کارەوە چیرۆک بۆ منداڵان دەگێڕێتەوە.'], ['زانا', 0.95, 0.8, 'learn', 'خوێندکارە و بۆ خەرجیی خوێندنی کار دەکات.']],
   guard: [['هاوکار', 1, 1.2, 'sharp', 'دوو کیلۆمەتر دوور دزێک دەناسێتەوە.'], ['مام خالید', 0.9, 0.9, 'charm', 'پێشوازی لە هەمووان دەکات. دزەکانیش سڵاوی لێ دەکەن.'], ['سەردار', 1, 0.65, 'late', 'بەهێزە، بەڵام پێش دەی بەیانی نایەت.']],
   courier: [['ڕابەر', 1.6, 1.3, 'fast', 'ماتۆڕەکە لەژێر دەستیدا دەفڕێت، بە یاسای هاتوچۆ!'], ['دڵشاد', 1, 1, 'charm', 'لەگەڵ هەر گەیاندنێک دوعایەکی خێریش دەهێنێتەوە.'], ['ئاراس', 0.8, 0.75, 'learn', 'هێشتا ڕێگاکان فێر دەبێت.']],
+  designer: [['ژیر', 1.2, 1.2, 'sharp', 'چاوی بۆ هەموو لارییەک هەیە، تەنانەت یەک سانتیمەتریش.'], ['وەستا جەلال', 0.9, 1, 'careful', 'بیست ساڵە دووکان دەڕازێنێتەوە.'], ['دانا', 1, 0.8, 'learn', 'خوێندکاری دیزاینە و پڕە لە بیرۆکەی نوێ.']],
 };
 export const TRAITS = { fast: 'خێرا', charm: 'دڵخۆش', learn: 'فێرخواز', late: 'خەواڵوو', sharp: 'چاوتیژ', careful: 'وریا', pious: 'بەتەقوا' };
 
 /** خواردن: [تێری، ئاو] بۆ هەر دانەیەک */
-export const EAT = { bread: [18, 0], tiri: [20, 0], hawrami: [22, 0], yogurt: [14, 10], cheese: [22, 0], dates: [20, 0], apple: [10, 8], grape: [10, 12], tomato: [6, 8], cucumber: [4, 12], kulicha: [18, 0], baklava: [16, 0], honey: [14, 0], raisin: [12, 0], fig: [14, 0], walnut: [16, 0], water: [0, 35], sherbet: [4, 28], mastaw: [8, 28], milk: [12, 20] };
+export const EAT = { chips: [8, -3], indomie: [20, 4], biscuit: [10, 0], cake: [14, 0], juice: [4, 18], egg: [20, 0], bread: [18, 0], tiri: [20, 0], hawrami: [22, 0], yogurt: [14, 10], cheese: [22, 0], dates: [20, 0], apple: [10, 8], grape: [10, 12], tomato: [6, 8], cucumber: [4, 12], kulicha: [18, 0], baklava: [16, 0], honey: [14, 0], raisin: [12, 0], fig: [14, 0], walnut: [16, 0], water: [0, 35], sherbet: [4, 28], mastaw: [8, 28], milk: [12, 20] };
 export const FAMILY = 4;                             // ژمارەی ئەندامانی خێزانی دووکاندار (بۆ سەرفیترە)
 export const FITR_FOODS = ['rice', 'dates', 'raisin', 'burghul'];
 export const FAJR_MIN = 5 * 60;

@@ -437,9 +437,9 @@ const BODY = {
 /** خانەکانی ڕەفەکانی بەردەم دووکان */
 function frontSlots() {
   FRONT.forEach(([kind, , list], fi) => list.forEach((q, i) => {
-    const L = { x: 0, y: (q.y0 || 0) / q.k, z: (q.z0 || 0) / q.k, sw: q.sw, sd: q.sd, sh: q.sh }, g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.x = q.rx; g.scale.setScalar(q.k); store.add(g); g.updateMatrixWorld();
+    const L = { x: 0, y: (q.y0 || 0) / q.k, z: (q.z0 || 0) / q.k, sw: q.sw, sd: q.sd, sh: q.sh }, g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.set(q.rx, q.ry || 0, 0); g.scale.setScalar(q.k); store.add(g); g.updateMatrixWorld();
     const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(0, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
-    const s = { slot: S.front[fi].slots[i], kind, L, k: q.k, out: 1, matrix: g.matrixWorld.clone(), hit: h, front: new THREE.Vector3(q.x, 0, kind === 'produce' ? 1.7 : 1.45), face: 0 }; h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s);
+    const s = { slot: S.front[fi].slots[i], kind, L, k: q.k, out: 1, matrix: g.matrixWorld.clone(), hit: h, front: q.at ? new THREE.Vector3(q.at[0], 0, q.at[1]) : new THREE.Vector3(q.x, 0, kind === 'produce' ? 1.7 : 1.45), face: q.ry || 0 }; h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s);
   }));
 }
 function placeFixture(f) {
@@ -494,7 +494,7 @@ export function refreshGoods() {
   for (const k in goods) goods[k].items.count = goods[k].tags.count = 0;
   for (const s of W.slots) {
     const { id, n } = s.slot; if (!id) continue; const p = byId[id], [cols, rows] = p.grid, G = goods[id], a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows;
-    if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - 0.082, L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); G.tags.setMatrixAt(G.tags.count++, M); }
+    if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - (s.kind === 'counter' ? 0.035 : 0.082), L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); if (s.kind === 'counter') M.multiply(new THREE.Matrix4().makeScale(0.75, 0.6, 1)); G.tags.setMatrixAt(G.tags.count++, M); }
     for (let i = 0; i < n - (s.air || 0) && G.items.count < 420; i++) { const l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); G.items.setMatrixAt(G.items.count++, M); }
   }
   for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = goodsOn && m.count > 0; m.instanceMatrix.needsUpdate = true; }

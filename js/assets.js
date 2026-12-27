@@ -5,9 +5,10 @@ import { PRODUCTS, num } from './data.js';
 import { S, priceNow, isWhite } from './state.js';
 import { t } from './i18n.js';
 import { kilim } from './textures.js';
+import { phone } from './look.js';
 
 export const FONT = "'Rudaw','Vazirmatn',sans-serif";
-const COLS = 5, ROWS = 14, CW = 512, CH = 256;
+const COLS = 6, ROWS = Math.ceil((PRODUCTS.length + 1) / 6), CW = 512, CH = 256, FINE = phone ? 0.75 : 1;
 const WHITE = 0;                                   // خانەی سپی بۆ بەشە بێ لەیبڵەکان
 
 export function canvas(w, h) {
@@ -42,6 +43,12 @@ const MOTIF = {
   date(g) { ell(g, -18, 2, 13, 25, 0.35); ell(g, 18, 2, 13, 25, -0.35); ell(g, 0, 8, 13, 26); },
   baklava(g) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { g.save(); g.translate(i * 26 + j * 13, j * 20); g.beginPath(); g.moveTo(0, -9); g.lineTo(12, 0); g.lineTo(0, 9); g.lineTo(-12, 0); g.fill(); g.restore(); } },
   comb(g) { for (const [x, y] of [[0, 0], [28, 0], [-28, 0], [14, 24], [-14, 24], [14, -24], [-14, -24]]) { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(x + 14 * Math.sin(i * Math.PI / 3), y + 14 * Math.cos(i * Math.PI / 3)); g.fill(); } },
+  chip(g) { for (const [x, y, r] of [[-20, -8, 0.4], [18, -14, -0.5], [0, 16, 0.1]]) { g.save(); g.translate(x, y); g.rotate(r); ell(g, 0, 0, 24, 15); g.globalAlpha = 0.35; g.fillStyle = '#7a3f10'; for (let i = -1; i < 2; i++) g.fillRect(i * 11 - 1.5, -11, 3, 22); g.restore(); } },
+  waves(g) { g.lineWidth = 6; g.strokeStyle = g.fillStyle; for (let j = -2; j < 3; j++) { g.beginPath(); for (let x = -36; x <= 36; x += 4) g.lineTo(x, j * 13 + Math.sin(x * 0.26 + j) * 5); g.stroke(); } },
+  tube(g) { for (const [x, y, r] of [[-16, -10, 0.7], [16, -8, -0.6], [0, 18, 0.1]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.roundRect(-24, -8, 48, 16, 7); g.fill(); g.restore(); } },
+  round(g) { g.beginPath(); g.arc(0, 0, 33, 0, 7); g.fill(); g.globalAlpha = 0.45; g.fillStyle = '#5a2d10'; for (let i = 0; i < 8; i++) ell(g, Math.cos(i * 0.785) * 20, Math.sin(i * 0.785) * 20, 3.5, 3.5); ell(g, 0, 0, 4, 4); },
+  heart(g) { g.beginPath(); g.moveTo(0, 32); g.bezierCurveTo(-52, -4, -28, -42, 0, -16); g.bezierCurveTo(28, -42, 52, -4, 0, 32); g.fill(); },
+  fish(g) { ell(g, -6, 0, 30, 16); g.beginPath(); g.moveTo(18, 0); g.lineTo(42, -18); g.lineTo(42, 18); g.fill(); },
 };
 const isDark = hex => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 150; };
 
@@ -197,6 +204,15 @@ function shapeOf(p, cell) {
         part(lathe([[0, 0], [0.055, 0], [0.062, 0.015], [0.062, 0.2], [0.05, 0.235], [0.024, 0.275], [0.024, 0.3], [0, 0.3]]), c),
         band(0.0632, 0.1, 0.12, cell), part(at(cyl(0.028, 0.028, 0.034, 12), 0, 0.306), p.cap) ] };
     }
+    case 'puff': {                                             // کیسەی پڕ لە هەوا: چپس و پفەک
+      const [w, h, d] = [0.19, 0.27, 0.1], side = s => { const e = new THREE.PlaneGeometry(w, h, 6, 8), q = e.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) / w * 2, y = q.getY(i) / h * 2, k = Math.sqrt(Math.max(0, (1 - x * x) * (1 - y ** 4))); q.setZ(i, d / 2 * k + 0.002); q.setX(i, q.getX(i) * (1 - 0.07 * (1 - y * y))); } e.computeVertexNormals(); if (s < 0) e.rotateY(Math.PI); return e; };
+      const face = (i, e, src) => [src.getX(i) * 0.5, src.getY(i)], seal = y => part(at(box(w, 0.018, 0.006), 0, y), c);
+      return { aspect: w / h, h: h + 0.01, w, d: 0.085, parts: [part(at(side(1), 0, h / 2), '#ffffff', cell, face), part(at(side(-1), 0, h / 2), '#ffffff', cell, face), seal(0.008), seal(h - 0.006)] };
+    }
+    case 'noodle': { const [w, h, d] = [0.17, 0.045, 0.13]; const q = part(soft(w, h, d, 0.018), '#ffffff', cell, topUV(w, d)), f = part(soft(w * 1.002, h * 0.62, d * 1.004, 0.014), c); return { aspect: w / d, h: 0.06, w, d, layer: 0.05, parts: [q.rotateX(0.35).translate(0, 0.045, 0), f.rotateX(0.35).translate(0, 0.042, 0)] }; }
+    case 'gum': { const [w, h, d] = [0.1, 0.1, 0.045]; return { aspect: w / h, h, w, d, layer: 0.1, parts: [part(at(soft(w, h, d, 0.008), 0, h / 2), '#ffffff', cell, faceUV(w, h))] }; }
+    case 'can': return { aspect: 2.6, h: 0.075, w: 0.13, d: 0.13, layer: 0.076, parts: [part(at(cyl(0.062, 0.062, 0.07, 20), 0, 0.036), c), band(0.0626, 0.05, 0.036, cell, 20), part(at(cyl(0.052, 0.052, 0.004, 20), 0, 0.072), '#e6eaec')] };
+    case 'eggs': { const parts = [part(at(soft(0.26, 0.045, 0.18, 0.012), 0, 0.022), '#9a8f80')]; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) parts.push(part(at(ball(1, 8, 6).scale(0.021, 0.028, 0.021), (i - 2) * 0.049, 0.058, (j - 1) * 0.053), new THREE.Color(c).offsetHSL(0, 0, ((i * 3 + j) % 4 - 1.5) * 0.025))); return { aspect: 1, h: 0.09, w: 0.26, d: 0.18, layer: 0.085, parts }; }
     case 'pack': {                                             // کیسەی دانەوێڵە: ناوەڕۆکەکەی دیارە
       const [w, h, d] = [0.17, 0.26, 0.1];
       return { aspect: 0.13 / 0.15, h, w, d, parts: [
@@ -298,8 +314,8 @@ function shapeOf(p, cell) {
 export const A = { product: {}, thumb: {} };
 
 export function buildAssets() {
-  const [cv, g] = canvas(COLS * CW, ROWS * CH);
-  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  const [cv, g] = canvas(COLS * CW * FINE, ROWS * CH * FINE);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(FINE, FINE);
   PRODUCTS.forEach((p, i) => {
     const s = shapeOf(p, i + 1);
     drawLabel(g, ((i + 1) % COLS) * CW, Math.floor((i + 1) / COLS) * CH, p, s.aspectFix || s.aspect);

@@ -117,7 +117,7 @@ function chat(c, id) {
 }
 /** منداڵ پەنجە بۆ شتێک درێژ دەکات و باوکی یان دایکی بۆی دەکڕێت */
 function wish(c, s) {
-  const m = c.mates?.find(q => q.kid); if (!m || c.asked || Math.random() > 0.3) return; const have = W.slots.filter(q => q.slot.n && ['sweets', 'toys', 'cold', 'bakery'].includes(byId[q.slot.id].dept)); if (!have.length) return; c.asked = 1; const near = have.sort((a, b) => Math.hypot(a.front.x - c.x, a.front.z - c.z) - Math.hypot(b.front.x - c.x, b.front.z - c.z))[0]; m.point = 1.6; m.at = near.front; if (c.items.length < 7) c.want.unshift(near.slot.id);
+  const m = c.mates?.find(q => q.kid); if (!m || c.asked || Math.random() > 0.3) return; const have = W.slots.filter(q => q.slot.n && (byId[q.slot.id].snack || ['sweets', 'toys', 'cold', 'bakery'].includes(byId[q.slot.id].dept))); if (!have.length) return; c.asked = 1; const near = have.sort((a, b) => Math.hypot(a.front.x - c.x, a.front.z - c.z) - Math.hypot(b.front.x - c.x, b.front.z - c.z))[0]; m.point = 1.6; m.at = near.front; if (c.items.length < 7) c.want.unshift(near.slot.id);
 }
 // ───────── سەرە ─────────
 /** هێڵی سەرە: خێزان جێگەی زیاتری دەوێت، کەس بەسەر کەسدا ناکەوێت */
