@@ -65,7 +65,7 @@ export function scene({ who, text, opts, pic = '', then, v, tag, note = '', voic
 function saying(text, go) { turn++; choices = [() => { hushVoice(); go(); }]; ui.modal(`<h2>${t('تۆ')}</h2><p class="say me">${t(text)}</p><button class="pale" data-ev="0">${t('دواتر')}</button>`, 'ev'); }
 function result(who, r, then) {
   turn++; choices = [once(() => finish(then))]; const mine = turn, q = r.q ? TEXTS[r.q].ar : '';
-  ui.modal(`<h2>${t(who)}</h2>${r.say ? `<p class="say">${t(r.say)}</p>` : ''}${r.text ? `<p class="${r.say ? 'tell' : 'say'}">${spokenIn(r.text)}</p>` : ''}${r.q ? ui.quote(r.q) : ''}${chips(r.d || [])}<button class="go" data-ev="0">${t('باشە')}</button>`, `ev ${r.d && (r.d[1] < 0 || r.d[2] < 0 || r.d[3] < 0) ? 'warn' : ''}`);
+  ui.modal(`<h2>${t(who)}</h2>${r.say ? `<p class="say">${t(r.say)}</p>` : ''}${r.text ? `<p class="${r.say ? 'tell nar' : 'say'}">${spokenIn(r.text)}</p>` : ''}${r.q ? ui.quote(r.q) : ''}${chips(r.d || [])}<button class="go" data-ev="0">${t('باشە')}</button>`, `ev ${r.d && (r.d[1] < 0 || r.d[2] < 0 || r.d[3] < 0) ? 'warn' : ''}`);
   const id = r.say ? voiceOf(origin(r.say), r.voice) : voiceOf(origin(r.text)), next = ms => { if (mine === turn && S.sound) auto(ms); };
   if (!speak(id, () => next(reading(r.say ? r.text : '', q, r.d ? '----------' : '')))) next(reading(r.say, r.text, q) + 900);
 }
@@ -96,7 +96,6 @@ function makePlan() {
     const c = Object.entries(POOL).filter(([k, p]) => p.w && !want.includes(k) && S.day - (e.last[k] ?? -99) >= Math.ceil(p.cool / 3) && (!p.ok || p.ok())); if (!c.length) break;
     let r = Math.random() * c.reduce((a, [, p]) => a + p.w, 0); want.push((c.find(([, p]) => (r -= p.w) < 0) || c[0])[0]);
   }
-  const st = S.week ? null : dueStory(); if (st) { if (want.length > 5) want.pop(); put('st:' + st); }
   want.filter(k => !POOL[k].ok || POOL[k].ok()).forEach(put); e.plan.sort((a, b) => a[0] - b[0]);
 }
 const later = (k, days) => { E().due[k] = S.day + days; };
@@ -104,7 +103,7 @@ const later = (k, days) => { E().due[k] = S.day + days; };
 /** لە هەموو چرکەیەکدا بانگ دەکرێت. free: کات بۆ ڕووداو گونجاوە */
 export function updateEvents(dt, free) {
   moveCat(free || !hooks.paused() ? dt : 0); burnFire(dt); if (mini) return tickMini(dt);
-  if (W.friend) W.friend.o.g.visible = !customers.some(c => c.look === 'rahim');      // مام ڕەحیم خۆی هاتووەتە ژوورەوە
+  if (W.friend) W.friend.o.g.visible = !customers.some(c => c.look === 'rahim') && !W.rahimOut;      // مام ڕەحیم خۆی هاتووەتە ژوورەوە
   const e = E(); if (S.open && e.planned !== S.day) plan();
   if (power) { W.dark = power.gen || me.z > 0 ? 0 : 1; if (S.time >= power.until || !S.open) endPower(); } else W.dark = 0;
   if (!free) return;
@@ -114,7 +113,7 @@ export function updateEvents(dt, free) {
     else if (act?.tick) act.tick(dt);
     return;
   }
-  if (S.open && e.plan.length && S.time >= e.plan[0][0] && S.time < 21 * 60 + 30) { const k = e.plan.shift()[1]; e.last[k] = S.day; if (k.startsWith('st:')) playStory(k.slice(3)); else if (POOL[k]) POOL[k].go(); save(); }
+  if (S.open && e.plan.length && S.time >= e.plan[0][0] && S.time < 21 * 60 + 30) { const k = e.plan.shift()[1]; e.last[k] = S.day; if (POOL[k]) POOL[k].go(); save(); }
 }
 /** ڕێنمایی لە سەرەوەی شاشە و تیرەکە */
 export function eventHint() {

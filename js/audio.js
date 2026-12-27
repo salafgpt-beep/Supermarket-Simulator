@@ -132,6 +132,8 @@ export function from(here, f) { const o = deaf; deaf = !here; try { return f(); 
 export const hears = () => !deaf;
 /** کارێک دوای ماوەیەک، بە هەمان دۆخی بیستنەوە */
 export function later(f, ms) { const d = deaf; setTimeout(() => from(!d, f), ms); }
+/** پێشوەختە دابەزاندنی دەنگەکان، تا لە کاتی قسەکردندا دوا نەکەون */
+export async function warm(ids) { for (const id of ids) { const u = tracks['v' + id]; if (typeof u === 'string') await fetch(u).then(r => r.blob()).catch(() => {}); } }
 let shortUrl = null; let every = null;
 /** هەموو ژمارەکانی دەنگ */
 const VOICES = () => { if (every) return every; every = new Set([...LINES.map(l => l[0]), ...EVENT_VOICES, 541]); for (let i = 1; i <= 40; i++) every.add(150 + i).add(500 + i); return every; };

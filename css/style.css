@@ -312,3 +312,8 @@ svg{width:1.5em;height:1.5em;flex:none;display:block}svg use{pointer-events:none
 #title #b-white{background:#f2f4f5;color:#26323c}#title #b-week[hidden],#title #b-white[hidden]{display:none}
 @container (max-height:430px){#title h1{font-size:11cqh}#b-start{padding:0 20px}#title :is(#b-week,#b-white){padding:4px 13px;font-size:16px;margin-inline-start:7px}#load{margin-bottom:6px}}
 @container (max-height:430px){#title #b-install:not([hidden]),#title #b-voice:not([hidden]){display:inline-block;vertical-align:top;margin:0 0 6px;margin-inline-start:7px;font-size:15px;padding:4px 12px;min-height:50px}#title #b-white{margin-inline-start:0}}
+
+#mission{position:absolute;inset-inline:0;top:30%;z-index:6;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;color:#fff;background:linear-gradient(90deg,#0000,#000b 25%,#000b 75%,#0000);padding:12px 20px}#mission.show{opacity:1;transform:none}#mission b{display:block;font:inherit;font-size:30px;color:var(--gold)}#mission.bad b{color:#ff7a5c}#mission.good b{color:#8fe0a0}#mission span{font-size:17px}
+.jobs{margin-bottom:18px}.jobs article{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #0002}.jobs article>div{flex:1}.jobs h4{font:inherit;font-size:17px}.jobs p{color:var(--soft);font-size:14px}.jobs small{color:var(--soft)}.jobs article.on small{color:var(--teal)}.jobs .now{display:flex;align-items:center;gap:12px;background:#fff8;border-radius:6px;padding:9px 12px;margin:6px 0}.jobs .now p{flex:1;font-size:16px;color:inherit}
+.nar{border-inline-start:3px solid var(--gold);padding-inline-start:10px;font-size:.92em;opacity:.85}
+#mission{top:44%}#game:has(#modal:not([hidden])) #mission{opacity:0}

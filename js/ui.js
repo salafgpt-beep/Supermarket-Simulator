@@ -28,8 +28,8 @@ const money = v => (v < 0 ? '-' : '') + iqd(v);
 const wire = { to: 'dawla', v: 0, sure: '' };
 const cart = {}; let tab = 'buy', dept = 'all', hooks = {};
 export const setHooks = h => { hooks = h; };
-const TABS = { buy: 'کڕین', price: 'نرخ', grow: 'گەورەکردن', look: 'دیزاین', staff: 'کارمەند', branch: 'دووکانی دووەم', white: 'هەینی سپی', car: 'ئۆتۆمبێل', debt: 'قەرز و خێر', send: 'ناردنی پارە', city: 'شار', home: 'ماڵ', animal: 'ئاژەڵ', story: 'چیرۆک', goal: 'ئامانج', report: 'ڕاپۆرت' };
-const TITLES = { white: 'هەینی سپی', car: 'کڕین و فرۆشتنی ئۆتۆمبێل', buy: 'کڕینی کاڵا بە کۆ', price: 'نرخ و داشکاندن', grow: 'گەورەکردنی دووکان', look: 'دیزاینی دووکان', staff: 'کارمەندەکان', debt: 'دەفتەری قەرز و خێر', send: 'ناردنی پارە بە ئەلیکترۆنی', branch: 'دووکانی دووەم', city: 'ئاوەدانیی شار', home: 'ماڵ و خێزان', animal: 'بازاڕی ئاژەڵ', story: 'چیرۆکی دراوسێکان', goal: 'ئامانج و مەدالیا', report: 'قازانج و زیان' };
+const TABS = { buy: 'کڕین', price: 'نرخ', grow: 'گەورەکردن', look: 'دیزاین', staff: 'کارمەند', branch: 'دووکانی دووەم', white: 'هەینی سپی', car: 'ئۆتۆمبێل', debt: 'قەرز و خێر', send: 'ناردنی پارە', city: 'شار', home: 'ماڵ', animal: 'ئاژەڵ', story: 'ئەرکەکان', goal: 'ئامانج', report: 'ڕاپۆرت' };
+const TITLES = { white: 'هەینی سپی', car: 'کڕین و فرۆشتنی ئۆتۆمبێل', buy: 'کڕینی کاڵا بە کۆ', price: 'نرخ و داشکاندن', grow: 'گەورەکردنی دووکان', look: 'دیزاینی دووکان', staff: 'کارمەندەکان', debt: 'دەفتەری قەرز و خێر', send: 'ناردنی پارە بە ئەلیکترۆنی', branch: 'دووکانی دووەم', city: 'ئاوەدانیی شار', home: 'ماڵ و خێزان', animal: 'بازاڕی ئاژەڵ', story: 'ئەرکەکان', goal: 'ئامانج و مەدالیا', report: 'قازانج و زیان' };
 const ICON = { debt: 'debt', story: 'book' };
 const page = k => (...a) => hooks.life.PAGES[k](...a);
 

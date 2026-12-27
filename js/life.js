@@ -61,7 +61,7 @@ function play(x) {
 }
 function touchSon(i) {
   const x = todayTalk(); if (x && (evening() || x === EIDI || S.time <= OPEN_MIN)) return play(x);
-  const c = kids[i], s = pick(LINES[i]); if (c.bubble) return; const show = d => { say(c, t(s), Math.max(3, d + 0.4)); c.o.g.children.at(-1).position.y = 2.1; }, id = voiceOf(s, 'kl'[i]); if (id) voice({ id }, '', false, false, { show }); else show(0); if (H().pat !== S.day) { H().pat = S.day; fam(3); }
+  const c = kids[i], s = pick(LINES[i]); if (c.bubble) return; const show = d => { say(c, t(s), Math.max(3, d + 0.4)); c.o.g.children.at(-1).position.y = 2.1; }, id = voiceOf(s, 'kl'[i]); if (id) voice({ id }, '', true, false, { show }); else show(0); if (H().pat !== S.day) { H().pat = S.day; fam(3); }
 }
 
 // ───────── میوان ─────────

@@ -142,26 +142,28 @@ export const storyState = k => (S.ev.st ??= {})[k] ??= { n: 0, p: 0, next: STORI
 export function dueStory() {
   return Object.keys(STORIES).map(k => [k, storyState(k)]).filter(([, s]) => !s.end && s.next <= S.day).sort((a, b) => a[1].next - b[1].next || b[1].n - a[1].n)[0]?.[0];
 }
-export function playStory(k) {
+/** after(وەڵامەکە): چیرۆکەکە لە شار، ڕووبەڕووی کەسەکە */
+export function playStory(k, after) {
   const st = STORIES[k], s = storyState(k), x = st.ch[s.n].find(c => !c.if || c.if(s)), who = x.who || st.name, v = x.v || st.v;
-  visit('story', x.look || st.look, () => scene({
+  const show = () => scene({
     who, text: x.text, voice: v, tag: `${t('چیرۆک')} · ${t(st.title)}`, opts: x.opts.map(o0 => [o0.l, () => {
       const can = q => (q.c || 0) + (q.m || 0) >= 0 || S.money + (q.c || 0) + (q.m || 0) >= 0; let o = excused(o0, x.opts, can);
       Object.assign(s, o.set || {}); s.p += o.p || 0; s.log.push(o.j); s.n++; s.next = S.day + st.gap + (k === 'karim' && s.n === 3 ? 3 : 0); let c = o.c || 0;
       if (o.set?.fast) S.ev.fast = S.day + o.set.fast; if (o.set?.hype) S.ev.hype = S.day + o.set.hype; if (o.set?.art) S.ev.art = 1;
       if (o.set?.back) { c += s.loan === 1 ? 40000 : 0; s.loan = 0; } if (o.set?.mudback && s.mud) { c += 60000; if (o.set.mudback === 1 && s.mud === 1) o = { ...o, m: 25000 }; s.mud = 0; }
       if (x.end) s.end = o.set?.end || x.end; S.money += c; const d = fx(o.m || 0, o.a || 0, o.b || 0, o.j); d[0] += c;
-      return { say: o.say, text: [o.text, x.end ? STORIES[k].ends[s.end] : ''].filter(Boolean).map(y => t(y)).join(' '), q: o.q, d, voice: v, then: x.end ? () => { refreshWorld(); return epilogue(); } : undefined };
+      return { say: o.say, text: [o.text, x.end ? STORIES[k].ends[s.end] : ''].filter(Boolean).map(y => t(y)).join(' '), q: o.q, d, voice: v, then: x.end ? () => { refreshWorld(); epilogue(); after?.(o); } : () => after?.(o) };
     }, S.money + (o0.c || 0) + (o0.m || 0) < 0 && (o0.c || 0) + (o0.m || 0) < 0]),
-  }), { who: 'mye'.includes(v) ? v : '', quiet: /السلام/.test(x.text) ? 1 : 0 });
+  }); show();
 }
 const done = () => Object.keys(STORIES).filter(k => storyState(k).end);
 function epilogue() {
   if (S.ev.epi || done().length < 4) return true; S.ev.epi = 1; const g = done().filter(k => storyState(k).end === 'good').length, [title, text] = EPILOGUE[g >= 3 ? 2 : g || done().some(k => storyState(k).end === 'mid') ? 1 : 0];
   const d = fx(0, g * 3, g * 4); scene({ who: title, tag: t('کۆتایی بەشی یەکەم'), text, pic: `<div class="cast">${Object.keys(STORIES).map(k => `<figure class="${storyState(k).end}"><img src="${face(k)}" alt=""><figcaption>${t(STORIES[k].name)}</figcaption><p>${t(STORIES[k].ends[storyState(k).end])}</p></figure>`).join('')}</div>`, opts: [['یارییەکە بەردەوام دەبێت، بسم الله', () => ({ text: 'چیرۆکەکە تەواو بوو، بەڵام دووکانەکەت هێشتا گەورە دەبێت.', d })]] }); save();
 }
+let JOBS = () => ''; export const setJobPage = f => { JOBS = f; };
 export const FACES = {}; const face = k => FACES[STORIES[k].look] || '';
 /** لاپەڕەی چیرۆک لە دەفتەرەکەدا */
 export function storyPage() {
-  return `<div class="tales">${Object.entries(STORIES).map(([k, st]) => { const s = storyState(k), on = s.n || s.end; return `<article class="${s.end || ''} ${on ? '' : 'lock'}"><img src="${face(k)}" alt=""><div><h3>${t(st.name)}</h3><b>${on ? t(st.title) : t('هێشتا نەیناسیت')}</b><i>${st.ch.map((_, i) => `<u class="${i < s.n ? 'on' : ''}"></u>`).join('')}</i>${s.log.map(j => `<p>${t(j)}</p>`).join('')}${s.end ? `<p class="fin">${t(st.ends[s.end])}</p>` : ''}</div></article>`; }).join('')}</div>`;
+  return `${JOBS()}<div class="tales">${Object.entries(STORIES).map(([k, st]) => { const s = storyState(k), on = s.n || s.end; return `<article class="${s.end || ''} ${on ? '' : 'lock'}"><img src="${face(k)}" alt=""><div><h3>${t(st.name)}</h3><b>${on ? t(st.title) : t('هێشتا نەیناسیت')}</b><i>${st.ch.map((_, i) => `<u class="${i < s.n ? 'on' : ''}"></u>`).join('')}</i>${s.log.map(j => `<p>${t(j)}</p>`).join('')}${s.end ? `<p class="fin">${t(st.ends[s.end])}</p>` : ''}</div></article>`; }).join('')}</div>`;
 }

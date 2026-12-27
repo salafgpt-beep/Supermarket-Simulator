@@ -135,7 +135,7 @@ export function shopInside(h) {
 export const mshopLabel = u => u.ref === 'chair' ? t('دانیشتن بۆ سەرتاشین') : `${t('قسەکردن لەگەڵ {x}', { x: t(SHOPS[u.ref].k) })}`;
 /** کڕین بۆ خۆت و ماڵەوە، یان بەخشین بە هەژاران */
 export function mshopUse(u) {
-  if (u.ref === 'chair') return goBarber();
+  if (!S.week && S.time >= 21 * 60) return ui.toast(t('داخراوە. سبەینێ وەرەوە.')); if (u.ref === 'chair') return goBarber();
   const K = SHOPS[u.ref], [n, p, f, w, fam] = K.buy, B = S.mshop?.day === S.day ? S.mshop : (S.mshop = { day: S.day }); sfx.tap();
   const bt = (k, a, c, off) => `<button class="${k === 'buy' ? 'go' : 'go teal'}" data-ms="${k}" ${off || S.money < c ? 'disabled' : ''}>${t(a)} · ${off ? t('ئەمڕۆ کڕیت') : iqd(c)}</button>`;
   ui.modal(`<h2>${t(K.n)}</h2><p class="ar" style="font-size:22px">وعليكم السلام ورحمة الله وبركاته</p><p><b>${t(K.k)}:</b> ${t(K.say)}</p><div class="btns">${K.open ? `<button class="go teal" data-ms="open" style="grid-column:1/-1">${t(K.open)}</button>` : ''}${bt('buy', n, p, B[u.ref])}${K.give ? bt('give', K.give[0], K.give[1], B['g' + u.ref]) : ''}<button class="pale" data-resume style="grid-column:1/-1">${t('خوا حافیز')}</button></div>`);

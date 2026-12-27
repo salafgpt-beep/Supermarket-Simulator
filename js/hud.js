@@ -13,7 +13,8 @@ const $ = id => document.getElementById(id); let T = 0, g = null, base = null, k
 /** district: زەوی و بیناکانی گەڕەکی نوێ */
 export const setMapExtra = f => { D = f; };
 const X0 = -116, Z0 = -26, WW = 192, HH = 118, K = 5;      // K: پیکسڵ بۆ هەر مەترێک
-export const BOX = { x: X0, z: Z0, w: WW, h: HH }; let guide = null; export const setGuide = q => { guide = q; };
+export const BOX = { x: X0, z: Z0, w: WW, h: HH }; let guide = null; let more = () => []; export const setPins = f => { more = f; };
+export const setGuide = q => { guide = q; };
 /** زەمینەی نەخشەکە جارێک دەکێشرێت */
 export function groundMap(K = 5) {
   const c = document.createElement('canvas'); c.width = WW * K; c.height = HH * K; const x = c.getContext('2d'), r = (a, b, e, f, col) => { x.fillStyle = col; x.fillRect((a - X0) * K, (e - Z0) * K, (b - a) * K, (f - e) * K); }, bl = (a, b, e, f, c) => { r(a + 0.5, b + 0.6, e + 0.5, f + 0.6, 'rgba(20,24,30,.28)'); r(a, b, e, f, '#8d6f47'); r(a + 0.35, b - 0.35, e + 0.35, f - 0.35, c); r(a + 1.1, b - 1.1, e + 1.1, f - 1.1, 'rgba(255,248,225,.28)'); };
@@ -27,7 +28,7 @@ export function tickHud(dt, on, playing) {
 function map(e) {
   if (!g) { g = e.getContext('2d'); } const k = [W.hw, W.colliders.length, W.zones.length, D?.key?.()].join(); if (k !== key) { key = k; base = groundMap(); } const w = e.width, h = e.height, z = 1.25; g.fillStyle = '#7f9f5a'; g.fillRect(0, 0, w, h); g.drawImage(base, (me.x - X0) * K - w / 2 / z, (me.z - Z0) * K - h / 2 / z, w / z, h / z, 0, 0, w, h);
   const P = (x, y) => [w / 2 + (x - me.x) * K * z, h / 2 + (y - me.z) * K * z], dot = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); }; for (const c of customers) if (Math.abs(c.x - me.x) < 20) dot(...P(c.x, c.z), 4, '#ffffff');
-  for (const [x, y, c, big] of PIN()) { let [a, b] = P(x, y); const o = a < 9 || a > w - 9 || b < 9 || b > h - 9; a = Math.max(9, Math.min(w - 9, a)); b = Math.max(9, Math.min(h - 9, b)); dot(a, b, (big ? 10 : o ? 6 : 8) + 2, '#fff8e4'); dot(a, b, big ? 10 : o ? 6 : 8, c); }
+  for (const [x, y, c, big] of [...PIN(), ...more()]) { let [a, b] = P(x, y); const o = a < 9 || a > w - 9 || b < 9 || b > h - 9; a = Math.max(9, Math.min(w - 9, a)); b = Math.max(9, Math.min(h - 9, b)); dot(a, b, (big ? 10 : o ? 6 : 8) + 2, '#fff8e4'); dot(a, b, big ? 10 : o ? 6 : 8, c); }
   if (guide) { let [a, b] = P(guide.x, guide.z); const k = Math.min(1, (w / 2 - 12) / Math.max(1, Math.abs(a - w / 2)), (h / 2 - 12) / Math.max(1, Math.abs(b - h / 2))); a = w / 2 + (a - w / 2) * k; b = h / 2 + (b - h / 2) * k; g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = guide.c; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(a, b); g.stroke(); g.setLineDash([]); dot(a, b, 12, '#fff8e4'); dot(a, b, 9, guide.c); }
   g.fillStyle = '#1c2230d8'; g.fillRect(w - 38, 0, 38, 38); g.strokeStyle = '#fbf0d6'; g.lineWidth = 4; g.beginPath(); g.moveTo(w - 21, 9); g.lineTo(w - 9, 9); g.lineTo(w - 9, 21); g.moveTo(w - 9, 9); g.lineTo(w - 18, 18); g.moveTo(w - 29, 17); g.lineTo(w - 29, 29); g.lineTo(w - 17, 29); g.moveTo(w - 29, 29); g.lineTo(w - 20, 20); g.stroke();
   g.save(); g.translate(w / 2, h / 2); g.rotate(-(me.ride ? me.ride.r - Math.PI : me.yaw)); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#ffd24a'; g.strokeStyle = '#1c2230'; g.lineWidth = 3; g.stroke(); g.fill(); g.restore();
