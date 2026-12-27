@@ -36,7 +36,7 @@ function draw(cls = '') {
   const l = el.querySelector('.list'); if (l) l.scrollTop = old; el.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chips[i] || 0; });
 }
 /** کۆدەکە خۆی لێرەدا نانووسرێت، تەنها پەنجەمۆرەکەی */
-const GIFTS = { '564617a977d8f7b631de0425a380a091f7fae866a06c67c5e8b10b8a3733ec30': [1e6, '١ ملیۆن دینارت وەکو خەڵات بۆ زیادکرا'], '62da2c41884b375b10d081e03bccc0fef8ddf718a2557f36011a68621ef9543f': [1e10, '١٠ ملیار دینارت وەکو خەڵات بۆ زیادکرا'] };
+const GIFTS = { '564617a977d8f7b631de0425a380a091f7fae866a06c67c5e8b10b8a3733ec30': [1e6, '١ ملیۆن دینارت وەکو خەڵات بۆ زیادکرا'], 'd97e82488e22b350907053b555bccad8e752a52435f71819d9afb5310b7440a6': [1e10, '١٠ ملیار دینارت وەکو خەڵات بۆ زیادکرا'] };
 async function print(s) { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(s), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('market-kurd-7'), iterations: 150000 }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const nap = ms => new Promise(f => setTimeout(f, ms));
 async function call() {
