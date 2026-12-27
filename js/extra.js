@@ -47,6 +47,20 @@ export function goFish() {
 const busy = () => S.open && !S.staff.cashier, late = () => S.time >= 19 * 60, seen = k => ((X().pl ??= {})[k] ??= {});
 const placeCards = () => `<div class="places">${Object.entries(PLACES).map(([k, p]) => `<button data-trip="${k}" style="background-image:url(img/place-${k}.jpg)" ${busy() || late() ? 'disabled' : ''}><b>${t(p.name)}</b><span>${seen(k).n ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>' : ''}${t(p.job)}</span></button>`).join('')}</div>${busy() || late() ? `<p class="tell">${t(busy() ? 'سەرەتا دووکانەکە دابخە' : 'بۆ گەڕان درەنگە. سبەینێ')}</p>` : ''}`;
 function list() { if (!WEEK) ui.modal(`<h2>${t('گەڕان')}</h2>${placeCards()}<button class="pale" data-resume>${t('داخستن')}</button>`, 'tour'); }
+/** پێش چوون: وێنە، ئەرک، کات و پاداشت دەخوێنرێتەوە، ئینجا یاریزان خۆی دەچێت */
+const ABOUT = {
+  fall: 'تاڤگەیەکی بەرز لەناو دۆڵێکی سەوزدا. سەردانکەران زبڵیان بەجێهێشتووە، کۆی بکەرەوە.', hill: 'لوتکەیەک کە هەموو شارەکەی لێوە دیارە. نەمامەکان لە شوێنی دیاریکراو بچێنە.', orch: 'باخێکی هەناری کۆن. دارەکان تینوون، یەک بە یەک ئاویان بدە.',
+  bazar: 'قەیسەرییەکی کۆن بە دووکانە بچووکەکانییەوە. چراکان داگیرسێنە تا ڕێگاکە ڕووناک بێتەوە.', cita: 'قەڵایەکی کۆن بەسەر گردێکەوە. دانەوێڵە بۆ کۆترەکان دابنێ.', cave: 'ئەشکەوتێکی تاریک و سارد. مەشخەڵەکان داگیرسێنە و ڕێگاکەت بدۆزەرەوە.',
+  vill: 'گوندێکی بچووک لە داوێنی شاخ. بەیانی زوو نانی گەرم لەبەردەم ماڵەکان دابنێ.', wheat: 'کێڵگەیەکی گەنمی زەرد لە کاتی دروێنەدا. یارمەتیی جووتیارەکان بدە.', lake: 'دەریاچەیەکی ئارام لەنێوان چیاکاندا. بە بەلەم بڕۆ و ئاوەکە پاک بکەرەوە.',
+};
+function preview({ name, job, text, img, facts, go, back }) {
+  hooks.closePC(); ui.modal(`${img ? `<div class="hero" style="background-image:url(img/${img}.jpg)"></div>` : ''}<h2>${t(name)}</h2>${job ? `<p class="job">${t('ئەرک')}: ${t(job)}</p>` : ''}<p class="say">${t(text)}</p><ul class="facts">${facts.map(f => `<li>${f}</li>`).join('')}</ul><div class="btns"><button class="go" data-trip="!${go}">${t('بڕۆین')}</button><button class="pale" ${back ? 'data-trip="list"' : 'data-resume'}>${t('گەڕانەوە')}</button></div>`, 'visit');
+}
+function aboutPlace(k) {
+  const p = PLACES[k]; if (WEEK || !p) return; const s = seen(k), today = s.r === S.day; preview({ name: p.name, job: p.job, text: ABOUT[k] || p.job, img: 'place-' + k, go: k, back: 1, facts: [t('گەشتەکە ٣٠ خولەک لە ڕۆژەکەت دەبات'), t(today ? 'ئەمڕۆ پاداشتەکەیت وەرگرتووە، بەڵام دەتوانیت دیسان بڕۆیت' : 'ئەگەر هەمووی تەواو بکەیت: بەرەکەت +٤'), t('هەر کاتێک ویستت، دەتوانیت بگەڕێیتەوە'), ...(s.n ? [t('پێشتر {x} جار تەواوت کردووە', { x: num(s.n) })] : [])] });
+}
+const aboutFish = () => canGo() && preview({ name: 'ڕاوەماسی لەگەڵ منداڵەکان', text: 'ڕۆژێک لە دەریاچە لەگەڵ ئەحمەد و یوسف.', img: 'place-lake', go: 'fish', back: 0, facts: [t('دوگمەی قولاپ دابگرە و بەری بدە بۆ فڕێدان'), t('کە ماسییەکە گرتی، زوو دایبگرە و بە ئارامی ڕایبکێشە'), t('گەشتەکە یەک کاتژمێر لە ڕۆژەکەت دەبات')] });
+const aboutStack = () => preview({ name: 'کەڵەکەکردنی کارتۆن', text: 'کارتۆنەکان یەک لەسەر یەک دابنێ تا بەرزترین کەڵەکە دروست بکەیت.', go: 'stack', back: 0, facts: [t('کە کارتۆنەکە ڕاست بوو لەسەر ئەوەی خوارەوە، دایبنێ!'), t('باشترینت: {x}', { x: num(S.ev.best?.stack || 0) }), t('یەکەم جاری هەر ڕۆژێک: ٥٠٠ دینار بۆ هەر کارتۆنێک')] });
 function goPlace(k) {
   if (WEEK || busy() || late() || !PLACES[k]) return; hooks.closePC(); ui.closeModal(); const sv = seen(k);
   enter(() => visit(k, { save: sv, day: S.day, low: tier() === 0, truck: !!S.truck, done: (n, all, close) => { hooks.fade(() => { close(); hooks.play(); hooks.cut(); if (S.open) S.time = Math.min(S.time + 30, 21.9 * 60); if (n && all && sv.r !== S.day) { sv.r = S.day; sv.n = (sv.n || 0) + 1; fx(0, 0, 4); } save(); }); } }));
@@ -62,7 +76,7 @@ MORE.push(card);
 addDayHook(managerDay);
 addDayHook(() => { for (const k in STAFF) if (S.staff[k]) { const m = crewOf(k); if (m.trait === 'learn') m.c.sp = Math.min(1.45, m.c.sp + 0.04); if (m.trait === 'charm') baraka(0.6); } });
 
-export function extraUse(u) { const f = { stack, tour: list }[u.type]; if (!f) return false; f(); return true; }
+export function extraUse(u) { const f = { stack: aboutStack, tour: list }[u.type]; if (!f) return false; f(); return true; }
 export const extraLabel = u => ({ stack: 'کەڵەکەکردنی کارتۆن', tour: WEEK ? '' : 'گەڕان' })[u.type];
-export const tripTo = k => (k === 'fish' ? goFish() : goPlace(k));
+export const tripTo = k => { if (k === 'list') return list(); if (k[0] !== '!') return k === 'fish' ? aboutFish() : aboutPlace(k); const q = k.slice(1); if (q !== 'fish' && q !== 'stack') return goPlace(q); ui.closeModal(); q === 'fish' ? goFish() : stack(); };
 for (const x of STAFF_TALK) { speakLine('n', x.text); for (const o of x.o) { speakLine('s', o.l); speakLine('n', o.say); } }

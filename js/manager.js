@@ -10,8 +10,8 @@ import { ui } from './ui.js';
 export const DUTIES = { buy: 'کڕینی کاڵا', price: 'نرخی ڕەوا', team: 'دابەشکردنی کار', open: 'کردنەوە و داخستن' };
 /** تۆماری بەڕێوەبەر: off کارە ناچالاکەکان، ids کاڵا ناسراوەکان، day/cost/box خەرجیی ئەمڕۆ */
 export const M = () => (S.mgr ??= { off: {}, ids: [], day: 0, cost: 0, box: 0 });
-export const duty = k => present('manager') && !M().off[k];
-export const toggleDuty = k => { const o = M().off; o[k] ? delete o[k] : (o[k] = 1); save(); };
+/** هەموو کارەکانی هەمیشە چالاکن؛ یاریزان پێویستی بە هەڵبژاردن نییە */
+export const duty = () => present('manager');
 /** کاتێک کارەکە دابەش کراوە، کارمەندەکان خێراترن و خەواڵوویان نامێنێت */
 export const teamBoost = k => (k !== 'manager' && duty('team') ? 1.15 : 1);
 

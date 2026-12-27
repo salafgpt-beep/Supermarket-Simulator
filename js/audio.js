@@ -58,6 +58,11 @@ function burst({ type = 'bandpass', f = 1000, to = f, q = 1, dur = 0.1, vol = 0.
   s.connect(fl).connect(g).connect(out);
   s.start(t, Math.random() * 1.5, dur + 0.05);
 }
+/** دەنگی یەکسان، وەک تووتی تەلەفۆن */
+function steady(f, dur, vol) {
+  if (!ctx || deaf) return; const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + dur - 0.03); g.gain.linearRampToValueAtTime(0.0001, t + dur); g.connect(out);
+  for (const [k, v] of [[1, 1], [2, 0.22], [3, 0.1]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.frequency.value = f * k; q.gain.value = v; o.connect(q); q.connect(g); o.start(t); o.stop(t + dur + 0.02); }
+}
 function tone(f, to, dur, vol, delay = 0) {
   if (!ctx || deaf) return;
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
@@ -71,6 +76,8 @@ function tone(f, to, dur, vol, delay = 0) {
 
 export const sfx = {
   step: (v = 1) => burst({ type: 'lowpass', f: 420 + Math.random() * 160, to: 130, dur: 0.09, vol: 0.2 * v }),
+  toot: () => steady(425, 0.85, 0.2),      // تووت
+  hang: () => { for (const d of [0, 0.16]) tone(480, 480, 0.09, 0.1, d); }, sms: () => { tone(1320, 1320, 0.09, 0.11); tone(1760, 1760, 0.16, 0.11, 0.12); },
   scan: () => tone(1850, 1850, 0.09, 0.13),                       // سکانەری ڕاستەقینە
   place: () => { burst({ f: 900, to: 300, dur: 0.07, vol: 0.32 }); burst({ type: 'lowpass', f: 220, to: 90, dur: 0.1, vol: 0.4 }); },
   box: () => { burst({ type: 'lowpass', f: 600, to: 140, dur: 0.2, vol: 0.45 }); burst({ f: 2200, to: 900, dur: 0.12, vol: 0.08, delay: 0.05 }); },

@@ -14,7 +14,7 @@ export const Q = { auto: 2, scale: 1, lite: false };
 export const tier = () => ({ low: 0, mid: 1, high: 2 })[S.gfx] ?? Q.auto;
 /** ئەنجامی خێراییی ئەم مۆبایلە لە جارەکانی پێشوو: tier و وردی. بۆیە هەموو جارێک لە سفرەوە تاقی ناکرێتەوە */
 const KEY = 'market-gpu', phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
-export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(tier() === 0); }
+export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(tier() < 2); }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ t: next ?? Q.auto, s: Math.round(Q.scale * 100) / 100 })); } catch { /* */ } }; let next = null;
 /** گرافیکی سووک: سێبەرکارێکی زۆر سادەتر بۆ هەموو ماددەکان، بێ ڕەنگدانەوەی دەوروبەر */
 const FULL = THREE.ShaderLib.physical.fragmentShader, inc = a => a.map(k => `#include <${k}>`).join('\n');
@@ -29,7 +29,7 @@ ${inc(['opaque_fragment', 'tonemapping_fragment', 'colorspace_fragment', 'fog_fr
 }`;
 export function setLite(on) { Q.lite = on; THREE.ShaderLib.physical.fragmentShader = on ? LITE : FULL; }
 /** هەموو ماددەکانی ناو دیمەنەکە بۆ سێبەرکاری نوێ */
-export function reLite(scene, env) { const on = tier() === 0; scene.environment = on ? null : env; if (on === Q.lite) return; setLite(on); scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) { m.defines = { ...m.defines, STANDARD: '', LITE: on ? 1 : 0 }; m.needsUpdate = true; } }); }
+export function reLite(scene, env) { const on = tier() < 2; scene.environment = on ? null : env; if (on === Q.lite) return; setLite(on); scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) { m.defines = { ...m.defines, STANDARD: '', LITE: on ? 1 : 0 }; m.needsUpdate = true; } }); }
 /** ڕێژەی وردیی وێنە بەپێی پلەکە */
 export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = tier(), r = [Math.min(d, S.gfx === 'auto' ? 1.6 : 1), Math.min(d, 1.5), Math.min(d, 2)][t]; return S.gfx === 'auto' ? Math.max(0.65, r * Q.scale) : r; };
 const mats = new Set();

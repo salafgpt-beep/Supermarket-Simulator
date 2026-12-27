@@ -80,26 +80,28 @@ export async function buildOutside() {
   const B = (w, h, d, x, y, z, c) => P.push(part(at(box(w, h, d), x, y, z), c)), Z = [];
   for (let i = 0; i < 100; i++) for (const z of [5.25, 13.15]) B(0.012, 0.165, 0.225, -75 + i * 1.5, -0.05, z, '#8f8068'); for (const z of [5.25, 13.15]) B(150, 0.16, 0.22, 0, -0.05, z, '#b7a78c');
   for (let x = -74; x < 74; x += 4) B(1.8, 0.012, 0.13, x, -0.112, 9.2, '#f1ecdf'); for (const z of [5.72, 12.68]) for (const [a, b] of z < 9 ? [[-75, 75]] : [[-75, -33.6], [-28.4, 34.4], [39.6, 75]]) B(b - a, 0.012, 0.09, (a + b) / 2, -0.112, z, '#e0b13c');
+  const R2 = i => Math.abs(Math.sin(i * 12.9));
   // چیاکانی کوردستان: سێ چین لە دوور و نزیک
   for (const [r0, hh, col, n, tw] of [[96, 13, '#86b35c', 20, 0], [118, 25, '#6f9f86', 19, 0.2], [140, 40, '#8fb0d4', 17, 0.4]]) for (let i = 0; i < n; i++) {
     const a = i / n * 6.283 + tw, far2 = Math.hypot(Math.cos(a) * r0 + 98, Math.sin(a) * r0 - 45) < 66 ? 78 : Math.sin(a) * r0 > 34 ? (r0 < 100 ? 74 : r0 < 120 ? 58 : 44) : 0, h = hh * (0.7 + ((i * 7) % 5) * 0.13), g = new THREE.ConeGeometry(27, h, 11, 6), p = g.attributes.position;
     for (let k = 0; k < p.count; k++) { const s = Math.sin(p.getX(k) * 1.7 + i * 3) * Math.cos(p.getZ(k) * 1.3 + i); p.setY(k, p.getY(k) + s * h * 0.07); const w = 1 + 0.16 * Math.sin(p.getY(k) * 0.9 + p.getX(k) * 0.6 + i * 2) * Math.cos(p.getZ(k) * 0.5 + i); if (Math.abs(p.getY(k)) < h * 0.49) { p.setX(k, p.getX(k) * w); p.setZ(k, p.getZ(k) * w); } }
-    g.computeVertexNormals(); P.push(part(at(g, Math.cos(a) * (r0 + far2), h / 2 - 2, Math.sin(a) * (r0 + far2)), col));
-    if (hh > 30) P.push(part(at(new THREE.ConeGeometry(27 * 0.3, h * 0.3, 7), Math.cos(a) * (r0 + far2), h * 0.86 - 1.8, Math.sin(a) * (r0 + far2)), '#f3f4f5'));
+    let hx = Math.cos(a) * (r0 + far2), hz = Math.sin(a) * (r0 + far2); if (Math.abs(hx) > 45 && hz > -44 && hz < 122) hz = hz < 34 ? -46 - (r0 - 96) * 0.8 - R2(i) * 14 : 126 + (r0 - 96) * 0.8 + R2(i) * 14;      // ڕێگای شەقامەکان بەتاڵ دەمێنێتەوە
+    g.computeVertexNormals(); P.push(part(at(g, hx, h / 2 - 2, hz), col));
+    if (hh > 30) P.push(part(at(new THREE.ConeGeometry(27 * 0.3, h * 0.3, 7), hx, h * 0.86 - 1.8, hz), '#f3f4f5'));
   }
-  for (const [x, z] of [[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]]) tree(Z, x, z);
+  for (const [x, z] of [[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]]) tree(Z, x, z, Math.abs(x) > 24 || tier() === 0);
   // گوڵدان، و ئاڵای ڕەنگاوڕەنگ بەسەر شەقامەکەدا
   for (const x of [-13.2, -9.2, 8.6, 12.8, 15.2]) pot(Z, x, 4.75); for (const x of [-19.4, -11.7, -3.9, 7.9, 13.6, 22.8]) pot(Z, x, 13.7);
   const FLAG = ['#e5484d', '#f5b83d', '#2f9e8f', '#fff4dc', '#3f7fd0']; for (const x0 of [-8.4, 9]) for (let i = 0; i <= 26; i++) { const v = i / 26, z = 1.2 + v * 13.6, y = 5.05 - Math.sin(v * Math.PI) * 0.85; if (i < 26) B(0.015, 0.015, 0.56, x0, y - 0.01, z + 0.26, '#6b5038'); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.17, 0, 0, 0.17, 0, -0.4, 0, 0.012, 0, 0.17, 0.012, 0, -0.17, 0.012, -0.4, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([-1, 0.4, 0, -1, 0.4, 0, -1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)); P.push(part(at(g, x0, y, z), FLAG[i % 5])); }
   lampPosts(Z, scene); streetBits(Z, P);
   W.outside = mesh(merge(P), A.outMat, false); W.near = mesh(merge(Z), A.outMat); scene.add(W.outside, W.near);
-  cars = ['sedan', 'taxi', 'old'].map((c, i) => { const g = car(c); g.position.set(-40 + i * 38, -0.1, i % 2 ? 11 : 7.4); g.userData.v = i % 2 ? -7.5 : 6.5 + i; g.rotation.y = i % 2 ? Math.PI : 0; scene.add(g); return g; });
+  cars = ['sedan', 'taxi', 'old', 'sedan'].map((c, i) => { const g = car(c); g.position.set(-70 + i * 46, -0.1, i % 2 ? 11 : 7.4); g.userData.v = i % 2 ? -7.5 : 6.5 + i; g.rotation.y = i % 2 ? Math.PI : 0; scene.add(g); return g; });
   const img = new Image(); img.src = 'img/shahada.png'; await img.decode().catch(() => {}); shahada = img;
 }
 /** جووڵەی ئۆتۆمبێل؛ نزیکترین دووری دەگەڕێنێتەوە بۆ دەنگەکە */
 export function updateCars(dt, x, z) {
   let near = 99;
-  for (const c of cars) { const v0 = c.userData.v, q = W.walker, gap = q && Math.abs(q.z - c.position.z) < 1.9 ? (q.x - c.position.x) * Math.sign(v0) : 99, ahead = Math.min(99, ...cars.filter(o => o !== c && o.userData.v * v0 > 0).map(o => (o.position.x - c.position.x) * Math.sign(v0)).filter(g => g > 0)), stop = ahead < 7.5 || (W.truckAt !== undefined && v0 > 0 && W.truckAt - c.position.x > 0 && W.truckAt - c.position.x < 13) || (gap > 0 && gap < 10); if ((gap > 0 && gap < 3.6) || ahead < 5) c.userData.k = 0; c.userData.k = (c.userData.k ?? 1) + ((stop ? 0 : 1) - (c.userData.k ?? 1)) * Math.min(1, dt * 3); c.position.x += c.userData.v * c.userData.k * dt; if (Math.abs(c.position.x) > 78) c.position.x = -Math.sign(c.userData.v) * (74 + Math.random() * 4); near = Math.min(near, Math.hypot(c.position.x - x, c.position.z - z)); }
+  for (const c of cars) { const v0 = c.userData.v, q = W.walker, gap = q && Math.abs(q.z - c.position.z) < 1.9 ? (q.x - c.position.x) * Math.sign(v0) : 99, ahead = Math.min(99, ...cars.filter(o => o !== c && o.userData.v * v0 > 0).map(o => (o.position.x - c.position.x) * Math.sign(v0)).filter(g => g > 0)), stop = ahead < 7.5 || (W.truckAt !== undefined && v0 > 0 && W.truckAt - c.position.x > 0 && W.truckAt - c.position.x < 13) || (gap > 0 && gap < 10); if ((gap > 0 && gap < 3.6) || ahead < 5) c.userData.k = 0; c.userData.k = (c.userData.k ?? 1) + ((stop ? 0 : 1) - (c.userData.k ?? 1)) * Math.min(1, dt * 3); c.position.x += c.userData.v * c.userData.k * dt; if (Math.abs(c.position.x) > 124) c.position.x = -Math.sign(c.userData.v) * (118 + Math.random() * 6); near = Math.min(near, Math.hypot(c.position.x - x, c.position.z - z)); }
   return near;
 }
 
@@ -495,7 +497,7 @@ export function refreshGoods() {
     if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - 0.082, L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); G.tags.setMatrixAt(G.tags.count++, M); }
     for (let i = 0; i < n - (s.air || 0) && G.items.count < 420; i++) { const l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); G.items.setMatrixAt(G.items.count++, M); }
   }
-  for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
+  for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = goodsOn && m.count > 0; m.instanceMatrix.needsUpdate = true; }
 }
 export function refreshBoxes() {
   for (const m of W.boxes) W.scene.remove(m);
@@ -529,7 +531,9 @@ export function animateStore(dt, near, tm) {
   const p = flag.geometry.attributes.position, b = flag.geometry.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], u = (1.75 - x) / 1.75; p.setZ(i, Math.sin(x * 4.2 + tm * 3.6) * 0.09 * u + Math.sin(x * 2 + tm * 2.1) * 0.05 * u); p.setY(i, b[i * 3 + 1] - u * u * 0.08); } p.needsUpdate = true;
 }
 /** سێبەر: ٠ نییە، ١ ناوەند، ٢ ورد */
-export function setShadows(q) { hemi.userData.lite = q ? 1 : 1.8; sun.castShadow = q > 0; const n = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } W.near?.traverse(o => { if (o.isMesh) o.castShadow = q > 1; }); W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
+export function setShadows(q) { hemi.userData.lite = q > 1 ? 1 : q ? 2.5 : 1.85; sun.castShadow = q > 0; const n = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } W.near?.traverse(o => { if (o.isMesh) o.castShadow = q > 1; }); W.scene.traverse(o => { if (o.material?.userData?.blob2) o.visible = !q; }); }
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
+/** کاڵای سەر ڕەفەکان لە دوورەوە نابینرێن، بۆیە ناکێشرێن */
+let goodsOn = true; export const seeGoods = on => { if (on === goodsOn) return; goodsOn = on; for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) m.visible = on && m.count > 0; };
 export const seeStore = on => { if (store && store.visible !== on) store.visible = on; };

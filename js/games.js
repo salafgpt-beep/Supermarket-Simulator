@@ -19,7 +19,7 @@ export function playStack(done) {
     else { combo = 0; const c = top[axis] + D / 2, cut = Math.abs(D), side = Math.sign(D); const o = { w: top.w, d: top.d, x: p.x, z: p.z }; o[size] = cut; o[axis] = c + side * (left / 2 + cut / 2); falls.push({ m: make(o.w, o.d, o.x, p.y, o.z, n), v: 0, r: side * 3 }); top[size] = left; top[axis] = c; p[axis] = c; sfx.box(); }
     cur.scale.set(top.w, 1, top.d); title(t('کەڵەکەکردنی کارتۆن'), num(n)); next();
   };
-  title(t('کەڵەکەکردنی کارتۆن'), num(0)); message(t('کە کارتۆنەکە ڕاست بوو لەسەر ئەوەی خوارەوە، دایبنێ!'), 2600); buttons([[t('دایبنێ'), drop, null, 'big']]); s.tap = drop;
+  title(t('کەڵەکەکردنی کارتۆن'), num(0)); message(t('کە کارتۆنەکە ڕاست بوو لەسەر ئەوەی خوارەوە، دایبنێ!'), 6000); buttons([[t('دایبنێ'), drop, null, 'big']]); s.tap = drop;
   s.tick = dt => {
     if (cur) { const v = 2.5 + n * 0.13; cur.position[axis] += dir * v * dt; if (Math.abs(cur.position[axis]) > 3.4) { cur.position[axis] = Math.sign(cur.position[axis]) * 3.4; dir *= -1; } }
     for (const f of falls) { f.v += dt * 14; f.m.position.y -= f.v * dt; f.m.rotation[f.r > 0 ? 'z' : 'x'] -= f.r * dt; } cam += (n * H - cam) * Math.min(1, dt * 3); look(4.3, 3.9 + cam, 5.7, 0, 0.75 + cam, 0);

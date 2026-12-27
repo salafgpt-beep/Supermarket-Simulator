@@ -93,7 +93,7 @@ const staffOn = () => Object.keys(STAFF).filter(k => S.staff[k]);
 /** ئەوەی لە ڕۆژی مووچەی داهاتوودا دەدرێت، ئەگەر هەمان کارمەند بمێننەوە */
 export const nextPay = () => staffOn().reduce((a, k) => a + owed(k) + crewOf(k).wage / PAY_DAYS * (toPayday() + 1), 0) + (S.teamDue || 0) + teamDay(S.team) * (toPayday() + 1) + (S.shop2 ? (S.shop2.due || 0) + (S.shop2.wage / PAY_DAYS + teamDay(S.shop2.team)) * (toPayday() + 1) : 0);
 /** ئایا ئێستا لەسەر کارە؟ خەواڵووەکان لە کاتژمێر دەوە دێن */
-export const present = k => !!S.staff[k] && !(crewOf(k).trait === 'late' && S.time < 600 && !(S.staff.manager && !S.mgr?.off?.team));
+export const present = k => !!S.staff[k] && !(crewOf(k).trait === 'late' && S.time < 600 && !S.staff.manager);
 export const dayCosts = () => ({
   rent: STAGES[S.stage].rent, power: S.fixtures.reduce((a, f) => a + FIXTURES[f.kind].power, 0) + (S.tools?.cold ? TOOLS.cold.power : 0),
   wages: toPayday() ? 0 : r250(staffOn().reduce((a, k) => a + (crewOf(k).c.due || 0) + crewOf(k).wage / PAY_DAYS, 0) + (S.teamDue || 0) + teamDay(S.team)),
