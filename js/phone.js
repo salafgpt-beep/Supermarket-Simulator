@@ -17,7 +17,7 @@ const icon = n => `<svg><use href="#i-${n}"/></svg>`;
 const goods = () => { const kinds = new Set(racks().map(f => f.kind)); return unlocked().filter(p => p.zones.some(z => kinds.has(z))); };
 const sup = () => SUPPLIERS[S.sup || 'alwa'], count = () => Object.values(bag).reduce((a, b) => a + b, 0), total = () => Math.round(Object.entries(bag).reduce((a, [id, n]) => a + n * costNow(byId[id]) * byId[id].box, 0) * sup().k);
 const PAGES = {
-  home: () => `<div class="apps">${[['dial', 'dial', 'ژمارە'], ['shop', 'buy', 'کڕین'], ['orders', 'car', 'داواکارییەکان'], ['sms', 'sms', 'نامەکان'], ['jobs', 'book', 'ئەرکەکان']].map(([k, i, n]) => `<button data-ph="${k}" class="ap-${k}"><i>${icon(i)}${k === 'sms' && S.smsNew ? `<u>${num(S.smsNew)}</u>` : ''}</i><span>${t(n)}</span></button>`).join('')}</div>`,
+  home: () => `<div class="apps">${[['dial', 'dial', 'ژمارە'], ['shop', 'buy', 'کڕین'], ['orders', 'car', 'داواکارییەکان'], ['sms', 'sms', 'نامەکان'], ['jobs', 'book', 'ئەرکەکان'], ['bank', 'bank', 'بانک']].filter(q => q[0] !== 'bank' || !WEEK).map(([k, i, n]) => `<button data-ph="${k}" class="ap-${k}"><i>${icon(i)}${k === 'sms' && S.smsNew ? `<u>${num(S.smsNew)}</u>` : ''}</i><span>${t(n)}</span></button>`).join('')}</div>`,
   dial: () => `<output class="num ${mood}" dir="ltr">${dial ? num0(dial) : `<small>${t('ژمارەیەک بنووسە')}</small>`}</output><p class="msg ${mood}">${msg}</p><div class="keys" dir="ltr">${'123456789*0#'.split('').map(k => `<button data-ph="key" data-k="${k}">${num0(k)}</button>`).join('')}</div><div class="callrow" dir="ltr"><span></span><button class="call" data-ph="call" ${dial && !busy ? '' : 'disabled'} aria-label="${t('پەیوەندی بکە')}">${icon('dial')}</button><button class="del" data-ph="del" ${dial ? '' : 'disabled'} aria-label="${t('سڕینەوە')}">⌫</button></div>`,
   shop() {
     const all = goods(), ds = [...new Set(all.map(p => p.dept))], few = p => onShelf(p.id) + inBoxes(p.id), list = (dept ? all.filter(p => p.dept === dept) : [...all].sort((a, b) => few(a) / a.box - few(b) / b.box)), v = total(), n = count(), q = sup();
@@ -48,6 +48,7 @@ async function call() {
 }
 /** نامەیەک: لە سەرەوەی شاشە دێت و لە «نامەکان»دا دەمێنێتەوە */
 let gone = 0;
+export const sms = x => text(x);
 function text(x) {
   (S.sms ??= []).unshift({ x, d: S.day, m: Math.floor(S.time) }); S.sms.length = Math.min(12, S.sms.length); S.smsNew = (S.smsNew || 0) + 1; badge(); sfx.sms();
   const e = $('sms'); e.innerHTML = `<i>${icon('sms')}</i><div><b>${t('نامەیەکی نوێ')}</b><p>${x}</p><small>${t('باڵانسی ئێستات')}: ${iqd(S.money)}</small></div>`; e.hidden = false; void e.offsetWidth; e.className = 'on'; clearTimeout(gone); const off = () => { e.className = ''; setTimeout(() => { if (!e.className) e.hidden = true; }, 350); }; gone = setTimeout(off, 6500); e.onclick = off;
@@ -55,7 +56,7 @@ function text(x) {
 export const badge = () => { $('b-phone').classList.toggle('new', !!S.smsNew); };
 export function phoneKey(k) { if (view !== 'dial') return; if (/^[0-9*#]$/.test(k)) act('key', { k }); else if (k === 'Backspace') act('del'); else if (k === 'Enter') act('call'); }
 export function act(v, d = {}) {
-  if (v === 'close') return closePhone(); if (v === 'jobs') { closePhone(); return H.jobs(); } if (v === 'call') return call();
+  if (v === 'close') return closePhone(); if (v === 'jobs' || v === 'bank') { closePhone(); return H.jobs(v === 'bank' ? 'bank' : 'story'); } if (v === 'call') return call();
   if (PAGES[v]) { view = v; msg = ''; mood = ''; if (v === 'dial' && !busy) dial = ''; if (v === 'sms') { S.smsNew = 0; badge(); } }
   else if (v === 'key') { if (dial.length < 15 && !busy) dial += d.k; msg = ''; mood = ''; } else if (v === 'del') { if (!busy) dial = dial.slice(0, -1); msg = ''; mood = ''; }
   else if (v === 'dept') dept = d.k; else if (v === 'sup') { S.sup = d.k; save(); } else if (v === 'add') bag[d.k] = Math.max(0, (bag[d.k] || 0) + +d.d);
