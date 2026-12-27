@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { mshopLabel, mshopUse, setBarber } from './minishops.js';
 import { CLOSE_MIN, OPEN_MIN, pace, STAGES, FIXTURES, CITY, byId, capacity, iqd, num } from './data.js';
-import { WEEK, WHITE, WHITE_PACE, S, load, save, canPlace, addTo, closeDay, allSlots, setCarrying, stockValue, expiring, feast, isFriday, newDayWorld, seasonOf, yearOf, fasting, rank, startFixtures, toPayday, nextPay } from './state.js';
+import { startFront, WEEK, WHITE, WHITE_PACE, S, load, save, canPlace, addTo, closeDay, allSlots, setCarrying, stockValue, expiring, feast, isFriday, newDayWorld, seasonOf, yearOf, fasting, rank, startFixtures, toPayday, nextPay } from './state.js';
 import { t } from './i18n.js';
 import { amana, monthEnded, lastTen, distribute } from './faith.js';
 import { FACES } from './stories.js';
@@ -173,7 +173,7 @@ function endDay() {
   if (WHITE) { S.food = S.water = 85; steps.push(morning); return ui.dayReport(r); }
   const eid = ['fitr', 'adha'].includes(feast()); steps.push(...(night10 ? [() => { ui.closeModal(); itikaf(); }] : []), night10 ? () => dawn(W.mosque.spot.x, W.mosque.spot.z) : sleep, ...(eid ? [() => { ui.closeModal(); startPrayer('eid'); }] : []), ...life.fresh().map(k => () => { ui.closeModal(); life.openProject(k, next); }), morning); night10 = false; ui.dayReport(r);
 }
-function smallShop() { Object.assign(S, { stage: 0, fixtures: startFixtures(), staff: {}, money: 120000, boxes: [], pending: [], debts: [], dirt: [], partner: false }); Object.assign(S.ev, { help: 0, helped: 0, refused: 0, riba: null }); buildStore(); refreshBoxes(); syncStaff(); save(); ui.hud(); }
+function smallShop() { Object.assign(S, { stage: 0, fixtures: startFixtures(), front: startFront(), staff: {}, money: 120000, boxes: [], pending: [], debts: [], dirt: [], partner: false }); Object.assign(S.ev, { help: 0, helped: 0, refused: 0, riba: null }); buildStore(); refreshBoxes(); syncStaff(); save(); ui.hud(); }
 const sleep = () => dawn(W.home.x + 1.5, -2.6);
 function dawn(x, z) {
   ui.closeModal(); paused = true; const ram = feast() === 'ramadan'; S.food = Math.max(ram ? 90 : 0, S.food - 8); S.water = Math.max(ram ? 90 : 0, S.water - 8);

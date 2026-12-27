@@ -7,8 +7,8 @@ import { spans, lower, upper, leaf, display } from './front.js';
 import { buildLot, buildLift, buildUp, tillBody } from './upgrade.js';
 import { buildBay } from './carts.js';
 import { FEET } from './customers.js';
-import { STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, byId, num } from './data.js';
-import { S, feast, cal } from './state.js';
+import { FRONT, STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, byId, num } from './data.js';
+import { racks, S, feast, cal } from './state.js';
 import { t } from './i18n.js';
 import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
@@ -223,7 +223,7 @@ function facade(add, hw, K) {
   // تابلۆی ناوی دووکان
   const sw = Math.min(8.6, hw * 0.75 + 2.6), sh = 1.0, bd = LK.board, [c, ctx] = canvas(2048, Math.round(2048 * sh / sw)); signCtx = ctx; signTex = texture(c);
   K.q(sw + 0.14, sh + 0.14, 0.2, 0, 3.62, 0.44, bd ? bd[2] : '#5b3a22'); signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.25 }); add(new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), signMat), 0, 3.62, 0.546); drawSign();
-  { const g = upper({ add, mesh }, hw, W.D, LK, !!S.up?.floor2); store.remove(g); ceiling.add(g); } display({ add, mesh, wall });
+  { const g = upper({ add, mesh }, hw, W.D, LK, !!S.up?.floor2); store.remove(g); ceiling.add(g); } display({ add, mesh, wall }); frontSlots();
   // ئاڵا
   K.wg(at(cyl(0.028, 0.034, 2.5, 8).rotateX(0.95), hw - 0.55, 4.9, 1.15), '#7a4c26');
   const fg = new THREE.PlaneGeometry(1.75, 1.08, 14, 8); fg.translate(0.875, -0.54, 0); fg.userData.base = fg.attributes.position.array.slice();
@@ -346,7 +346,7 @@ function props(add, hw, K) {
   jar(-3.55, 0.6, 1, '#b5683c'); jar(-4.1, 0.55, 0.72, '#a3582f'); wall(-4.35, -3.3, 0.2, 0.9);
   const pot = (x, z) => { K.p(at(lathe([[0, 0], [0.13, 0], [0.18, 0.26], [0.2, 0.27], [0.17, 0.25], [0, 0.23]], 14), x, 0, z), '#a8522f'); for (let i = 0; i < 9; i++) K.p(at(ball(0.07, 7, 5), x + Math.cos(i * 2.4) * 0.1, 0.33 + (i % 3) * 0.07, z + Math.sin(i * 2.4) * 0.1), i % 3 ? '#4d7033' : '#c2304a'); };
   for (const [a, b] of spans(hw).open) if (b < -5 || a > 4) { pot((a + b) / 2 - 0.5, 0.46); pot((a + b) / 2 + 0.5, 0.46); }
-  if (hw > 4) { const x = hw - 1.05; K.w(1.7, 0.07, 0.55, x, 0.45, 0.62, '#b5793f'); for (const s of [-0.75, 0.75]) K.w(0.07, 0.45, 0.5, x + s, 0.22, 0.62, '#8a5a30'); const m = mesh(at(box(1.5, 0.05, 0.5), 0, 0), new THREE.MeshStandardMaterial({ map: kilimTexture(6, 2), roughness: 0.95 })); add(m, x, 0.51, 0.62); wall(x - 0.9, x + 0.9, 0.2, 0.95); }
+  if (hw > 4) { const w = hw < 6 ? 1.2 : 1.7, x = hw < 6 ? hw - 0.64 : hw - 1.05; K.w(w, 0.07, 0.55, x, 0.45, 0.62, '#b5793f'); for (const s of [0.1 - w / 2, w / 2 - 0.1]) K.w(0.07, 0.45, 0.5, x + s, 0.22, 0.62, '#8a5a30'); const m = mesh(at(box(w - 0.2, 0.05, 0.5), 0, 0), new THREE.MeshStandardMaterial({ map: kilimTexture(6, 2), roughness: 0.95 })); add(m, x, 0.51, 0.62); wall(x - w / 2 - 0.05, x + w / 2 + 0.05, 0.2, 0.95); }
   // ماتۆڕی گەیاندن
   { W.bike.x = hw - 1.5; const { x, z } = W.bike, q = kit(), g = new THREE.Group(); for (const s of [-0.55, 0.55]) { q.p(at(new THREE.TorusGeometry(0.25, 0.055, 8, 20), s, 0.3), '#1d1d20'); q.p(at(cyl(0.13, 0.13, 0.05, 12).rotateX(Math.PI / 2), s, 0.3), '#9aa0a4'); } q.p(at(soft(0.62, 0.22, 0.2, 0.08), 0.05, 0.56), '#a3242f'); q.p(at(soft(0.55, 0.1, 0.22, 0.045), -0.35, 0.72), '#26262b'); q.p(at(cyl(0.025, 0.025, 0.7, 8).rotateZ(0.35), 0.5, 0.62), '#7a7f84'); q.p(at(cyl(0.018, 0.018, 0.62, 8).rotateX(Math.PI / 2), 0.38, 0.97), '#26262b'); q.p(at(soft(0.42, 0.36, 0.42, 0.03), -0.62, 0.98), '#dd8a2c'); }
 }
@@ -393,7 +393,7 @@ let bCtx = null, bTex = null, bKey = '';
 function stockBoard(add, x, y, z) { const [c, g] = canvas(1024, 720); bCtx = g; bTex = texture(c); bKey = ''; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.14), new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.9 })); m.rotation.y = Math.PI / 2; add(m, x + 0.022, y, z); const K = kit(); K.w(0.03, 1.24, 1.72, x, y, z, '#7a4c26'); K.w(0.08, 0.04, 1.5, x + 0.04, y - 0.64, z, '#a8743f'); const o = new THREE.Group(); K.into(o); add(o); drawBoard([]); }
 /** ids: کاڵا ناسراوەکان؛ کەمترینەکان لە سەرەوەن */
 export function drawBoard(ids) {
-  if (!bCtx) return; const R = ids.map(id => { let a = 0, b = 0; for (const f of S.fixtures) for (const s of f.slots) if (s.id === id) a += s.n; for (const q of S.boxes) if (q.id === id) b += q.n; return [id, a, b]; }).sort((p, q) => p[1] + p[2] - q[1] - q[2]).slice(0, 20), key = R.join() + S.lang; if (key === bKey) return; bKey = key;
+  if (!bCtx) return; const R = ids.map(id => { let a = 0, b = 0; for (const f of racks()) for (const s of f.slots) if (s.id === id) a += s.n; for (const q of S.boxes) if (q.id === id) b += q.n; return [id, a, b]; }).sort((p, q) => p[1] + p[2] - q[1] - q[2]).slice(0, 20), key = R.join() + S.lang; if (key === bKey) return; bKey = key;
   const g = bCtx; g.fillStyle = '#20433c'; g.fillRect(0, 0, 1024, 720); g.fillStyle = '#ffffff08'; for (let i = 0; i < 40; i++) g.fillRect((i * 173) % 1024, (i * 97) % 720, 180, 3); g.fillStyle = '#fbeec2'; fitText(g, t('ژمارەی کاڵاکان'), 512, 46, 700, 54); g.fillRect(40, 82, 944, 3);
   if (!R.length) { fitText(g, t('هێشتا هیچ کاڵایەک نییە'), 512, 380, 700, 46); } R.forEach(([id, a, b], i) => { const c = i < 10 ? 0 : 1, X = 984 - c * 492, Y = 116 + (i % 10) * 60, low = a + b <= Math.max(2, byId[id].box * 0.3); g.fillStyle = low ? '#ff9d86' : '#f4f0e0'; g.textAlign = 'right'; g.font = "33px 'Rudaw'"; const n = t(byId[id].name), w = g.measureText(n).width; g.save(); g.translate(X, Y); g.scale(Math.min(1, 226 / w), 1); g.fillText(n, 0, 0); g.restore(); g.textAlign = 'center'; g.fillText(num(a), X - 290, Y); g.fillStyle = '#9fd6c4'; g.fillText(num(b), X - 385, Y); g.fillStyle = '#ffffff14'; g.fillRect(X - 440, Y + 27, 440, 2); }); g.textAlign = 'center'; g.fillStyle = '#fbeec2'; g.font = "24px 'Rudaw'"; g.fillText(t('ڕەفە'), 694, 100); g.fillText(t('کۆگا'), 599, 100); g.fillText(t('ڕەفە'), 202, 100); g.fillText(t('کۆگا'), 107, 100); bTex.needsUpdate = true;
 }
@@ -432,6 +432,14 @@ const BODY = {
   toys(K) { FIT.shelf(K, '#e8842c'); K.w(2.2, 0.3, 0.05, 0, 2.2, 0.2, '#c23a3a'); for (let i = 0; i < 5; i++) K.p(at(ball(0.05, 12, 9), -0.96 + i * 0.48, 2.4, 0.2), ['#f0c02e', '#2f86d1', '#4f9a3a', '#e8842c', '#d9342b'][i]); },
   meat(K) { K.q(2.4, 0.4, 0.86, 0, 0.2, 0, '#7d1f28'); K.q(2.4, 0.03, 0.8, 0, 0.405, 0, '#f7fbfc'); K.q(2.4, 1.2, 0.05, 0, 0.6, -0.42, '#e6ecee'); for (const s of [-1.18, 1.18]) K.q(0.04, 1.2, 0.86, s, 0.6, 0, '#dfe6e8'); K.q(2.34, 0.025, 0.56, 0, 0.828, 0, '#f3f8f9'); K.q(2.34, 0.1, 0.02, 0, 0.78, 0.3, '#3c5560'); K.q(2.34, 0.1, 0.02, 0, 0.35, 0.435, '#3c5560'); K.w(2.44, 0.05, 0.6, 0, 1.22, -0.13, '#c98d55'); },
 };
+/** خانەکانی ڕەفەکانی بەردەم دووکان */
+function frontSlots() {
+  FRONT.forEach(([kind, , list], fi) => list.forEach((q, i) => {
+    const L = { x: 0, y: (q.y0 || 0) / q.k, z: (q.z0 || 0) / q.k, sw: q.sw, sd: q.sd, sh: q.sh }, g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.x = q.rx; g.scale.setScalar(q.k); store.add(g); g.updateMatrixWorld();
+    const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(0, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
+    const s = { slot: S.front[fi].slots[i], kind, L, k: q.k, out: 1, matrix: g.matrixWorld.clone(), hit: h, front: new THREE.Vector3(q.x, 0, kind === 'produce' ? 1.7 : 1.45), face: 0 }; h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s);
+  }));
+}
 function placeFixture(f) {
   let lit = null; const F = FIXTURES[f.kind], g = new THREE.Group(), K = kit(); BODY[f.kind](K); K.into(g); if (f.kind === 'shelf') shelfTop(g, S.fixtures.indexOf(f)); if (f.kind === 'oven') { const fm = new THREE.Mesh(at(cyl(0.225, 0.19, 0.05, 22), 0.6, 1.12, -0.02), W.fire ??= new THREE.MeshBasicMaterial({ color: '#ff7a1c' })); g.add(fm); hit(box(1.1, 1.5, 1.1), 0.6, 0.75, 0, { type: 'oven', ref: f }, g); } if (f.kind === 'wear') { const b = new THREE.Mesh(box(2.2, 0.26, 0.04), A.mat); b.geometry = merge([part(box(2.2, 0.26, 0.04), '#6b421f')]); b.position.set(0, 2.31, 0.27); g.add(b); }
   if (f.kind === 'fridge' || f.kind === 'meat') {
@@ -500,7 +508,7 @@ export function refreshDirt() {
   dirtMeshes = S.dirt.map(d => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), dirtMat); m.position.set(d.x, 0.016, d.z); m.rotation.y = d.r; m.userData = { type: 'dirt', ref: d }; W.scene.add(m); return m; });
   W.dirt = dirtMeshes;
 }
-export function showHighlight(s, ok) { highlight.visible = !!s; if (!s) return; s.hit.getWorldPosition(highlight.position); s.hit.getWorldQuaternion(highlight.quaternion); highlight.scale.set(s.L.sw - 0.04, s.L.sh - 0.08, s.L.sd); highlight.material.color.set(ok ? '#4be08a' : '#ff5a4a'); }
+export function showHighlight(s, ok) { highlight.visible = !!s; if (!s) return; s.hit.getWorldPosition(highlight.position); s.hit.getWorldQuaternion(highlight.quaternion); highlight.scale.set(s.L.sw - 0.04, s.L.sh - 0.08, s.L.sd).multiplyScalar(s.k || 1); highlight.material.color.set(ok ? '#4be08a' : '#ff5a4a'); }
 export function showArrow(pos, tm) { arrow.visible = !!pos; if (!pos) return; arrow.position.set(pos.x, (pos.y ?? 1.9) + Math.sin(tm * 4) * 0.1, pos.z); arrow.rotation.y = tm * 1.6; }
 export function drawSign() {
   const g = signCtx, w = g.canvas.width, h = g.canvas.height, bd = (STYLES[S.look.style] || STYLES.base).board; if (bd) { const q = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.56); q.addColorStop(0, '#fffbe9'); q.addColorStop(0.6, bd[0]); q.addColorStop(1, bd[0] === '#fdf0c8' ? '#f0d58f' : '#c9d9ec'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = bd[2]; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); } else { g.fillStyle = (STYLES[S.look.style] || STYLES.base).sign; g.fillRect(0, 0, w, h); const pat = A.kilim, ph = h * 0.15; for (let x = 0; x < w; x += ph * 6) { g.drawImage(pat, 0, 0, pat.width, pat.height / 2, x, 0, ph * 12, ph); g.drawImage(pat, 0, 0, pat.width, pat.height / 2, x, h - ph, ph * 12, ph); } g.strokeStyle = '#d9ab4c'; g.lineWidth = 6; g.strokeRect(3, ph + 6, w - 6, h - ph * 2 - 12); }

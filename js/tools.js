@@ -1,7 +1,7 @@
 // ───────── کاری دەستی لە دووکان: عەرەبانە، گسک و سڕەرەوە، زبڵ، پەنجەرە، چاککردنەوە، تەنوور و ئاگاداریی کاڵا ─────────
 import * as THREE from '../vendor/three.module.min.js';
 import { byId, capacity, num, iqd, r250, rand, FIXTURES } from './data.js';
-import { S, addDayHook, allSlots, onShelf, inBoxes, canPlace, addTo, costNow, order, save, avgCost } from './state.js';
+import { racks, S, addDayHook, allSlots, onShelf, inBoxes, canPlace, addTo, costNow, order, save, avgCost } from './state.js';
 import { t } from './i18n.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft } from './assets.js';
 import { W, refreshGoods, refreshBoxes, slotPos, mesh, storeSpot, drawBoard } from './world.js';
@@ -69,7 +69,7 @@ export const FULL = 10; export const trash = n => { S.trash = Math.min(16, (S.tr
 // ───── تەنوور ─────
 const BAKE = 22, DOUGH = 4200, LOAVES = 12, ovenOf = f => f.kind === 'oven';
 function bake(f) { if (S.money < DOUGH) return ui.toast(t('پارەت بەش ناکات'), 'bad'); S.money -= DOUGH; const have = onShelf('naan') + inBoxes('naan'); S.avg.naan = Math.round((avgCost('naan') * have + DOUGH) / (have + LOAVES)); f.bake = BAKE; bump('bake'); sfx.box(); ui.hud(); save(); ui.toast(t('هەویرەکە خرایە تەنوورەکە'), 'good'); }
-function baked(f) { let n = LOAVES; for (const s of [...f.slots, ...allSlots()]) while (n && !canPlace(f.slots.includes(s) ? 'oven' : S.fixtures.find(q => q.slots.includes(s)).kind, s, 'naan') && (f.slots.includes(s) || s.id === 'naan')) { addTo(s, 'naan', S.day + byId.naan.life); n--; } if (n) S.boxes.push({ id: 'naan', n, exp: S.day + byId.naan.life, ...storeSpot('naan'), r: 0 }); refreshGoods(); refreshBoxes(); sfx.scale(); ui.toast(t('نانی گەرم ئامادەیە'), 'good'); save(); }
+function baked(f) { let n = LOAVES; for (const s of [...f.slots, ...allSlots()]) while (n && !canPlace(f.slots.includes(s) ? 'oven' : racks().find(q => q.slots.includes(s)).kind, s, 'naan') && (f.slots.includes(s) || s.id === 'naan')) { addTo(s, 'naan', S.day + byId.naan.life); n--; } if (n) S.boxes.push({ id: 'naan', n, exp: S.day + byId.naan.life, ...storeSpot('naan'), r: 0 }); refreshGoods(); refreshBoxes(); sfx.scale(); ui.toast(t('نانی گەرم ئامادەیە'), 'good'); save(); }
 
 // ───── دەستلێدان ─────
 const broken = s => { const f = S.fixtures.find(q => q.slots.includes(s)); return f?.broken ? f : null; };

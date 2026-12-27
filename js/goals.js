@@ -32,7 +32,7 @@ function win(g) { g.done = 1; S.money += g.pay; S.today.event = (S.today.event |
 // ───── ئەستێرەی دووکان ─────
 export const PARTS = { goods: 'کاڵا و ڕەفەی پڕ', clean: 'پاکی', price: 'نرخی ڕەوا', serve: 'خزمەت', trust: 'ئەمانەت' }, WT = { goods: 0.25, clean: 0.2, price: 0.2, serve: 0.2, trust: 0.15 };
 export function rating() {
-  const sl = allSlots(), full = sl.filter(s => s.n), kinds = new Set(full.map(s => s.id)), y = S.history.at(-1), d = S.today.served + S.today.left >= 8 || !y ? S.today : y, all = d.served + d.left, r = [...kinds].map(id => S.prices[id] / byId[id].market);
+  const out = S.front.flatMap(f => f.slots), sl = allSlots().filter(s => s.n || !out.includes(s)), full = sl.filter(s => s.n), kinds = new Set(full.map(s => s.id)), y = S.history.at(-1), d = S.today.served + S.today.left >= 8 || !y ? S.today : y, all = d.served + d.left, r = [...kinds].map(id => S.prices[id] / byId[id].market);
   const p = { goods: clamp((full.length / Math.max(1, sl.length)) * 0.55 + Math.min(1, kinds.size / Math.min(22, unlocked().length * 0.6)) * 0.45, 0, 1), clean: clamp(1 - S.dirt.length * 0.06 - (S.dust || 0) * 0.2 - Math.min(1, (S.trash || 0) / 10) * 0.25 - (S.fixtures.some(f => f.broken) ? 0.15 : 0), 0, 1), price: r.length ? clamp(1 - Math.max(0, r.reduce((a, b) => a + b, 0) / r.length - 1) * 2.6, 0, 1) : 0.6, serve: all ? clamp(1 - d.left / all * 5, 0, 1) : 0.7, trust: S.amana / 100 };
   const v = Object.keys(WT).reduce((a, k) => a + p[k] * WT[k], 0); return { p, v, stars: Math.max(1, Math.round((1 + v * 4) * 2) / 2) };
 }

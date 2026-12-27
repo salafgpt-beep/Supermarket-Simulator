@@ -5,7 +5,7 @@ import { lows, lowOf, known } from './tools.js';
 import { goal, goalText, goalState, goalPage, weekReport, medalArt, starRow5, stars } from './goals.js';
 import { DUTIES, toggleDuty, M as mgr } from './manager.js';
 import { CREW, TRAITS, STYLES, WALLS_C, FLOORS, DECOR, TRUCK_COST, TRUCK_OFF, SHOP2, PRODUCTS, EAT, FAMILY, FITR_FOODS, NISAB, PRAYERS, DEPTS, NOTES, NOTE_COLORS, STAGES, LEVELS, FIXTURES, STAFF, CITY, PARTNER, SEASONS, GOUGE, MAX_OFFERS, byId, num, dec, iqd, clock, r250 } from './data.js';
-import { WHITE, crewOf, S, save, level, onShelf, inBoxes, dayCosts, avgCost, reset, costNow, priceNow, order, newFixture, dateText, seasonOf, feast, feastName, isFriday, fasting, eat, consume, wageOf, owed, nextPay, toPayday } from './state.js';
+import { racks, WHITE, crewOf, S, save, level, onShelf, inBoxes, dayCosts, avgCost, reset, costNow, priceNow, order, newFixture, dateText, seasonOf, feast, feastName, isFriday, fasting, eat, consume, wageOf, owed, nextPay, toPayday } from './state.js';
 import { t } from './i18n.js';
 import { instClick, relabel } from './install.js';
 import { TEXTS, amana, baraka, giveCharity, payZakat, zakatDue, wealth, hawl, monthProfit, PAYEES, stateParts, sendMoney } from './faith.js';
@@ -71,7 +71,7 @@ export const ui = {
   chips: () => `<div class="chips">${[['all', 'هەموو'], ...(tab === 'buy' ? [['low', 'کەم ماوە']] : []), ...Object.entries(DEPTS)].map(([k, v]) => `<button data-dept="${k}" aria-selected="${k === dept}">${t(v)}</button>`).join('')}</div>`,
   list(all) { const l = level(); const few = dept === 'low' ? lows() : null; if (few && tab !== 'buy') dept = 'all'; return PRODUCTS.filter(p => (tab !== 'buy' || !p.made) && (dept === 'all' || few?.includes(p.id) || p.dept === dept) && (all || p.level <= l)).sort((a, b) => (a.level > l) - (b.level > l) || (a.level > l ? a.level - b.level : 0)); },
   tab_buy() {
-    const l = level(), kinds = new Set(S.fixtures.map(f => f.kind));
+    const l = level(), kinds = new Set(racks().map(f => f.kind));
     const list = this.list(true), sup = S.sup || 'alwa', K = SUPPLIERS[sup].k, again = Object.entries(S.last || {}).filter(([id]) => byId[id]);
     return `<div class="sups">${Object.entries(SUPPLIERS).map(([k, s]) => `<button data-sup="${k}" aria-pressed="${k === sup}">${t(s.name)}</button>`).join('')}</div><p class="supt">${t(SUPPLIERS[sup].text)}</p>${again.length && !Object.values(cart).some(Boolean) ? `<button class="pale again" data-again>${t('داواکاریی پێشوو دووبارە بکەرەوە')} (${t('{x} کارتۆن', { x: num(again.reduce((a, [, n]) => a + n, 0)) })})</button>` : ''}${list.length ? '' : `<p>${t('هیچ کاڵایەک کەم نەماوە.')}</p>`}<div class="goods">${list.map(p => {
       if (p.level > l) return `<div class="item lock"><div class="pic"><img src="${A.thumb[p.id]}" alt=""></div><h3>${t(p.name)}</h3><p>${t('لە ئاستی {x}', { x: num(p.level) })}</p></div>`;

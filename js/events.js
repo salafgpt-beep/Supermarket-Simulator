@@ -2,7 +2,7 @@
 // هەر ڕووداوێک لە لیستی POOLدایە. بۆ زیادکردنی ڕووداوێکی نوێ تەنها دێڕێک لەوێ زیاد بکە.
 import * as THREE from '../vendor/three.module.min.js';
 import { STAFF, PAY_RAISE, PAY_DAYS, byId, FIXTURES, GOUGE, iqd, num, pick, rand, r250 } from './data.js';
-import { S, seeded, crewOf, owed, present, unlocked, onShelf, inBoxes, consume, priceNow, avgCost, level, fasting, save } from './state.js';
+import { racks, S, seeded, crewOf, owed, present, unlocked, onShelf, inBoxes, consume, priceNow, avgCost, level, fasting, save } from './state.js';
 import { t, origin } from './i18n.js';
 import { amana, baraka, TEXTS } from './faith.js';
 import { A, part, merge, at, box, ball, cyl, soft, canvas, texture } from './assets.js';
@@ -192,7 +192,7 @@ function bribe() {
 }
 /** تێچووی ڕووداوەکان لەگەڵ ئاستی دووکاندا گەورە دەبێت */
 const scaled = v => r250(v * Math.min(1, 0.25 + level() * 0.075));
-const brands = () => { const z = new Set(S.fixtures.map(f => f.kind)); return unlocked().filter(p => p.dept === 'food' && p.brand && p.cost >= 1000 && p.cost <= 4500 && p.zones.some(k => z.has(k))); };
+const brands = () => { const z = new Set(racks().map(f => f.kind)); return unlocked().filter(p => p.dept === 'food' && p.brand && p.cost >= 1000 && p.cost <= 4500 && p.zones.some(k => z.has(k))); };
 function trader() {
   if (Math.random() < 0.4 && level() >= 3) return meatTrader();
   const p = pick(brands()), cost = r250(p.cost * p.box); if (!p) return;
@@ -302,7 +302,7 @@ function tickMini(dt) {
   ], then: back });
 }
 function wedding() {
-  if (S.time > 1020) return odd(); const zones = new Set(S.fixtures.map(f => f.kind)), can = unlocked().filter(p => p.life >= 3 && !['sunnah'].includes(p.dept) && p.zones.some(k => zones.has(k))), pool = [...can].sort(() => Math.random() - 0.5).slice(0, 3); if (pool.length < 2) return;
+  if (S.time > 1020) return odd(); const zones = new Set(racks().map(f => f.kind)), can = unlocked().filter(p => p.life >= 3 && !['sunnah'].includes(p.dept) && p.zones.some(k => zones.has(k))), pool = [...can].sort(() => Math.random() - 0.5).slice(0, 3); if (pool.length < 2) return;
   const items = pool.map(p => ({ id: p.id, n: p.market > 6000 ? 4 : 8 })), total = items.reduce((a, i) => a + r250(priceNow(i.id) * i.n * 1.1), 0);
   visit('wedding', 'elders', () => scene({ who: 'باوکی زاوا', text: 'سبەینێ کوڕەکەم ژن دەهێنێت! تا کاتژمێر هەشت و نیوی ئێوارە ئەم شتانەم دەوێت.', note: `${items.map(i => `${num(i.n)} ${t(byId[i.id].name)}`).join('، ')} · ${iqd(total)}`, pic: `<div class="evpics">${items.map(i => `<span><img src="${A.thumb[i.id]}" alt="">×${num(i.n)}</span>`).join('')}</div>`, opts: [
     ['پیرۆزە! بەڵێن بێت ئامادەی دەکەم', () => { E().wedding = { items, total }; E().plan.push([1232, 'weddingEnd']); return { text: 'خوا بەختەوەریان بکات! ئەگەر کاڵا کەمە، لە دەفتەرەکەوە داوای بکە.' }; }],
@@ -416,7 +416,7 @@ function tuber() {
 }
 function inspector() {
   visit('inspector', 'official', () => {
-    const bad = [], fine = [], add = (s, v) => { bad.push(t(s)); fine.push(v); }; if (S.dirt.length > 3) add('زەوییەکە پیسە', 5000); if (S.fixtures.some(f => f.slots.some(s => s.n && s.exp < S.day))) add('کاڵای بەسەرچوو لەسەر ڕەفەیە', 15000);
+    const bad = [], fine = [], add = (s, v) => { bad.push(t(s)); fine.push(v); }; if (S.dirt.length > 3) add('زەوییەکە پیسە', 5000); if (racks().some(f => f.slots.some(s => s.n && s.exp < S.day))) add('کاڵای بەسەرچوو لەسەر ڕەفەیە', 15000);
     const g = unlocked().find(p => onShelf(p.id) && S.prices[p.id] > p.market * GOUGE); if (g) add('گرانفرۆشی دەکرێت', 10000); if (E().fake && onShelf(E().fake)) add('کاڵای ساختە هەیە', 25000); if (E().dirty) add('گۆشتی مردار فرۆشراوە', 80000); E().dirty = 0;
     const sum = fine.reduce((a, b) => a + b, 0);
     if (!sum) return scene({ who: 'پشکنەری تەندروستی', text: 'هەموو شوێنێکم پشکنی: زەوی، ساردکەرەوە، نرخ و بەرواری کاڵاکان.', opts: [['ئەنجامەکەی چییە؟', () => { E().cert = (E().cert || 0) + 1; return { text: 'پاکترین دووکانی گەڕەکە! بڕوانامەی پلە یەکم بۆت نووسی.', d: fx(0, 9, 3, 'بڕوانامەی تەندروستیت وەرگرت') }; }]] });

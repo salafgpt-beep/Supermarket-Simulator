@@ -120,7 +120,7 @@
   var done = 0, l = document.getElementById('load');
   window.bootFail = function (m, gpu) {
     if (done || !l || l.hidden) return; done = 1; l.className = 'bad'; l.querySelector('span').textContent = gpu ? 'مۆبایلەکەت یان وێبگەڕەکەت 3D ناکاتەوە. لە Chrome تاقی بکەرەوە.' : 'یارییەکە نەکرایەوە.';
-    var b = document.createElement('button'), s = document.createElement('small'); b.textContent = 'دووبارە هەوڵ بدەوە'; s.textContent = 'v57 · ' + String(m).slice(0, 160); l.append(b, s);
+    var b = document.createElement('button'), s = document.createElement('small'); b.textContent = 'دووبارە هەوڵ بدەوە'; s.textContent = 'v58 · ' + String(m).slice(0, 160); l.append(b, s);
     b.onclick = function () { b.disabled = true; b.textContent = 'چاوەڕێ بە…'; var go = function () { location.replace(location.pathname + '?r=' + Date.now()); }; setTimeout(go, 4000); try { Promise.all([caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('market-') === 0; }).map(function (n) { return caches.delete(n); })); }), navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); })]).then(go, go); } catch (e) { go(); } };
   };
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') window.bootFail('script'); else if (e.message) window.bootFail(e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); }, true);

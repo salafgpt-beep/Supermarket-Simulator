@@ -20,6 +20,11 @@ const px = k => [x0 + (k % nx + 0.5) * C, z0 + (Math.floor(k / nx) + 0.5) * C];
 
 /** ڕێگا لە a بۆ b؛ ئەگەر ڕێگا نەبوو null */
 export function findPath(a, b) {
+  const oa = a[1] > 0.3, ob = b[1] > 0.3, IN = [-2, -0.7]; if (!oa && !ob) return inside(a, b);      // ڕەفەکانی بەردەم دووکان لە دەرگاکەوە
+  if (oa && ob) return [[a[0], 1.75], [b[0], 1.75], b]; if (ob) { const p = inside(a, IN); return p && [...p, [-2, 1.75], [b[0], 1.75], b]; }
+  const p = inside(IN, b); return p && [[a[0], 1.75], [-2, 1.75], IN, ...p];
+}
+function inside(a, b) {
   const s = nearest(cell(...a)), t = nearest(cell(...b));
   if (s < 0 || t < 0) return null;
   const N = nx * nz, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], ti = t % nx, tj = Math.floor(t / nx);

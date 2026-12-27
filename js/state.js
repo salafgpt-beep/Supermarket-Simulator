@@ -1,5 +1,5 @@
 // ───────── دۆخی یاری، پاشەکەوتکردن و حیسابات ─────────
-import { TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, CLOSE_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
+import { FRONT, TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, CLOSE_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
 
 export const MAIN_KEY = 'kurdish-market-v2', WEEK_KEY = 'kurdish-market-week'; const OLD = 'kurdish-market-v1';
 /** ئایا یاریزان لەناو تەحەدای هەفتانەدایە؟ */
@@ -12,6 +12,9 @@ export const onWeek = f => { weekSetup = f; };
 export function seeded(k, f) { if (!S.week) return f(); const r = Math.random; let a = (S.week.n * 7919 + S.day * 104729 + k) >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; try { return f(); } finally { Math.random = r; } }
 export const newFixture = (kind, x, z, r) => ({ kind, x, z, r, slots: Array.from({ length: kind === 'till' ? 0 : 6 }, () => ({ id: null, n: 0, exp: 0 })) });
 export const startFixtures = () => [newFixture('shelf', -4.66, -5.3, 1), newFixture('shelf', -4.66, -7.75, 1), newFixture('fridge', -1.7, -8.66, 0)];
+export const startFront = () => FRONT.map(([kind, , L]) => ({ kind, slots: L.map(() => ({ id: null, n: 0, exp: 0 })) }));
+/** هەموو ڕەفەکان: ناوەوە و بەردەم دووکان */
+export const racks = () => [...S.fixtures, ...S.front];
 const emptyDay = () => ({ revenue: 0, cogs: 0, lost: 0, spoiled: 0, home: 0, fine: 0, event: 0, charity: 0, served: 0, left: 0, sold: 0, orders: 0 });
 
 function fresh() {
@@ -21,7 +24,7 @@ function fresh() {
     amana: 50, baraka: 50, log: [], zakatDay: 1, given: 0, visited: -1, met: 0, khutba: { n: 1, at: 0 }, food: 85, water: 85,
     prices: Object.fromEntries(PRODUCTS.map(p => [p.id, p.market])),
     mult: {}, avg: {}, offers: [],
-    fixtures: startFixtures(), ev: { due: {}, last: {}, plan: [] },
+    fixtures: startFixtures(), front: startFront(), ev: { due: {}, last: {}, plan: [] },
     home: { fam: 60, items: {}, n: 0, grow: 0, eggs: 0 }, city: {}, opened: [], shop2: null, truck: 0, crew: {}, long: 1, monthly: 1, look: { style: 'base', wall: 0, floor: 0, own: {} }, logo: '', week: null,
     boxes: [], pending: [], dirt: [], staff: {}, debts: [], sent: [], partner: false, rival: null, weather: 'clear', prayed: 0,
     today: emptyDay(), history: [], carry: [], tools: {}, up: {}, sup: 'alwa', last: {}, autoBuy: {}, channel: '', fast: 0, trash: 0, dust: 0.1, wiped: {}, rcpt: 0,
@@ -65,7 +68,7 @@ export function reset() {
 // ───────── پرسیارەکان لە دۆخەکە ─────────
 export const level = () => { let l = 1; while (l < LEVELS.length && S.xp >= LEVELS[l]) l++; return l; };
 export const unlocked = () => PRODUCTS.filter(p => p.level <= level());
-export const allSlots = () => S.fixtures.flatMap(f => f.slots);
+export const allSlots = () => racks().flatMap(f => f.slots);
 export const onShelf = id => allSlots().reduce((a, s) => a + (s.id === id ? s.n : 0), 0);
 export const inBoxes = id => [...S.boxes, ...S.pending].reduce((a, b) => a + (b.id === id ? b.n : 0), 0);
 /** هەینی سپی: هەموو ١٠٠ ڕۆژ جارێک. دوو ڕۆژ پێشتر عەلوە هەرزان دەبێت */
@@ -142,7 +145,7 @@ export function addTo(slot, id, exp) {
   slot.id = id; slot.n++;
 }
 export function putBack(id, n) {
-  for (const f of S.fixtures) for (const s of f.slots) while (n > 0 && s.id === id && !canPlace(f.kind, s, id)) { addTo(s, id, s.exp || S.day + 2); n--; }
+  for (const f of racks()) for (const s of f.slots) while (n > 0 && s.id === id && !canPlace(f.kind, s, id)) { addTo(s, id, s.exp || S.day + 2); n--; }
   if (n > 0) S.boxes.push({ id, n, exp: S.day + 2, x: 0, z: -99 });
 }
 export function order(id, boxes, off = 0, sec) {

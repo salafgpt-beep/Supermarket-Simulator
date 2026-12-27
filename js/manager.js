@@ -1,6 +1,6 @@
 // ───────── بەڕێوەبەری دووکان: بێ قسە و بێ دەنگ. کاڵا دەکڕێت، نرخی ڕەوا دادەنێت، کار دابەش دەکات و دووکان دەکاتەوە ─────────
 import { OPEN_MIN, CLOSE_MIN, MAX_OFFERS, byId, capacity, num, iqd, clamp, r250 } from './data.js';
-import { S, present, unlocked, allSlots, onShelf, inBoxes, demand, costNow, order, nextPay, toPayday, dayCosts, save } from './state.js';
+import { racks, S, present, unlocked, allSlots, onShelf, inBoxes, demand, costNow, order, nextPay, toPayday, dayCosts, save } from './state.js';
 import { t } from './i18n.js';
 import { drawTags } from './assets.js';
 import { baraka } from './faith.js';
@@ -19,11 +19,11 @@ export const teamBoost = k => (k !== 'manager' && duty('team') ? 1.15 : 1);
 const reserve = () => { const c = dayCosts(); return 25000 + c.rent + c.power + (toPayday() < 3 ? nextPay() : 0); };
 /** لیستی پێویست: ئەوەی کەم بووە یەکەم جار */
 export function needs() {
-  const m = M(), zones = new Set(S.fixtures.map(f => f.kind)); for (const s of allSlots()) if (s.n && !m.ids.includes(s.id)) m.ids.push(s.id);
+  const m = M(), zones = new Set(racks().map(f => f.kind)); for (const s of allSlots()) if (s.n && !m.ids.includes(s.id)) m.ids.push(s.id);
   const ok = p => p.zones.some(z => zones.has(z)); m.ids = m.ids.filter(id => byId[id] && !byId[id].made && ok(byId[id])); const out = [];
   for (const id of m.ids) { const p = byId[id], cap = capacity(p), have = onShelf(id) + inBoxes(id), want = cap * (p.life < 4 ? 0.9 : 1.35) * clamp(demand(p), 0.8, 2.2); if (have < want * 0.62) out.push({ id, n: Math.min(4, Math.max(1, Math.ceil((want - have) / p.box))), k: have / want }); }
   // خانەی بەتاڵ: کاڵایەکی نوێ بۆ دووکانەکە
-  for (const f of S.fixtures) { const free = f.slots.filter(s => !s.n).length, soon = m.ids.filter(id => byId[id].zones.includes(f.kind) && !onShelf(id)).length; if (free > soon + 1) { const p = unlocked().find(q => !q.made && q.zones.includes(f.kind) && !m.ids.includes(q.id) && !out.some(o => o.id === q.id)); if (p) out.push({ id: p.id, n: 1, k: 0.5 }); } }
+  for (const f of racks()) { const free = f.slots.filter(s => !s.n).length, soon = m.ids.filter(id => byId[id].zones.includes(f.kind) && !onShelf(id)).length; if (free > soon + 1) { const p = unlocked().find(q => !q.made && q.zones.includes(f.kind) && !m.ids.includes(q.id) && !out.some(o => o.id === q.id)); if (p) out.push({ id: p.id, n: 1, k: 0.5 }); } }
   return out.sort((a, b) => a.k - b.k);
 }
 function buy() {

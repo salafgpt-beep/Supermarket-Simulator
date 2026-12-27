@@ -1,7 +1,7 @@
 // ───────── کڕیارەکان: سڵاو، گەڕان، بڕیاری کڕین و سەرە ─────────
 import * as THREE from '../vendor/three.module.min.js';
 import { STAGES, NAMES, byId, rand, pick } from './data.js';
-import { S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday, isWhite, WHITE } from './state.js';
+import { racks, S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday, isWhite, WHITE } from './state.js';
 import { t } from './i18n.js';
 import { canvas, texture, fitText } from './assets.js';
 import { W, refreshGoods, refreshBoxes, refreshDirt } from './world.js';
@@ -59,7 +59,7 @@ export function spawn(from) {
   // back: چەند هەنگاو لە دواوە، off: لاتەنیشت، grip: دەستی گرتووە
   const mate = (k, back, off, grip) => { const m = { o: person(k), kid: k === 'kids', x: c.x - side * back * 0.08, z: c.z + off, rot: 0, back, off, grip }; (c.mates ??= []).push(m); W.scene.add(m.o.g); };
   if (g === 'father' || g === 'mother') { mate('kids', 0, -0.47, 1); if (Math.random() < 0.3) mate('kids', 9, 0.2); } else if (g === 'elder' && Math.random() < 0.18) mate('kids', 0, -0.47, 1); else if (g === 'family') { mate('women', 9, 0); if (Math.random() < 0.75) mate('kids', 10, -0.46); if (Math.random() < 0.4) mate('kids', 15, 0.3); }
-  const zones = new Set(S.fixtures.map(f => f.kind)), all = unlocked().filter(p => p.zones.some(k => zones.has(k))), n = 1 + Math.floor(Math.random() * Math.min(5, 1.6 + level() * 0.55 + (g === 'family' ? 1.5 : c.mates ? 0.6 : 0)));
+  const zones = new Set(racks().map(f => f.kind)), all = unlocked().filter(p => p.zones.some(k => zones.has(k))), n = 1 + Math.floor(Math.random() * Math.min(5, 1.6 + level() * 0.55 + (g === 'family' ? 1.5 : c.mates ? 0.6 : 0)));
   const have = new Set(W.slots.filter(s => s.slot.n).map(s => s.slot.id)), choose = list => { let k = Math.random() * list.reduce((a, p) => a + demand(p), 0); return (list.find(p => (k -= demand(p)) < 0) || list[0]).id; };
   const stocked = all.filter(p => have.has(p.id));
   for (let i = 0; i < n; i++) c.want.push(choose(stocked.length && Math.random() < 0.85 ? stocked : all));
