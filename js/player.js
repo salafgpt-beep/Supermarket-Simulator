@@ -30,7 +30,7 @@ export function initPlayer(rootEl, canvasEl, handlers) {
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault();
-    if (!e.repeat) { keys.add(e.code); h.key(e.code); }
+    if (!e.repeat) { keys.add(e.code); h.key(e.code, e); }
   });
   addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyE') input.hold = false; });
   addEventListener('blur', () => { keys.clear(); input.hold = false; });

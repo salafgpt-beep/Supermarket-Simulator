@@ -36,15 +36,15 @@ function draw(cls = '') {
   const l = el.querySelector('.list'); if (l) l.scrollTop = old; el.querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = chips[i] || 0; });
 }
 /** کۆدەکە خۆی لێرەدا نانووسرێت، تەنها پەنجەمۆرەکەی */
-const MARK = '564617a977d8f7b631de0425a380a091f7fae866a06c67c5e8b10b8a3733ec30', GIFT = 1000000;
+const GIFTS = { '564617a977d8f7b631de0425a380a091f7fae866a06c67c5e8b10b8a3733ec30': [1e6, '١ ملیۆن دینارت وەکو خەڵات بۆ زیادکرا'], '62da2c41884b375b10d081e03bccc0fef8ddf718a2557f36011a68621ef9543f': [1e10, '١٠ ملیار دینارت وەکو خەڵات بۆ زیادکرا'] };
 async function print(s) { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(s), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('market-kurd-7'), iterations: 150000 }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const nap = ms => new Promise(f => setTimeout(f, ms));
 async function call() {
-  if (!dial || busy) return; busy = true; mood = ''; msg = t('پەیوەندی دەکرێت…'); draw(); let ok = false; try { ok = await print(dial) === MARK; } catch { ok = false; }
+  if (!dial || busy) return; busy = true; mood = ''; msg = t('پەیوەندی دەکرێت…'); draw(); let ok = null; try { ok = GIFTS[await print(dial)]; } catch { ok = null; }
   if (!ok || WEEK) { busy = false; sfx.no(); mood = 'bad'; msg = t(ok ? 'لە تەحەدای هەفتانەدا کار ناکات.' : 'ئەم ژمارەیە وەڵام نادات.'); if (phoneOpen()) draw(); return; }
   // دوو جار دەنگی تووت (تەنها دەنگ)، پەیوەندییەکە دادەخرێت، ئینجا نامەکە دێت
   for (let i = 1; i <= 2; i++) { sfx.toot(); mood = 'ringing'; if (phoneOpen()) draw(); await nap(1250); }
-  sfx.hang(); busy = false; mood = ''; msg = ''; S.money += GIFT; if (phoneOpen()) closePhone(); await nap(450); text(t('١ ملیۆن دینارت وەکو خەڵات بۆ زیادکرا')); ui.hud(); save();
+  sfx.hang(); busy = false; mood = ''; msg = ''; S.money += ok[0]; if (phoneOpen()) closePhone(); await nap(450); text(t(ok[1])); ui.hud(); save();
 }
 /** نامەیەک: لە سەرەوەی شاشە دێت و لە «نامەکان»دا دەمێنێتەوە */
 let gone = 0;
