@@ -102,7 +102,7 @@ function finish(ok) {
   if (ok) { fx(j.pay, j.a, j.b); sfx.cash?.(); banner(t('ئەرکەکە تەواو بوو'), [t('سوپاس، خوا پاداشتت بداتەوە'), j.pay ? `+ ${iqd(j.pay)}` : ''].filter(Boolean).join(' · '), 'good'); } else { fx(0, -3, 0); sfx.no(); banner(t('ئەرکەکە سەرنەکەوت'), t('کاتەکە تەواو بوو و {x} دڵگران بوو', { x: t(j.who) }), 'bad'); }
   ui.hud(); save();
 }
-export function quitJob() { if (S.job) { S.job.left = 0; ui.closeModal(); } }
+export function quitJob() { if (S.job) { S.job.left = 0; if (step().a === 'take') finish(false); } }
 let el = null, hide = 0;
 function banner(a, b, k) { if (!el) { el = document.createElement('div'); el.id = 'mission'; document.getElementById('guide').after(el); } el.className = `show ${k}`; el.innerHTML = `<b>${a}</b><span>${b}</span>`; clearTimeout(hide); hide = setTimeout(() => { el.className = ''; }, 3600); }
 

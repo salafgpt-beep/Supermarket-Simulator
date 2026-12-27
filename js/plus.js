@@ -58,7 +58,7 @@ export function carPage() {
 }
 let H = {}; export const setPlus = o => { H = o; };
 export function act(v, d) {
-  if (v === 'white' || v === 'white2') return H.enter(v === 'white2'); if (v === 'mission') { H.mission(d.k); return ui.pc(false); } if (v === 'quit') return H.quit(); if (v === 'leave') { save(); return H.leave(); }
+  if (v === 'white' || v === 'white2') return H.enter(v === 'white2'); if (v === 'mission') { H.mission(d.k); return H.close(); } if (v === 'quit') { H.quit(); return H.close(); } if (v === 'leave') { save(); return H.leave(); }
   if (v === 'more' || v === 'less') {
     const T = d.w === 'b' ? (S.shop2.team ??= {}) : (S.team ??= {}); if (v === 'more' && teamN(T) >= slotsNow()) return; T[d.r] = Math.max(0, (T[d.r] || 0) + (v === 'more' ? 1 : -1));
     d.w === 'b' ? H.world?.() : H.staff?.(); if (v === 'less') ui.toast(t('مووچەی کۆبووەوەی لە ڕۆژی مووچەدا دەدرێت'));
