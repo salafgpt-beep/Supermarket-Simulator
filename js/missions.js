@@ -13,7 +13,7 @@ import { STOP } from './town.js';
 import { homeAt } from './district.js';
 import { warp } from './city.js';
 import { STORIES, storyState, dueStory, playStory } from './stories.js';
-import { scene, fx, running } from './events.js';
+import { scene, fx, aside } from './events.js';
 import { setJobs } from './bigmap.js';
 import { setPins } from './hud.js';
 
@@ -89,9 +89,13 @@ function drop(id) { const c = cast[id]; if (!c) return; W.scene.remove(c.o.g); W
 function mark3d(c, tm) { if (!gem) { gem = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: '#ffd24a' }); gem.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.16).scale(1, 1.5, 1), m), new THREE.Mesh(new THREE.RingGeometry(0.6, 0.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false }))); } const g = (c.gem ??= gem.clone()); if (g.parent !== c.o.g) c.o.g.add(g); g.visible = true; g.children[0].position.y = 2.25 + Math.sin(tm * 3) * 0.07; g.children[0].rotation.y = tm * 2; g.children[1].position.y = 0.05; }
 
 // ───── وەرگرتن ─────
+/** کەسێکی ئەرک کە لەبەردەمتە: پێویست ناکات ڕێک نیشانەی لێ بگریت */
+export function nearGiver() { if (S.job || me.fl || me.ride) return null; for (const k in cast) { if (k === 'with' || cast[k].bye !== undefined) continue; const c = cast[k], dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz); if (d < 2.6 && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > 0.72) return c.h.userData; } return null; }
 export const giverLabel = id => { const m = today().find(q => q.id === id); return m && !S.job ? t('قسەکردن لەگەڵ {x}', { x: t(info(m).who) }) : ''; };
 export function talkGiver(id) {
-  const m = today().find(q => q.id === id), c = cast[id]; if (!m || S.job || !c || running()) return; const q = info(m), k = id.slice(3); if (me.ride) return;
+  const m = today().find(q => q.id === id), c = cast[id]; if (!m || !c || me.ride || m.done) return; if (S.job) return ui.toast(t('سەرەتا ئەرکەکەی ئێستات تەواو بکە')); aside(() => talk(id, m, c)); }
+function talk(id, m, c) {
+  const q = info(m), k = id.slice(3);
   me.yaw = Math.atan2(me.x - c.x, me.z - c.z); me.pitch = -0.2; m.met = 1;
   if (id[1] === 't') { const P = PLAN[k][storyState(k).n]; return playStory(k, o => { m.done = 1; const st = storyState(k), d = typeof P.do === 'function' ? P.do(st) : P.do; if (d && (o.p || 0) > 0) begin({ src: id, who: q.who, look: q.look, do: d }, c); else save(); }); }
   scene({ who: q.who, text: q.x, tag: t('ئەرک'), note: [q.pay ? `${t('کرێ')}: ${iqd(q.pay)}` : t('بۆ ڕەزامەندیی خوا'), S.open && !S.staff.cashier ? t('دووکانەکەت کراوەیە و کاشێرت نییە.') : ''].filter(Boolean).join(' · '), then: () => {}, opts: [[t('باشە، دەیکەم'), () => { m.done = 1; begin({ src: id, who: q.who, look: q.look, do: q.do, pay: q.pay, rush: q.rush, a: q.a, b: q.b }, c); }], [t('ئێستا ناتوانم'), () => {}]] });

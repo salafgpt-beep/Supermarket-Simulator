@@ -65,6 +65,8 @@ function emptyTrolley() { for (const b of tr.load) Object.assign(b, storeSpot(b.
 function tickTrolley(dt, playing) { if (!tr.g) makeTrolley(); park(); if (tr.on && playing) { const s = Math.sin(me.yaw), c = Math.cos(me.yaw), k = Math.min(1, dt * 14); tr.x += (me.x - s * 1.12 - tr.x) * k; tr.z += (me.z - c * 1.12 - tr.z) * k; let d = me.yaw - tr.r; d = Math.atan2(Math.sin(d), Math.cos(d)); tr.r += d * k; } if (tr.load.some(b => !S.boxes.includes(b))) restack(); tr.g.position.set(tr.x, 0, tr.z); tr.g.rotation.y = tr.r; tr.hit.visible = !tr.on; }
 
 // ───── زبڵ ─────
+/** جامێک پاک دەکرێتەوە؛ true ئەگەر ئەمە دوا جام بوو */
+export function wipePane(i) { (S.wiped ??= {})[i] = 1; const all = Object.keys(S.wiped).length >= W.panes; if (all) { S.dust = 0; S.wiped = {}; } W.syncDust(); return all; }
 export const FULL = 10; export const trash = n => { S.trash = Math.min(16, (S.trash || 0) + n); };
 // ───── تەنوور ─────
 const BAKE = 22, DOUGH = 4200, LOAVES = 12, ovenOf = f => f.kind === 'oven';
@@ -79,10 +81,10 @@ export function toolUse(u, hand) {
   if (u.type === 'dirt') { const d = u.ref, k = Math.floor(d.r) % 2 ? 'broom' : 'mop'; return start(k, 0.85, t('پاککردنەوە'), () => { clean(d); bump('clean'); if (Math.random() < 0.34) amana(1, 'دووکانەکەت پاک ڕاگرت'); }, q => { const m = W.dirt.find(e => e.userData.ref === d); if (m) m.scale.setScalar(1 - q * 0.7); }); }
   if (u.type === 'trolley') { if (hand) { if (hand.trash || hand.parcel) return true; if (tr.load.length >= MAX) { ui.toast(t('عەرەبانەکە پڕە'), 'bad'); return true; } H.release(); tr.load.push(hand); hand.held = true; restack(); sfx.box(); return true; } grabTrolley(); return true; }
   if (tr.on) { if (u.type === 'box') loadBox(u.ref); else if (u.type === 'slot') putTrolley(u.ref); else if (u.type === 'door') return false; else if (u.type !== 'stock') ui.toast(t('سەرەتا عەرەبانەکە بەربدە')); return true; }
-  if (u.type === 'bin') { if (hand) return true; if ((S.trash || 0) < 3) { ui.toast(t('سەبەتەی زبڵ هێشتا بەتاڵە')); return true; } S.trash = 0; H.carry({ parcel: true, trash: 1, order: { name: 'زبڵ' } }); sfx.tear(); return true; }
+  if (u.type === 'bin') { if (hand) return true; if ((S.trash || 0) < 3) { ui.toast(t('سەبەتەی زبڵ هێشتا بەتاڵە')); return true; } S.trash = 0; W.syncTrash?.(0); H.carry({ parcel: true, trash: 1, order: { name: 'زبڵ' } }); sfx.tear(); return true; }
   if (u.type === 'dump') { if (hand?.trash) { H.carry(null); sfx.tear(); bump('bin'); amana(0.5, 'دووکانەکەت پاک ڕاگرت'); ui.toast(t('زبڵەکە فڕێدرا'), 'good'); save(); } return true; }
   if (hand?.trash) return ['slot', 'counter', 'bike', 'box'].includes(u.type);
-  if (u.type === 'window') { if ((S.dust || 0) < 0.35 || S.wiped?.[u.ref]) return true; return start('cloth', 1.5, t('پاککردنەوەی پەنجەرە'), () => { (S.wiped ??= {})[u.ref] = 1; bump('window'); W.syncDust(); if (Object.keys(S.wiped).length >= W.panes) { S.dust = 0; S.wiped = {}; W.syncDust(); amana(1, 'پەنجەرەکانت پاک کردەوە'); ui.toast(t('هەموو پەنجەرەکان دەبریسکێنەوە'), 'good'); } save(); }); }
+  if (u.type === 'window') { if ((S.dust || 0) < 0.35 || S.wiped?.[u.ref]) return true; return start('cloth', 1.5, t('پاککردنەوەی پەنجەرە'), () => { bump('window'); if (wipePane(u.ref)) { amana(1, 'پەنجەرەکانت پاک کردەوە'); ui.toast(t('هەموو پەنجەرەکان دەبریسکێنەوە'), 'good'); } save(); }); }
   if (u.type === 'oven') { if (hand) return true; const f = u.ref; if (f.bake > 0) ui.toast(t('نانەکە هێشتا دەبرژێت')); else bake(f); return true; }
   if (u.type === 'slot' && !hand) { const f = broken(u.ref.slot); if (f) { if (S.money < 8000) { ui.toast(t('پارەت بەش ناکات'), 'bad'); return true; } return start('wrench', 2.8, t('چاککردنەوەی ساردکەرەوە'), () => { S.money -= 8000; S.today.event = (S.today.event || 0) - 8000; f.broken = 0; bump('fix'); W.syncBroken(); sfx.scale(); ui.hud(); ui.toast(t('ساردکەرەوەکە چاک بووەوە'), 'good'); save(); }); } }
   return false;

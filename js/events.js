@@ -46,11 +46,7 @@ const speak = (id, end) => !!id && voice({ id }, '', !chained, false, { wait: 9,
 const once = f => { let k = 0; return (...a) => (k++ ? undefined : f(...a)); };
 /** بەشی وتراو لەناو گێڕانەوەکەدا دیار دەکرێت، تا دەنگ و نووسین یەک بن */
 const spokenIn = text => { const p = partOf(origin(text)); return p && t(text).includes(p) ? t(text).replace(p, `<mark>${p}</mark>`) : t(text); };
-/** کە قسەکە تەواو بوو و کاتی خوێندنەوەی ئەوەی ماوە بەسەرچوو، خۆی دەچێتە سەر قسەی دواتر. دەستلێدان ڕایدەگرێت */
-function auto(ms) {
-  const mine = turn, b = $('modal').querySelector('.box.ev > .go, .box.ev .opts .go, .box.ev > .pale'); if (!b || $('modal').hidden) return; b.classList.add('auto'); b.style.setProperty('--t', ms + 'ms');
-  const k = setTimeout(() => { if (mine === turn && !$('modal').hidden && b.isConnected) choose(0); }, ms); $('modal').firstElementChild.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; clearTimeout(k); b.classList.remove('auto'); }, { once: true });
-}
+const auto = () => {};      // هیچ وەڵامێک خۆی دانەگیرێت: یاریزان خۆی دەیخوێنێتەوە و دەستی لێ دەدات
 const reading = (...s) => Math.max(1100, Math.min(9000, 700 + s.filter(Boolean).join('').length * 42));
 /** v: ژمارەی دەنگ، ئەگەر لە نووسینەکەوە نەدۆزرێتەوە. note: زانیاریی زیادە کە ناوترێت (ژمارە و ناو) */
 export function scene({ who, text, opts, pic = '', then, v, tag, note = '', voice: by }) {
@@ -73,7 +69,10 @@ function result(who, r, then) {
 export function choose(i) { const f = choices[i]; choices = []; turn++; f?.(); }
 /** ئەگەر هیچ وەڵامێکی باش نەبێت کە پارەکەت بەشی بکات، «ناتوانم» سزای نییە. حەرام و قسەی ناشیرین هەر سزایان هەیە */
 export function excused(o, all, can) { const bad = x => (x.a || 0) < 0 || (x.b || 0) < 0; return bad(o) && !o.q && !((o.m || 0) > 0) && all.some(x => !bad(x) && !can(x)) && !all.some(x => !bad(x) && can(x)) ? { ...o, a: 0, b: 0 } : o; }
-function finish(then) { turn++; ui.closeModal(); if (then && !then()) return; if (!then || act?.c) end(); }
+let kept = null;
+/** قسەیەکی جیا لە کاتێکدا ڕووداوێکی تر چاوەڕێیە (بۆ نموونە میوانێک لە دووکان): دوای قسەکە ڕووداوەکە بەردەوام دەبێت */
+export function aside(open) { if (!$('modal').hidden) return; if (act) { kept = act; act = null; } open(); if (kept && $('modal').hidden) { act = kept; kept = null; } }
+function finish(then) { turn++; ui.closeModal(); const go = then?.(); if (kept && $('modal').hidden) { act = kept; kept = null; return; } if (then && !go) return; if (!then || act?.c) end(); }
 export const refreshWorld = () => hooks.rebuild();
 /** کۆتایی ڕووداوەکە؛ میوانەکە دەڕوات */
 function end() { const c = act?.c; act = null; if (c && c.state === 'guest') leave(c, true); ui.hud(); save(); }
@@ -81,7 +80,7 @@ function lookAt(c) { if (hooks.mode() !== 'play') return; c.face = c.rot = c.o.g
 
 /** میوانێک دێتە ژوورەوە و کە گەیشتە لای مێزەکە، دیمەنەکە دەکرێتەوە */
 export function visit(key, kind, open, o = {}) {
-  act = { key, wait: 40 }; act.c = visitor(kind, { ...o, arrive: c => { act && (act.ready = () => open(c)); } });
+  const a = act = { key, wait: 40 }; a.c = visitor(kind, { ...o, arrive: c => { a.ready = () => open(c); } });
 }
 
 // ───────── پلانی ڕۆژ ─────────
@@ -467,7 +466,7 @@ export function eventMorning() {
   if (e.hype >= S.day) out.push(t('خەڵک باسی دووکانەکەت دەکەن، ئەمڕۆ کڕیار زیاترە.')); if (e.wedding) { e.wedding = null; amana(-10, 'بەڵێنی زەماوەندەکەت نەبردە سەر'); bad(t('داواکاریی زەماوەندەکەت لەبیر چوو. باوکی زاوا زۆر دڵگران بوو.')); }
   return out;
 }
-export function clearEvents() { if (act?.o) act.o.userData.off(); act = null; power = null; W.dark = 0; mini = null; ui.mini(false); if (cat && !E().pet) dropCat(); if (fire) { W.scene.remove(fire.g); fire = null; } }
+export function clearEvents() { kept = null; if (act?.o) act.o.userData.off(); act = null; power = null; W.dark = 0; mini = null; ui.mini(false); if (cat && !E().pet) dropCat(); if (fire) { W.scene.remove(fire.g); fire = null; } }
 
 // ───────── لەدەستدانی دووکان، و هاوکاریی دراوسێکان ─────────
 export function helpOffer(next) {

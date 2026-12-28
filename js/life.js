@@ -10,7 +10,8 @@ import { onShelf, inBoxes, level, feast, fasting } from './state.js';
 import { W } from './world.js';
 import { site, share, phase, built, doneCount, cityPics, stockShelves, parking } from './town.js';
 import { decoCards } from './deco.js';
-import { farmUse, farmLabel } from './farm.js';
+import { mgrAt } from './branch.js';
+import { farmUse, farmLabel, handTalk, setGarden } from './farm.js';
 import { faceKid, kids, SONS, greetHome, setGuest, guestSpot, kidSpot } from './home.js';
 import { startDrive } from './drive.js';
 import { burn } from './ride.js';
@@ -99,6 +100,8 @@ function tendBeds() {
   if (h.wet === S.day) return ui.toast(t('ئەمڕۆ ئاودراون. سبەینێ دیسان ئاویان بدە.')); h.wet = S.day; h.grow++; sfx.splash(); fam(1); refreshWorld(); ui.toast(t(h.grow >= 3 ? 'باخچەکە پێگەیشت! دەتوانیت لێی بکەیتەوە.' : 'باخچەکەت ئاو دا'), 'good'); save();
   function reset() { h.grow = 0; h.wet = S.day; hooks.goods(); refreshWorld(); }
 }
+/** کرێکارەکە: ئاودان، یان لێکردنەوەی سەوزەی پێگەیشتوو بۆ کۆگا */
+setGarden(give => { const h = H(); if (h.wet === S.day) return 0; h.wet = S.day; if (h.grow >= 3) { h.grow = 0; for (const id of ['tomato', 'cucumber']) give(id, byId[id].box); } else h.grow++; setTimeout(refreshWorld); return 1; });
 function eggs() {
   const h = H(), n = h.eggs; if (!n) return ui.toast(t('هێشتا هێلکە نییە. بەیانی سەیری بکەرەوە.')); h.eggs = 0; h.eggN = (h.eggN || 0) + n; sfx.place(); refreshWorld();
   if (fasting()) S.food = Math.min(100, S.food); else S.food = Math.min(100, S.food + n * 5); fam(2); const gift = h.eggN >= 12; if (gift) { h.eggN = 0; baraka(3, 'هێلکەت بۆ دراوسێکەت نارد'); } ui.hud(); save(); ui.toast(t(gift ? '{x} هێلکە! بەشێکیت بۆ مام ڕەحیم نارد' : '{x} هێلکەی تازە بۆ خێزانەکەت', { x: num(n) }), 'good');
@@ -168,7 +171,7 @@ const FINE = { sarkawt: 'بەخێر بێیت گەورەم! دوێنێ خەڵک �
 for (const [k, m] of Object.entries(MANAGERS)) { speakLine(m.v, FINE[k]); for (const i of m.issues) { speakLine(m.v, ISSUE[i][0]); for (const o of ISSUE[i][1]) { speakLine('s', o.l); speakLine(m.v, o.say); } } } OKS.forEach(s => speakLine('s', s));
 function visitManager() {
   if (B().mgr === 'me') { B().seen = S.day; return startShift(hooks); }
-  const b = B(), m = mgr(b), info = b.last ? t('دوێنێ: فرۆشتن {a}، قازانج {b}. کاڵای ماوە {c}.', { a: iqd(b.last.sales), b: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit), c: iqd(b.stock) }) : t('کاڵای ماوە {c}.', { c: iqd(b.stock) }), pic = `<p class="tell">${info}</p>`; b.seen = S.day; { const p = site('shop2'); look(p.x + 3.45, -2.4, 1.3); }
+  const b = B(), m = mgr(b), info = b.last ? t('دوێنێ: فرۆشتن {a}، قازانج {b}. کاڵای ماوە {c}.', { a: iqd(b.last.sales), b: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit), c: iqd(b.stock) }) : t('کاڵای ماوە {c}.', { c: iqd(b.stock) }), pic = `<p class="tell">${info}</p>`; b.seen = S.day; { const p = mgrAt(); look(p.x, p.z, 1.3); }
   if (b.issue) { const [text, o] = ISSUE[b.issue]; return scene({ who: m.name, text, voice: m.v, pic, tag: t('دووکانی دووەم'), then: free, opts: o.map(q0 => [q0.l, () => { const q = excused(q0, o, y => (y.m || 0) >= 0 || S.money + y.m >= 0); b.issue = ''; b.wait = 0; b.skill = clamp(b.skill + (q.sk || 0), 0.6, 1.5); return { say: q.say, voice: m.v, q: q.q, d: fx(q.m || 0, q.a || 0, q.b || 0) }; }, (q0.m || 0) < 0 && S.money + q0.m < 0]) }); }
   scene({ who: m.name, text: FINE[b.mgr], voice: m.v, pic, tag: t('دووکانی دووەم'), then: free, opts: [[OKS[0], () => { const n = b.praise !== S.day; b.praise = S.day; if (n) b.skill = Math.min(1.5, b.skill + 0.01); }], ...(b.raise === S.day || b.wage >= PAY_MAX ? [] : [[OKS[1], () => { b.raise = S.day; b.wage = Math.min(PAY_MAX, b.wage + PAY_RAISE); b.skill = Math.min(1.5, b.skill + 0.05); return { text: t('لە سبەینێوە مووچەی مانگانەی {x} دەبێت، و بە دڵخۆشییەوە کار دەکات.', { x: iqd(b.wage) }), d: fx(0, 2, 3) }; }]])] });
 }
@@ -200,10 +203,10 @@ export function travel(to) { hooks.fade(() => { hooks.play(); const s = site('sh
 
 // ───────── دەستلێدان ─────────
 export function lifeUse(u) {
-  const f = { son0: () => touchSon(0), son1: () => touchSon(1), guest: hostGuest, beds: tendBeds, coop: eggs, tannur: startBake, trough: () => farmUse('trough'), cow: () => farmUse('cow'), flock: () => farmUse('flock'), spring, truck: truckMenu, manager: visitManager, plot: () => hooks.openPC(u.ref === 'shop2' ? 'grow' : 'city') }[u.type]; if (!f) return false; f(); return true;
+  const f = { son0: () => touchSon(0), son1: () => touchSon(1), guest: hostGuest, beds: tendBeds, coop: eggs, tannur: startBake, trough: () => farmUse('trough'), cow: () => farmUse('cow'), flock: () => farmUse('flock'), hand: handTalk, spring, truck: truckMenu, manager: visitManager, plot: () => hooks.openPC(u.ref === 'shop2' ? 'grow' : 'city') }[u.type]; if (!f) return false; f(); return true;
 }
 export function lifeLabel(u) {
-  if (['trough', 'cow', 'flock'].includes(u.type)) return farmLabel(u.type); const h = H(); return { son0: SONS[0], son1: SONS[1], guest: 'دانیشتن لەگەڵ میوان', beds: h.grow >= 3 ? 'لێکردنەوەی سەوزە' : h.wet === S.day ? '' : 'ئاودانی باخچە', coop: h.eggs ? 'کۆکردنەوەی هێلکە' : 'سەیرکردنی مریشکەکان', tannur: h.bread === S.day ? '' : 'نانکردن', spring: 'ئاو خواردنەوە', truck: 'سواربوون', manager: 'قسەکردن لەگەڵ بەڕێوەبەر', plot: u.ref === 'shop2' ? 'کڕینی دووکانەکە' : 'یارمەتیدانی پڕۆژەکە' }[u.type];
+  if (['trough', 'cow', 'flock'].includes(u.type)) return farmLabel(u.type); const h = H(); return { son0: SONS[0], son1: SONS[1], guest: 'دانیشتن لەگەڵ میوان', beds: h.grow >= 3 ? 'لێکردنەوەی سەوزە' : h.wet === S.day ? '' : 'ئاودانی باخچە', coop: h.eggs ? 'کۆکردنەوەی هێلکە' : 'سەیرکردنی مریشکەکان', tannur: h.bread === S.day ? '' : 'نانکردن', hand: 'سڵاو لە کرێکارەکەت بکە', spring: 'ئاو خواردنەوە', truck: 'سواربوون', manager: 'قسەکردن لەگەڵ بەڕێوەبەر', plot: u.ref === 'shop2' ? 'کڕینی دووکانەکە' : 'یارمەتیدانی پڕۆژەکە' }[u.type];
 }
 /** ڕێنمایی کاتێک یاریزان لە ماڵەوەیە */
 export function lifeHint(atHome) {

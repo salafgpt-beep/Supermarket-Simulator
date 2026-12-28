@@ -11,6 +11,7 @@ import { SIDE, doorAt, W, kit, mesh, wall, hit, roomShell, lampAt, board, tree, 
 import { person, animate } from './people.js';
 import { lower, spans, leaf } from './front.js';
 import { NB, tickRahim } from './rahim.js';
+import { buildBranch, tickBranch } from './branch.js';
 import { mood } from './faith.js';
 import { MAIN } from './district.js';
 import { U, tag, TAG, tier } from './look.js';
@@ -101,14 +102,14 @@ function tickLife(dt, me) {
   const n = near && streetLevel() > 1 && S.time < 19.5 * 60 ? (tier() ? 3 : 2) : 0; while (runners.length > n) W.scene.remove(runners.pop().o.g); while (runners.length < n) { const o = person('kids'); o.umbrella = false; W.scene.add(o.g); runners.push({ o, a: runners.length * 0.7 }); }
   for (const q of runners) { q.a += dt * 0.62; const x = -33.4 + Math.cos(q.a) * 3, z = 3 + Math.sin(q.a) * 1.1, r = Math.atan2(-Math.sin(q.a) * 3, Math.cos(q.a) * 1.1); q.o.g.visible = Math.abs(x - me.x) < 40; if (q.o.g.visible) animate(q.o, dt, x, z, r, true, 2.2); }
 }
-let G = null, last = '', cache = { c: [], h: [], z: [] }, folk = [], crew = [], goods = null;
+let G = null, last = '', cache = { c: [], h: [], z: [] }, folk = [], goods = null;
 const addTo = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); G.add(o); return o; };
 /** لە کۆتایی buildStoreـەوە بانگ دەکرێت؛ تەنها کاتێک شتێک گۆڕابێت سەرلەنوێ دروستی دەکاتەوە */
 export function buildTown() {
-  const key = [W.hw, ...PROJECTS.map(p => phase(p.id)), S.shop2 ? 1 : 0, S.truck, S.lang, S.name, streetLevel(), S.app?.done === 'good'].join();
+  const key = [W.hw, ...PROJECTS.map(p => phase(p.id)), S.shop2 ? 1 + S.shop2.mgr + Object.values(S.shop2.team || {}).join('') : 0, S.truck, S.lang, S.name, streetLevel(), S.app?.done === 'good'].join();
   if (key !== last) {
     last = key; if (G) { W.scene.remove(G); G.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); } G = new THREE.Group(); W.scene.add(G);
-    const c0 = W.colliders.length, h0 = W.hits.length, z0 = W.zones.length, d0 = W.doors.length; crew = [];
+    const c0 = W.colliders.length, h0 = W.hits.length, z0 = W.zones.length, d0 = W.doors.length;
     { const P = []; house(P, 54.9, 18.5, 6.6, 6.6, '#ecd9b0', -1, 3); G.add(cityWalls(P), mesh(merge(P), A.outMat, false)); }
     for (const p of PROJECTS) {
       const s = site(p.id), ph = phase(p.id), P = [], m = mk(P); if (p.id === 'mizgawt') { if (ph < 4) { const o = new THREE.Group(); o.position.set(s.x + 3.9, 0, 0.12); sign(o, p, s, ph); G.add(o); hit(box(2.2, 2.4, 0.6), s.x + 3.9, 1.3, 0.15, { type: 'plot', ref: p.id }, G); wall(s.x + 2.95, s.x + 4.85, -0.1, 0.3); } continue; } ph === 4 ? GEN[p.id](m, P) : yardWork(m, s.w, ph, p.id);
@@ -117,7 +118,7 @@ export function buildTown() {
       if (!s.near && ph < 4) hit(box(4, 3.2, 0.7), s.x, 1.7, 15.3, { type: 'plot', ref: p.id }, G);
       if (s.near) { const e = s.w / 2 - 0.4; if (p.id === 'aw' && ph === 4) { W.zones.push([s.x - 5.2, s.x + 5.2, -8, 0]); wall(s.x - 5.4, s.x - 1.4, -0.4, -0.2); wall(s.x + 1.4, s.x + 5.4, -0.4, -0.2); wall(s.x - 1.8, s.x + 1.8, -6.4, -2.8); wall(s.x - 5.4, s.x + 5.4, -9.4, -7.9); for (const [x, z] of [[-4.2, -2.1], [4.2, -2.1], [-4.2, -7.5], [4.2, -7.5]]) wall(s.x + x - 0.2, s.x + x + 0.2, z - 0.2, z + 0.2); hit(box(3.4, 1.8, 1.4), s.x, 1, -8, { type: 'spring' }, G); } else { wall(s.x - e, s.x + e, -7, -0.35); if (ph < 4) hit(box(2.2, 2.4, 0.6), s.x, 1.3, -0.2, { type: 'plot', ref: p.id }, G); } }
     }
-    secondShop(); tourStop(); streetLife(streetLevel());
+    secondShop(); infill(); tourStop(); streetLife(streetLevel());
     cache = { c: W.colliders.slice(c0), h: W.hits.slice(h0), z: W.zones.slice(z0), d: W.doors.slice(d0) };
   } else { W.colliders.push(...cache.c); W.hits.push(...cache.h); W.zones.push(...cache.z); W.doors.push(...cache.d); }
   stockShelves(); makeFolk();
@@ -125,6 +126,11 @@ export function buildTown() {
 function sign(o, p, s, ph) {
   const [c, g] = canvas(640, 380); g.fillStyle = '#fbf3df'; g.fillRect(0, 0, 640, 380); g.fillStyle = '#1f6f6b'; g.fillRect(0, 0, 640, 96); g.fillStyle = '#fff6e0'; fitText(g, t(p.name), 320, 52, 590, 58); g.fillStyle = '#2a2118'; fitText(g, t(ph ? 'لە ژێر دروستکردندایە' : 'چاوەڕێی خێری تۆیە'), 320, 158, 560, 46); g.fillStyle = '#ead9b8'; g.fillRect(50, 214, 540, 50); g.fillStyle = '#dd8a2c'; g.fillRect(590 - 540 * share(p.id), 214, 540 * share(p.id), 50); g.fillStyle = '#a3242f'; fitText(g, `٪${num(Math.floor(share(p.id) * 100))}`, 320, 318, 300, 66);
   const k = s.near ? 1 : 1.9, m = new THREE.Mesh(new THREE.PlaneGeometry(1.9 * k, 1.13 * k), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.8 })); m.position.set(0, 1.55 * k, 0.05); o.add(m); const L = []; for (const x of [-0.8, 0.8]) L.push(part(at(box(0.09, 2.1 * k, 0.07), x * k, 1.05 * k, 0), '#7a4c26')); o.add(mesh(merge(L), A.outMat));
+}
+/** ئەو بۆشاییەی لەنێوان دوا بینای گەڕەکەکە و جادە گەورەکەدا دەمێنێتەوە: خانوو، یان باخچەیەکی بچووک */
+function infill() {
+  const P = [], Q = [], m = mk(Q); for (const [a, b, i] of [[site('shop2').x + 5.2, 66, 1], [-68, site('qutabi').x - 7.4, 2]]) { const L = b - a; if (L < 3) continue; if (L < 5.4) { tree(Q, (a + b) / 2, -2.6, true); flowers(m, (a + b) / 2 - 1.1, -1); flowers(m, (a + b) / 2 + 1.1, -1); continue; } const n = Math.max(1, Math.round(L / 9)), w = L / n; for (let k = 0; k < n; k++) house(P, a + (k + 0.5) * w, -3.15, w - 0.3, i + k & 1 ? 6.6 : 6.2, ['#ecd9b0', '#e6cfa0'][k % 2], 1, i + k); }
+  if (P.length) { G.add(cityWalls(P)); G.add(mesh(merge(P), A.outMat, false)); } if (Q.length) G.add(mesh(merge(Q), A.outMat));
 }
 // ───── دووکانی دووەم ─────
 const SHELF = [];
@@ -147,9 +153,8 @@ function secondShop() {
   }
   K.w(0.8, 0.86, 1.9, x + 2.5, 0.43, -2.4, '#9a6234'); K.w(0.92, 0.07, 2, x + 2.5, 0.89, -2.4, '#c98d55'); K.q(0.34, 0.09, 0.4, x + 2.55, 0.97, -2.9, '#2b2d33'); K.p(at(box(0.035, 0.27, 0.4).rotateZ(-0.18), x + 2.55, 1.2, -2.9), '#22242a'); K.p(at(cyl(0.17, 0.15, 0.03, 20), x + 2.5, 0.96, -1.8), '#d5d9db'); wall(x + 2.05, x + 2.95, -3.4, -1.4); { const g = new THREE.Group(); K.into(g); addTo(g); }
   lampAt(addTo, x - 1.6, 2.45, -2.6); lampAt(addTo, x + 1.6, 2.45, -5.2); 
-  const o = person(S.shop2.mgr); o.g.traverse(q => { q.userData.keep = true; }); addTo(o.g, x + 3.45, 0, -2.4); o.g.rotation.y = -Math.PI / 2; crew.push({ o, x: x + 3.45, z: -2.4, r: -Math.PI / 2 }); hit(box(1.9, 2, 2.1), x + 3, 1, -2.4, { type: 'manager' }, G);
-  { const at = { stocker: [[-3.3, -4], [-3.3, -6.2], [-0.8, -6.1], [1.5, -6.1], [3.1, -6]], cashier: [[3.45, -1.5], [3.45, -3.3], [4.1, -1.9], [4.1, -2.9], [4.1, -3.7]], cleaner: [[-0.6, -4], [1, -3.6], [-1.6, -5], [0.4, -5], [1.8, -4.8]], courier: [[-1.9, -0.9], [-2.7, -0.9], [-3.5, -0.9], [1.6, -0.8], [-4.2, -0.9]] }; for (const [k, P] of Object.entries(at)) for (let i = 0; i < Math.min(5, S.shop2.team?.[k] || 0); i++) { const c = person(k), [a, b] = P[i], r = k === 'cashier' ? -Math.PI / 2 : k === 'stocker' ? (a < -3 ? -Math.PI / 2 : a > 3 ? Math.PI / 2 : Math.PI) : 0.3 - i * 0.5; c.g.traverse(q => { q.userData.keep = true; }); addTo(c.g, x + a, 0, b); crew.push({ o: c, x: x + a, z: b, r }); } }
-  for (const [k, a, b, r] of [['men', -2.9, -2.9, -Math.PI / 2], ['elders', 0.5, -6, Math.PI]]) { const c = person(k); c.g.traverse(q => { q.userData.keep = true; }); c.basket.visible = true; addTo(c.g, x + a, 0, b); crew.push({ o: c, x: x + a, z: b, r, shopper: 1 }); }
+  { const g = new THREE.Group(), ids = ['rice', 'tea', 'soap', 'sugar', 'lentil']; for (let i = 0; i < 5; i++) { const m = mesh(A.boxGeo, A.boxMat[ids[i]] || A.boxMat.rice); m.userData.keep = true; m.position.set(2.3 + (i % 3) * 0.6, 0.02 + (i > 2 ? 0.37 : 0), -7.15); m.rotation.y = (i % 3 - 1) * 0.06; g.add(m); } addTo(g, x, 0, 0); wall(x + 1.95, x + 3.8, -7.5, -6.85); }
+  buildBranch(addTo, x, G);
 }
 const M4 = new THREE.Matrix4();
 /** ژمارەی کاڵای سەر ڕەفەکان بەپێی کۆگای دووکانی دووەم */
@@ -181,7 +186,7 @@ function makeFolk() {
 }
 export function updateTown(dt, me, on) {
   tickLife(dt, me); if (!on) return; tickRahim(dt, me); const L = 58; for (const f of folk) { let mv = true; if (f.stop > 0) { f.stop -= dt; mv = false; } else { f.x += f.v * f.s * dt; if (Math.random() < dt * 0.03) f.stop = rand(2, 5); if (Math.abs(f.x) > L) f.v = -Math.sign(f.x); } const near = Math.abs(f.x - me.x) < 45; f.o.g.visible = near; if (near) animate(f.o, dt, f.x, f.z, mv ? f.v * Math.PI / 2 : Math.PI, mv, f.s); }
-  const s = site('shop2'); if (S.shop2 && Math.abs(me.x - s.x) < 18) for (const c of crew) animate(c.o, dt, c.x, c.z, c.r, false, 1, { reach: c.shopper ? Math.max(0, Math.sin(c.o.idle * 0.7)) * 0.7 : 0 });
+  tickBranch(dt);
 }
 
 // ───── وێنەی بچووکی بیناکان بۆ دەفتەرەکە ─────

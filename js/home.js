@@ -15,7 +15,7 @@ import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitTe
 import { T, tint, kilimTexture } from './textures.js';
 import { W, kit, mesh, wall, hit, roomShell, board, doorAt, shift } from './world.js';
 import { me } from './player.js';
-import { LV, LINKS } from './floors.js';
+import { LV, LINKS, RAMPS, rampY } from './floors.js';
 import { ui } from './ui.js';
 import { person, barefoot, animate, pray } from './people.js';
 import { sfx } from './audio.js';
@@ -27,15 +27,19 @@ const rug = (add, a, b, c, r, x, z, y = 0.014) => { const m = new THREE.Mesh(new
 /** قووڵایی حەوشەی پێشەوە: ماڵەکە لە پشتیەوەیە */
 export const OUT = 5.4;
 const HD = 12, UP = 3.22, ROOF = 6.4, SX = 1.05;      // قووڵایی ماڵ، بەرزی قاتی دووەم و سەربان، نیوەی پانیی ڕاڕەو
+/** پلیکانەی ناوەوە: لە x0ـەوە بەرەو چەپ تا x1؛ hx کونی بنمیچەکە */
+const ST1 = { x0: -1.15, x1: -3.85, hx0: -4.62, hx1: -1.5 };
+/** پلیکانەی سەربان: لە z0ـەوە بەرەو پشت تا z1، لەلای دیواری ڕاست */
+const ST2 = { z0: -8.3, z1: -11.55, x0: 3.45, x1: 4.6, hz: -9.0, front: -8.8 };
 let upG = null, upR = [], upH = [], rfR = [], rfH = [];
 const RX = Math.PI / 2;
 export function home(add0, hw) {
-  shift(-OUT); const add = (o, x = 0, y = 0, z = 0) => add0(o, x, y, z - OUT);
+  W.ramp = rampY; shift(-OUT); const add = (o, x = 0, y = 0, z = 0) => add0(o, x, y, z - OUT);
   const cx = -hw - 5.1 - NB, w = 9.6, d = HD, h = 3, bx = cx, wing = has('wing'), Lx = cx - 4.6, Rr = cx + 4.6, lo = -d - 0.25, X = (x, y, z, r = 0) => g => at(g.rotateY(r), x, y, z);
   W.home = { x: cx, f: OUT, door: { x: cx, z: 0.6 }, bed: { x: cx + 3.05, z: -4.35 - OUT }, table: { x: cx + 2.35, z: -10.6 - OUT }, jar: { x: cx + 1.6, z: -11.6 - OUT }, w, d, back: { x: bx, z: -d - 0.4 - OUT } };
   W.zones.push([cx - w / 2, cx + w / 2, -d - 9.6 - OUT, 0]);
-  roomShell(add, { cx, w, d, h, outer: '#ffffff', mat: T.city, inner: '#fbf3e2', top: 3.1, back: bx, bare: true, plain: true });
-  { const P = []; villa(P, { x: cx, z: 0, w, d: d + 0.5, i: 4, e: -1, home: 1, bx: 0 }); add(cityWalls(P)); add(mesh(merge(P), A.outMat)); }
+  roomShell(add, { cx, w, d, h, outer: '#ffffff', mat: T.city, inner: '#fbf3e2', top: 3.1, back: bx, bare: true, plain: true, hole: wing ? [cx + ST1.hx0, cx + ST1.hx1, -6.45, -5.15] : null });
+  { const P = []; villa(P, { x: cx, z: 0, w, d: d + 0.5, i: 4, e: -1, home: 1, bx: 0, open: wing && has('roof') ? ST2 : null }); add(cityWalls(P)); add(mesh(merge(P), A.outMat)); }
   add(mesh(tint(new THREE.PlaneGeometry(w - 0.3, d + 0.4).rotateX(-Math.PI / 2), '#f3e6cf', true), T.tile, false), cx, 0.004, -d / 2 - 0.35);
   const K = kit(), G = [], bed = { x: W.home.bed.x, z: -4.35 }, table = { x: W.home.table.x, z: -10.6 }, jar = { x: W.home.jar.x, z: -11.6 }, C1 = has('diwan') ? '#1f6f6b' : '#a8402f', C2 = '#e2b579';
   // دیوارەکانی ناوەوە؛ هەر کراوەیەک [ناوەند, پانی]
@@ -81,41 +85,52 @@ export function home(add0, hw) {
 }
 /** پلیکانەی ناوەوە: لە ڕاڕەوەوە بەرەو چەپ سەردەکەوێت */
 function stairs(add, K, cx, lx, open) {
-  const n = 14, L = 3.35, x0 = lx - 0.1; for (let i = 0; i < n; i++) { const y = (i + 1) * 0.2, x = x0 - (i + 0.5) * L / n; K.w(L / n + 0.03, y, 1.2, x, y / 2, -5.8, i % 2 ? '#d9b98a' : '#d2b07e'); K.q(L / n - 0.02, 0.012, 0.72, x, y + 0.006, -5.8, '#a3242f'); } for (let i = 0; i < n; i += 2) K.p(at(cyl(0.016, 0.016, 0.85, 6), x0 - (i + 0.5) * L / n, (i + 1) * 0.2 + 0.42, -6.36), '#6b432e'); { const a = Math.atan2(n * 0.2, L); K.p(box(Math.hypot(L, n * 0.2), 0.055, 0.06).rotateZ(-a).translate(x0 - L / 2, n * 0.1 + 0.95, -6.36), '#7a4c26'); } K.p(at(cyl(0.05, 0.06, 1.15, 10), x0 + 0.02, 0.57, -6.36), '#7a4c26'); K.p(at(ball(0.075, 12, 8), x0 + 0.02, 1.18, -6.36), '#d2a347');
-  wall(lx - 3.6, lx - 0.12, -6.5, -5.1); hit(box(0.9, 2.4, 1.24), lx - 0.35, 1.2, -5.8, { type: 'stairs', ref: open ? 'up' : 'shut' });
+  const n = 14, L = ST1.x0 - ST1.x1, x0 = cx + ST1.x0, up = UP / n, a = Math.atan2(UP, L); for (let i = 0; i < n; i++) { const y = (i + 1) * up, x = x0 - (i + 0.5) * L / n; K.w(L / n + 0.03, y, 1.26, x, y / 2, -5.8, i % 2 ? '#d9b98a' : '#d2b07e'); K.q(L / n - 0.02, 0.012, 0.72, x, y + 0.006, -5.8, '#a3242f'); }
+  for (let i = 0; i < n; i += 2) K.p(at(cyl(0.016, 0.016, 0.85, 6), x0 - (i + 0.5) * L / n, (i + 1) * up + 0.42, -6.38), '#6b432e'); K.p(box(Math.hypot(L, UP), 0.055, 0.06).rotateZ(-a).translate(x0 - L / 2, UP / 2 + 0.98, -6.38), '#7a4c26'); K.p(at(cyl(0.05, 0.06, 1.15, 10), x0 + 0.02, 0.57, -6.38), '#7a4c26'); K.p(at(ball(0.075, 12, 8), x0 + 0.02, 1.18, -6.38), '#d2a347');
+  RAMPS.home = open ? { a: 0, b: 2, y0: 0, y1: UP, k: (x, z) => { const u = x - W.home.x, v = z + OUT; return v > -6.52 && v < -5.08 && u < ST1.x0 && u > -4.6 ? Math.min(1, (ST1.x0 - u) / (ST1.x0 - ST1.x1)) : -1; } } : null;
+  if (!open) { wall(lx - 3.6, lx - 0.12, -6.5, -5.1); hit(box(0.9, 2.4, 1.24), lx - 0.35, 1.2, -5.8, { type: 'stairs', ref: 'shut' }); return; }
+  // لێواری کونی بنمیچەکە
+  for (const z of [-6.45, -5.15]) K.q(ST1.hx1 - ST1.hx0, UP - 2.96, 0.05, cx + (ST1.hx0 + ST1.hx1) / 2, (UP + 2.96) / 2, z, '#f4ead2'); K.q(0.05, UP - 2.96, 1.3, cx + ST1.hx1, (UP + 2.96) / 2, -5.8, '#f4ead2'); K.w(0.8, 0.12, 1.3, cx - 4.22, UP - 0.055, -5.8, '#c69a68');
 }
 const hx = () => W.home.x;
 Object.assign(LINKS, {
-  up: { fl: 2, label: 'سەرکەوتن بۆ قاتی دووەم', to: () => ({ x: hx() - 0.2, z: -5.8 - OUT, yaw: -RX, pitch: -0.08 }) }, down: { fl: 0, label: 'دابەزین', to: () => ({ x: hx() + 0.1, z: -5.8 - OUT, yaw: -RX, pitch: -0.05 }) },
-  roof: { fl: 3, label: 'سەرکەوتن بۆ سەربان', ok: () => !has('roof') && 'سەربان هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».', to: () => ({ x: hx() + 2.2, z: -8.4 - OUT, yaw: Math.PI, pitch: -0.05 }) }, hut: { fl: 2, label: 'دابەزین', to: () => ({ x: hx() + 2.6, z: -5.8 - OUT, yaw: RX, pitch: -0.05 }) },
+  roof: { label: 'سەربان', ok: () => !has('roof') && 'سەربان هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».' },
   shut: { label: 'قاتی دووەم', ok: () => 'قاتی دووەم هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».' },
 });
+/** لەسەر پلیکانەی ماڵ / سەربان */
+const on1 = (x, z) => { const u = x - W.home.x, v = z + OUT; return u > -4.3 && u < ST1.x0 + 0.3 && v > -6.24 && v < -5.36; }, on2 = (x, z) => { const u = x - W.home.x, v = z + OUT; return u > ST2.x0 + 0.24 && u < 4.34 && v < ST2.z0 + 0.35 && v > ST2.z1 - 0.4; };
 const free = (R, x, z, x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1 && !R.some(r => x > r[0] - 0.26 && x < r[1] + 0.26 && z > r[2] - 0.26 && z < r[3] + 0.26);
-LV[2] = { y: UP, hits: () => upH, show: on => { if (upG) upG.visible = !!on; }, can: (x, z) => free(upR, x, z + OUT, W.home.x - 4.3, W.home.x + 4.3, -11.95, -1.75) };
-LV[3] = { y: ROOF, hits: () => rfH, can: (x, z) => free(rfR, x, z + OUT, W.home.x - 4.35, W.home.x + 4.35, -11.95, -0.55) };
+LV[2] = { y: UP, ramp: 1, hits: () => upH, can: (x, z) => (RAMPS.home && on1(x, z)) || (RAMPS.roof && on2(x, z)) || free(upR, x - W.home.x, z + OUT, -4.35, 4.35, -11.95, -1.75) };
+LV[3] = { y: ROOF, ramp: 1, hits: () => rfH, can: (x, z) => (RAMPS.roof && on2(x, z)) || free(rfR, x - W.home.x, z + OUT, -4.35, 4.35, -11.95, -0.55) };
 const probe = (g, list, w, h, d, x, y, z, data) => { const m = new THREE.Mesh(box(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData = data; g.add(m); list.push(m); };
 /** قاتی دووەم: دیوەخانی گەورەی میوان لە پێشەوە، ژووری نوێژ و کتێبخانە لە پشتەوە */
 function upstairs(add, cx) {
-  const g = new THREE.Group(); upG = g; upR = []; upH = []; add(g, cx, UP, 0); g.visible = me.fl === 2; const a2 = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }, K = kit(), G = [], H = 2.95, B = (w, h, d, x, y, z) => G.push(tint(at(box(w, h, d), x, y, z), '#fbf3e2')), R = (a, b, c, d) => upR.push([a, b, c, d]), X = (x, y, z, r = 0) => q => at(q.rotateY(r), x, y, z);
+  const g = new THREE.Group(); upG = g; upR = []; upH = []; add(g, cx, UP, 0); g.visible = me.fl === 2; const roofed = has('roof'), a2 = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }, K = kit(), G = [], H = 2.95, B = (w, h, d, x, y, z) => G.push(tint(at(box(w, h, d), x, y, z), '#fbf3e2')), R = (a, b, c, d) => upR.push([a, b, c, d]), X = (x, y, z, r = 0) => q => at(q.rotateY(r), x, y, z);
   for (const s of [-1, 1]) B(0.06, H, 10.9, s * 4.63, H / 2, -6.85); B(9.3, H, 0.06, 0, H / 2, -12.28); B(9.3, H, 0.06, 0, H / 2, -1.42);
   const wl = (x0, x1, z, gx) => { for (const [a, b] of [[x0, gx - 0.55], [gx + 0.55, x1]]) { B(b - a, H, 0.14, (a + b) / 2, H / 2, z); R(a, b, z - 0.08, z + 0.08); } B(1.1, H - 2.2, 0.14, gx, (H + 2.2) / 2, z); for (const e of [-0.55, 0.55]) K.w(0.09, 2.2, 0.2, gx + e, 1.1, z, '#7a4c26'); K.w(1.28, 0.1, 0.2, gx, 2.23, z, '#7a4c26'); };
-  wl(-4.6, 4.6, -5.02, 0.9); wl(-4.6, 0, -6.62, -1.6); wl(0, 4.6, -6.62, 1.6); B(0.14, H, 5.6, 0, H / 2, -9.45); R(-0.08, 0.08, -12.3, -6.6); a2(mesh(merge(G), T.plaster, false)); { const f = new THREE.Mesh(tint(new THREE.PlaneGeometry(9.3, 10.9).rotateX(-RX), '#c69a68', 'grain'), T.wood); f.receiveShadow = true; a2(f, 0, 0.004, -6.85); const c = new THREE.Mesh(new THREE.PlaneGeometry(9.3, 10.9).rotateX(RX), new THREE.MeshStandardMaterial({ color: '#fff8ea', roughness: 1, emissive: '#ffe9c8', emissiveIntensity: 0.42 })); a2(c, 0, H, -6.85); }
+  wl(-4.6, 4.6, -5.02, 0.9); wl(-4.6, 0, -7.5, -1.6); wl(0, 4.6, -7.5, 1.6); B(0.14, H, 4.72, 0, H / 2, -9.92); R(-0.08, 0.08, -12.3, -7.5); a2(mesh(merge(G), T.plaster, false)); { const cut = (L, rot) => merge(L.map(([p, q, u, v]) => { const m = new THREE.PlaneGeometry(q - p, v - u).rotateX(rot).translate((p + q) / 2, 0, (u + v) / 2); return rot < 0 ? tint(m, '#c69a68', 'grain') : part(m, '#ffffff'); })), f = new THREE.Mesh(cut([[-4.65, 4.65, -12.3, -6.45], [-4.65, 4.65, -5.15, -1.4], [ST1.hx1, 4.65, -6.45, -5.15]], -RX), T.wood); f.receiveShadow = true; a2(f, 0, 0.004, 0); const c = new THREE.Mesh(cut(roofed ? [[-4.65, ST2.x0, -12.3, -1.4], [ST2.x0, 4.65, ST2.hz, -1.4], [ST2.x0, 4.65, -12.3, -11.9]] : [[-4.65, 4.65, -12.3, -1.4]], RX), new THREE.MeshStandardMaterial({ color: '#fff8ea', roughness: 1, emissive: '#ffe9c8', emissiveIntensity: 0.42 })); a2(c, 0, H, 0); }
   // کونی پلیکانەکە و کەتیبەکەی
-  K.q(3.1, 0.02, 1.2, -2.95, 0.012, -5.82, '#2a2018'); for (let i = 0; i < 9; i++) K.w(0.32, 0.03, 1.14, -4.3 + i * 0.34, 0.02 - 0.0, -5.82, i % 2 ? '#d9b98a' : '#b98d58'); for (let x = -4.4; x <= -1.4; x += 0.3) for (const z of [-5.18, -6.44]) K.p(at(cyl(0.016, 0.016, 0.85, 6), x, 0.43, z), '#6b432e'); for (const z of [-5.18, -6.44]) K.w(3.2, 0.06, 0.07, -2.95, 0.88, z, '#7a4c26'); R(-4.6, -1.3, -6.5, -5.1); probe(g, upH, 0.8, 1.6, 1.2, -1.45, 0.8, -5.82, { type: 'stairs', ref: 'down' });
-  // پلیکانەی سەربان
-  for (let i = 0; i < 9; i++) K.w(0.26, 0.3 * (i + 1), 1.0, 2.75 + i * 0.21, 0.15 * (i + 1), -5.82, i % 2 ? '#d9b98a' : '#d2b07e'); R(2.9, 4.7, -6.4, -5.25); probe(g, upH, 0.9, 2, 1.1, 3.0, 1, -5.82, { type: 'stairs', ref: 'roof' }); F.carpet(a2, 2.2, 1.0, 0.8, -5.82, 1);
+  { const bar = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 0.28)); for (let i = 0; i <= n; i++) K.p(at(cyl(0.016, 0.016, 0.85, 6), x0 + (x1 - x0) * i / n, 0.43, z0 + (z1 - z0) * i / n), '#6b432e'); K.wg(at(box(0.07, 0.06, l + 0.06).rotateY(Math.atan2(x1 - x0, z1 - z0)), (x0 + x1) / 2, 0.88, (z0 + z1) / 2), '#7a4c26'); };
+    bar(-3.7, -6.5, ST1.hx1 + 0.04, -6.5); bar(ST1.hx1 + 0.04, -6.5, ST1.hx1 + 0.04, -5.12); R(-3.6, ST1.hx1 + 0.08, -6.54, -5.0);
+    // پلیکانەی سەربان: لەلای دیواری ڕاستی کتێبخانەکە
+    const n = 14, d = (ST2.z0 - ST2.z1) / n, rise = (ROOF - UP) / n, w = ST2.x1 - ST2.x0, sx = (ST2.x0 + ST2.x1) / 2; for (let i = 0; i < n; i++) { const y = (i + 1) * rise, z = ST2.z0 - (i + 0.5) * d; K.w(w, y, d + 0.02, sx, y / 2, z, i % 2 ? '#d9b98a' : '#d2b07e'); K.q(w * 0.6, 0.012, d - 0.02, sx, y + 0.006, z, '#1f6f6b'); if (i % 2 === 0) K.p(at(cyl(0.016, 0.016, 0.85, 6), ST2.x0 + 0.04, y + 0.42, z), '#6b432e'); }
+    K.p(box(0.06, 0.055, Math.hypot(ST2.z0 - ST2.z1, ROOF - UP)).rotateX(Math.atan2(ROOF - UP, ST2.z0 - ST2.z1)).translate(ST2.x0 + 0.04, (ROOF - UP) / 2 + 0.98, (ST2.z0 + ST2.z1) / 2), '#7a4c26'); R(ST2.x0 - 0.06, ST2.x0 + 0.04, ST2.z1, ST2.z0 - 0.1);
+    if (roofed) { K.q(0.05, ROOF - UP - H + 0.02, ST2.hz + 11.6, ST2.x0, (ROOF - UP + H) / 2, (ST2.hz - 11.6) / 2, '#f4ead2'); K.q(w, ROOF - UP - H + 0.02, 0.05, sx, (ROOF - UP + H) / 2, ST2.hz, '#f4ead2'); K.w(w, 0.1, 0.72, sx, ROOF - UP - 0.045, -11.9, '#cfc4ab'); } else { R(ST2.x0, 4.7, ST2.z1, ST2.z0 - 0.05); probe(g, upH, 1.2, 2, 1.0, sx, 1, ST2.z0 - 0.4, { type: 'stairs', ref: 'roof' }); }
+    RAMPS.roof = roofed ? { a: 2, b: 3, y0: UP, y1: ROOF, k: (x, z) => { const u = x - W.home.x, v = z + OUT; return u > ST2.x0 && u < 4.7 && v < ST2.z0 && v > -12.3 ? Math.min(1, (ST2.z0 - v) / (ST2.z0 - ST2.z1)) : -1; } } : null; }
+  F.carpet(a2, 2.2, 1.0, 1.4, -6.2, 1);
   // دیوەخانی گەورە
   F.lowSofa(K, -4.05, -3.2, 2.9, RX, '#1f6f6b', '#e2b579'); F.lowSofa(K, 4.05, -3.2, 2.9, -RX, '#1f6f6b', '#e2b579'); F.lowSofa(K, -2.0, -4.62, 3.2, 0, '#1f6f6b', '#e2b579'); R(-4.7, -3.6, -4.7, -1.7); R(3.6, 4.7, -4.7, -1.7); R(-3.7, -0.35, -5, -4.15); F.carpet(a2, 3.4, 2.2, -1.75, -2.85); F.carpet(a2, 2.6, 2.0, 1.9, -2.85, 1); F.chandelier(a2, K, 0, H, -3.1); for (const x of [-2.4, 2.4]) F.inWin(K, X(x, 1.62, -1.46, Math.PI)); F.painting(K, X(3.1, 1.8, -4.94), 1.1, 0.75); K.p(at(cyl(0.42, 0.42, 0.04, 26), -1.75, 0.3, -2.85), '#c98a35'); K.p(at(cyl(0.1, 0.16, 0.28, 14), -1.75, 0.14, -2.85), '#8a5a30'); K.p(at(lathe([[0, 0], [0.13, 0], [0.09, 0.09], [0.17, 0.2], [0.18, 0.36], [0.13, 0.5], [0.09, 0.54], [0.1, 0.58], [0, 0.6]], 20), -1.75, 0.32, -2.85), '#d9a24a'); R(-2.1, -1.4, -3.2, -2.5);
   // ژووری نوێژ
-  F.carpet(a2, 4.3, 5.2, -2.33, -9.45, 1); for (let i = 0; i < 3; i++) F.carpet(a2, 0.8, 1.35, -3.6 + i * 1.25, -10.9, 0, 0.022); K.q(1.3, 1.5, 0.06, -2.35, 0.75, -12.2, '#1f6f6b'); K.p(at(cyl(0.65, 0.65, 0.06, 30, 1, false, RX, Math.PI).rotateX(RX), -2.35, 1.5, -12.2), '#1f6f6b'); K.q(1.0, 1.45, 0.08, -2.35, 0.75, -12.19, '#f4ead2'); K.p(at(cyl(0.5, 0.5, 0.08, 30, 1, false, RX, Math.PI).rotateX(RX), -2.35, 1.47, -12.19), '#f4ead2'); K.p(at(new THREE.TorusGeometry(0.58, 0.018, 6, 30, Math.PI), -2.35, 1.5, -12.15), '#d9ab4c'); F.wallRehal(K, X(-4.6, 1.5, -9.2, RX)); F.ceilLamp(a2, K, -2.3, H, -9.4); { const [c, q] = canvas(1024, 256); q.fillStyle = '#123f3b'; q.fillRect(0, 0, 1024, 256); q.strokeStyle = '#d9ab4c'; q.lineWidth = 10; q.strokeRect(14, 14, 996, 228); q.fillStyle = '#fbf0d6'; q.font = '700 110px Amiri'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.direction = 'rtl'; q.fillText('رَبِّ زِدْنِي عِلْمًا', 512, 128); a2(new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.43), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.8 })), 2.35, 2.45, -12.2); }
+  F.carpet(a2, 4.3, 4.3, -2.33, -9.95, 1); for (let i = 0; i < 3; i++) F.carpet(a2, 0.8, 1.35, -3.6 + i * 1.25, -10.9, 0, 0.022); K.q(1.3, 1.5, 0.06, -2.35, 0.75, -12.2, '#1f6f6b'); K.p(at(cyl(0.65, 0.65, 0.06, 30, 1, false, RX, Math.PI).rotateX(RX), -2.35, 1.5, -12.2), '#1f6f6b'); K.q(1.0, 1.45, 0.08, -2.35, 0.75, -12.19, '#f4ead2'); K.p(at(cyl(0.5, 0.5, 0.08, 30, 1, false, RX, Math.PI).rotateX(RX), -2.35, 1.47, -12.19), '#f4ead2'); K.p(at(new THREE.TorusGeometry(0.58, 0.018, 6, 30, Math.PI), -2.35, 1.5, -12.15), '#d9ab4c'); F.wallRehal(K, X(-4.6, 1.5, -9.2, RX)); F.ceilLamp(a2, K, -2.3, H, -9.4); { const [c, q] = canvas(1024, 256); q.fillStyle = '#123f3b'; q.fillRect(0, 0, 1024, 256); q.strokeStyle = '#d9ab4c'; q.lineWidth = 10; q.strokeRect(14, 14, 996, 228); q.fillStyle = '#fbf0d6'; q.font = '700 110px Amiri'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.direction = 'rtl'; q.fillText('رَبِّ زِدْنِي عِلْمًا', 512, 128); a2(new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.43), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.8 })), 2.35, 2.45, -12.2); }
   // کتێبخانە
   for (let k = 0; k < 2; k++) { const x = 1.25 + k * 2.15, z = -12.02; K.w(1.95, 2.1, 0.05, x, 1.05, z - 0.16, '#a87040'); for (const s of [-0.97, 0.97]) K.w(0.05, 2.1, 0.34, x + s, 1.05, z, '#8a5a30'); for (let j = 0; j < 5; j++) { K.w(1.95, 0.04, 0.34, x, 0.06 + j * 0.5, z, '#c98d55'); if (j < 4) for (let i = 0; i < 16; i++) if ((i * 7 + j * 3 + k) % 11) K.q(0.088, 0.3 + ((i * 5 + j) % 4) * 0.028, 0.22, x - 0.84 + i * 0.112, 0.24 + j * 0.5 + ((i * 5 + j) % 4) * 0.014, z + 0.03, ['#1f4f4a', '#7a2433', '#8a6a24', '#2f4f8a', '#4d6b3a'][(i + j * 2 + k) % 5]); } } R(0.1, 4.6, -12.3, -11.8);
-  K.w(1.5, 0.06, 0.75, 2.5, 0.74, -9.3, '#8a5a30'); for (const u of [-0.68, 0.68]) for (const v of [-0.3, 0.3]) K.w(0.06, 0.72, 0.06, 2.5 + u, 0.36, -9.3 + v, '#6b432e'); K.q(0.34, 0.03, 0.24, 2.4, 0.785, -9.3, '#fdf8ea'); K.w(0.46, 0.06, 0.44, 2.5, 0.46, -8.55, '#a3242f'); K.w(0.46, 0.5, 0.05, 2.5, 0.74, -8.33, '#8a5a30'); for (const u of [-0.19, 0.19]) for (const v of [-0.18, 0.18]) K.w(0.045, 0.45, 0.045, 2.5 + u, 0.22, -8.55 + v, '#6b432e'); R(1.75, 3.25, -9.7, -8.3); F.carpet(a2, 2.6, 2.0, 2.4, -9.6); F.ceilLamp(a2, K, 2.3, H, -9.4); F.inWin(K, X(4.6, 1.62, -9.2, -RX));
+  K.w(1.5, 0.06, 0.75, 1.9, 0.74, -10.2, '#8a5a30'); for (const u of [-0.68, 0.68]) for (const v of [-0.3, 0.3]) K.w(0.06, 0.72, 0.06, 1.9 + u, 0.36, -10.2 + v, '#6b432e'); K.q(0.34, 0.03, 0.24, 1.8, 0.785, -10.2, '#fdf8ea'); K.w(0.46, 0.06, 0.44, 1.9, 0.46, -9.45, '#a3242f'); K.w(0.46, 0.5, 0.05, 1.9, 0.74, -9.23, '#8a5a30'); for (const u of [-0.19, 0.19]) for (const v of [-0.18, 0.18]) K.w(0.045, 0.45, 0.045, 1.9 + u, 0.22, -9.45 + v, '#6b432e'); R(1.15, 2.65, -10.6, -9.2); F.carpet(a2, 2.6, 2.0, 1.8, -10.1); F.ceilLamp(a2, K, 2.3, H, -9.4);
   { const o = new THREE.Group(); K.into(o); a2(o); } g.updateMatrixWorld(true);
 }
 /** سەربان: دیمەنی شار، فەرش و پشتی، چرا و گوڵ */
 function roof(add, cx) {
-  const g = new THREE.Group(); rfR = [[0.8, 4.7, -12.3, -9.5]]; rfH = []; add(g, cx, ROOF, 0); probe(g, rfH, 1.6, 2.2, 1.2, 2.1, 1.1, -9.5, { type: 'stairs', ref: 'hut' }); if (!has('roof')) return; const K = kit(), a2 = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }, P = [];
+  const g = new THREE.Group(); rfR = [[0.8, 1.04, -12.4, -8.7], [0.8, 1.38, -8.92, -8.68], [2.56, 4.8, -8.92, -8.68], [ST2.x0 - 0.1, ST2.x0 + 0.02, -11.2, -8.8], [0.8, 4.8, -12.5, -12.2]]; rfH = []; add(g, cx, ROOF, 0); if (!has('roof')) return; const K = kit(), a2 = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }, P = [];
+  { for (let i = 0; i <= 8; i++) K.p(at(cyl(0.016, 0.016, 0.85, 6), ST2.x0 - 0.04, 0.43, -11.2 + i * 0.29), '#6b432e'); K.w(0.07, 0.06, 2.4, ST2.x0 - 0.04, 0.88, -10.02, '#7a4c26'); K.w(1.1, 0.02, 0.6, 1.97, 0.02, -8.4, '#8a5a30'); }
   F.carpet(a2, 3.4, 2.4, -2.4, -3.3, 0, 0.02); F.lowSofa(K, -4.0, -3.3, 2.5, RX, '#a8402f', '#e2b579'); F.lowSofa(K, -2.4, -4.7, 2.6, 0, '#a8402f', '#e2b579'); rfR.push([-4.7, -3.55, -4.6, -2], [-3.8, -1.0, -5.2, -4.25]); K.p(at(cyl(0.42, 0.42, 0.04, 26), -2.3, 0.3, -3.2), '#c98a35'); K.p(at(cyl(0.1, 0.16, 0.28, 14), -2.3, 0.14, -3.2), '#8a5a30'); for (let i = 0; i < 4; i++) K.p(at(cyl(0.035, 0.028, 0.07, 10), -2.3 + Math.cos(i * 1.57) * 0.24, 0.35, -3.2 + Math.sin(i * 1.57) * 0.24), '#e8c9a0');
   for (const [x, z] of [[-4.4, -1.0], [4.2, -1.0], [4.3, -5], [-4.3, -8.5], [-4.3, -11.5]]) potted(P, q => q, x, 0, z, 1.25); const posts = [[-4.5, -0.8], [-0.4, -0.8], [-0.4, -5.6], [-4.5, -5.6]]; for (const [x, z] of posts) { K.p(at(cyl(0.035, 0.045, 2.5, 8), x, 1.25, z), '#7a4c26'); rfR.push([x - 0.05, x + 0.05, z - 0.05, z + 0.05]); } posts.forEach((a, i) => { const b = posts[(i + 1) % 4], c = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(u => new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 2.48 - Math.sin(u * Math.PI) * 0.28, a[1] + (b[1] - a[1]) * u))); P.push(part(new THREE.TubeGeometry(c, 12, 0.01, 4), '#26282c')); for (let k = 1; k < 8; k++) { const p = c.getPoint(k / 8); P.push(tag(part(at(ball(0.045, 7, 5), p.x, p.y - 0.06, p.z), '#ffe2a0'), TAG.glow)); } });
   a2(mesh(merge(P), A.outMat)); { const o = new THREE.Group(); K.into(o); a2(o); }
@@ -205,7 +220,8 @@ function makeKids() {
 export function greetHome() { if (!kids.length) return; play = null; const n = P0.nodes; kids.forEach((c, i) => Object.assign(c, { x: n[5][0] + i * 0.3, z: n[5][1] - i * 0.7, at: 5, to: 3, wait: 0, run: 1.7 })); }
 export function updateHome(dt, me, busy) {
   if (!P0) return; if (!kids.length) makeKids();
-  const near = Math.abs(me.x - P0.cx) < 15 && me.z < 6 && !me.fl, talk = busy;
+  if (upG) { const u = me.x - P0.cx, v = me.z + OUT; upG.visible = me.fl === 2 || (!me.fl && !!RAMPS.home && u > -5 && u < 1.3 && v < -3.6 && v > -8.5) || (me.fl === 3 && u > 0.4 && v < -8); }
+  const near = Math.abs(me.x - P0.cx) < 15 && me.z < 6 && (!me.fl || (me.fl === 2 && RAMPS.home?.k(me.x, me.z) >= 0)), talk = busy;
   for (const c of kids) c.o.g.visible = near; ballM.visible = near && has('garden'); if (guestP) { guestP.g.visible = near; pray(guestP, 'sit', dt); } if (!near) return;
   if (play) { play.t -= dt; play.k += dt * 0.85; if (play.k > 1) { play.k = 0; play.d = 1 - play.d; if (Math.hypot(me.x - P0.ball[0][0], me.z - P0.ball[0][1]) < 7 && !talk) sfx.place(); } if (play.t < 0) play = null; }
   for (const c of kids) {

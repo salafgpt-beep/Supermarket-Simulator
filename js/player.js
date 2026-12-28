@@ -111,6 +111,7 @@ export function move(dt) {
 }
 export const can = (x, z) => free(x, z, true);
 function free(x, z, anyDoor) {
+  if (ext.cage) return ext.cage(x, z);
   if (me.fl) return ext.up(x, z); if (ext.block(x, z, 0.26) && !ext.block(me.x, me.z, 0.26)) return false;
   if ((x < -70 && !ext.area(x, z)) || (x > 70 && !ext.area(x, z)) || (z > 14.85 && !ext.area(x, z)) || (streetHit(x, z, 0.24) && !streetHit(me.x, me.z, 0.24))) return false; if (z < -0.35 && !ext.area(x, z) && !W.zones.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3])) return false;
   return !W.colliders.some(c => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R) && (anyDoor || !doorShut(x, z, 0.2));
@@ -148,7 +149,7 @@ export function placeCamera(dt, mode, t) {
   }
   if (mode === 'pray') { const p = W.mosque.spot, [h, tilt] = me.pose || [EYE, 0]; tp.set(p.x, h, p.z - tilt * 0.35); e.set(-0.12 - tilt * 0.8, 0, 0); tq.setFromEuler(e); camera.position.lerp(tp, Math.min(1, dt * 5)); camera.quaternion.slerp(tq, Math.min(1, dt * 5)); blend = 0; return; }
   if (mode === 'cashier') { tp.copy(CASH.from); tq.setFromRotationMatrix(mt.lookAt(CASH.from, CASH.to, up)); }
-  else { me.dip = (me.dip || 0) + (curb(me.z, me.x) - (me.dip || 0)) * Math.min(1, dt * 10); const Y = EYE + me.dip + (me.jy || 0) + (me.fl ? me.fy : 0); tp.set(me.x, Y + Math.sin(me.bob * Math.PI * 2) * 0.022, me.z); e.set(me.pitch, me.yaw, 0); tq.setFromEuler(e);
+  else { me.dip = (me.dip || 0) + (curb(me.z, me.x) - (me.dip || 0)) * Math.min(1, dt * 10); const Y = EYE + me.dip + (me.jy || 0) + (me.shake || 0) + (me.fl ? me.fy : 0); tp.set(me.x, Y + Math.sin(me.bob * Math.PI * 2) * 0.022, me.z); e.set(me.pitch, me.yaw, 0); tq.setFromEuler(e);
     if (me.ride && S.rcam && (me.ride.kind === 'truck' || me.ride.kind === 'car')) { const v = me.ride, c = Math.cos(v.r), s = Math.sin(v.r), y = ext.seat(v); tp.set(v.x + c * 0.36 + s * 0.12, y + (v.y || 0), v.z - s * 0.36 + c * 0.12); let q = me.yaw - v.r - Math.PI; q = Math.atan2(Math.sin(q), Math.cos(q)); e.set(Math.max(-0.5, Math.min(0.4, me.pitch * 0.6)), v.r + Math.PI + Math.max(-1.2, Math.min(1.2, q)), 0); tq.setFromEuler(e); blend = 1; } else if (me.ride) { const M = ext.far(me.ride); let L = 1.4; while (L < M && !hidden(me.x + Math.sin(me.yaw) * L, me.z + Math.cos(me.yaw) * L)) L += 0.25; const cp = Math.cos(me.pitch), a = me.yaw; tp.set(me.x + Math.sin(a) * cp * L, 1.5 - Math.sin(me.pitch - 0.2) * L, me.z + Math.cos(a) * cp * L); tp.y = Math.max(0.7, tp.y); if (W.garage && tp.z < 0.7 && me.x > W.garage.x0 - 1 && me.x < W.garage.x1 + 1) { tp.z = Math.max(tp.z, W.garage.z0 + 0.3); tp.x = Math.max(W.garage.x0 + 0.3, Math.min(W.garage.x1 - 0.3, tp.x)); tp.y = Math.min(2.2, Math.max(1.9, tp.y)); } mt.lookAt(tp, e2.set(me.x, 1.25, me.z), up); tq.setFromRotationMatrix(mt); }
     else if (S.view === 3) { const cp = Math.cos(me.pitch), bx = Math.sin(me.yaw) * cp, by = -Math.sin(me.pitch) + 0.16, bz = Math.cos(me.yaw) * cp, sx = Math.cos(me.yaw) * 0.42, sz = -Math.sin(me.yaw) * 0.42, d = clearDist(me.x, me.fl ? 9 : 1.7, me.z, bx, by, bz, 2.5), k = Math.min(1, d); tp.set(me.x + bx * d + sx * k, Y + 0.08 + by * d, me.z + bz * d + sz * k); } }
   if (blend < 1) { blend = Math.min(1, blend + dt * 2.6); const k = blend * blend; camera.position.lerp(tp, k); camera.quaternion.slerp(tq, k); }

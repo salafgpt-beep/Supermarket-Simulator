@@ -2,13 +2,13 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { S, save, crewOf, present, costNow, avgCost, unlocked, addDayHook, canPlace, addTo, newFixture } from './state.js';
 import { t } from './i18n.js';
-import { byId, num, iqd, r250, rand, pick, STYLES, FLOORS, WALLS_C } from './data.js';
+import { byId, num, iqd, r250, rand, pick, STYLES, FLOORS, WALLS_C, FIXTURES } from './data.js';
 import { A, part, merge, at, box, cyl, ball, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint } from './textures.js';
 import { W, SIDE, kit, mesh, wall, hit, lampAt, board, inStore, stairK, autoSpot, refreshGoods } from './world.js';
 import { car } from './street.js';
 import { person, animate } from './people.js';
-import { me, cut } from './player.js';
+import { me, ext } from './player.js';
 import { LV, LINKS, setFloor } from './floors.js';
 import * as F from './homefit.js';
 import { soldNow, bump } from './goals.js';
@@ -57,7 +57,7 @@ export function clearLot() { for (const q of slots) if (q.s) { W.scene.remove(q.
 const Y = 4.72, YB = -4.1, PAL = 16, MAXC = 6; let F2 = null, B1 = null, rects = [], hits = [], rB = [], hB = [], stackG = null, crowdB = [], sale = 20;
 const f2 = () => { const f = (S.f2 ??= { pal: [], sold: 0 }); while (f.pal.length < PAL) f.pal.push({ id: null, n: 0 }); return f; };
 const palAt = i => { const n = PAL / 2, w = W.hw * 2 - 1.6; return [-W.hw + 0.8 + (i % n + 0.5) * w / n, i < n ? -W.D + 1.2 : -W.D / 2 - 0.6]; };
-const inR = (R, x, z) => x > -W.hw + 0.35 && x < W.hw - 0.4 && z > -W.D + 0.35 && z < -0.4 && !R.some(r => x > r[0] - 0.28 && x < r[1] + 0.28 && z > r[2] - 0.28 && z < r[3] + 0.28);
+const inR = (R, x, z) => x > -W.hw + 0.35 && (x < W.hw - 0.4 || inCab(x, z)) && x < W.hw - 0.32 && z > -W.D + 0.35 && z < -0.4 && !R.some(r => x > r[0] - 0.28 && x < r[1] + 0.28 && z > r[2] - 0.28 && z < r[3] + 0.28);
 const onStair = (x, z) => { const p = W.stair; return !!p && x > p.x0 + 0.22 && x < W.hw - 0.32 && z > p.zt - 0.4 && z < p.zf - 0.1; };
 LV[1] = { y: Y, hits: () => [...hits, ...W.upHits], show: () => {}, can: (x, z) => onStair(x, z) || (inR(rects, x, z) && !W.upWalls.some(q => x > q.x0 - 0.26 && x < q.x1 + 0.26 && z > q.z0 - 0.26 && z < q.z1 + 0.26)) }; LV[4] = { y: YB, hits: () => hB, show: on => { if (B1) B1.visible = !!on; }, can: (x, z) => inR(rB, x, z) };
 function room(y, H, floorC, wallC, vis) {
@@ -66,7 +66,35 @@ function room(y, H, floorC, wallC, vis) {
   const f = new THREE.Mesh(merge(p ? [fl(-hw, p.x0 - 0.04, -D, 0), fl(p.x0 - 0.04, hw, p.zh, 0), fl(p.x0 - 0.04, hw, -D, p.zt)] : [fl(-hw, hw, -D, 0)]), m); f.receiveShadow = true; g.add(f); return g;
 }
 const tools = (g, R, L) => { const K = kit(), a = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }; return { K, a, box3: (w, h, d, x, y, z, data) => { const m = new THREE.Mesh(box(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.userData = data; a(m, x, y, z); L.push(m); }, W2: (x, z, p, q) => R.push([x - p, x + p, z - q, z + q]), end: () => { const o = new THREE.Group(); K.into(o); g.add(o); g.updateMatrixWorld(true); } }; };
-const liftDoor = (K, box3, lx, z) => { K.q(0.1, 2.3, 1.5, lx, 1.15, z, '#8d9296'); for (const s of [-0.34, 0.34]) K.q(0.12, 2.1, 0.64, lx - 0.03, 1.06, z + s, '#c9cdd0'); K.q(0.04, 0.16, 0.1, lx - 0.06, 1.2, z + 0.88, '#f0a62e'); box3(0.6, 2.3, 1.7, lx, 1.15, z, { type: 'lift' }); };
+// ───── ئاسانسۆر: ژوورێکی ڕاستەقینە لە هەر نهۆمێکدا ─────
+const LIFT = { at: {}, ride: null, open: 0, meshes: {}, shown: '' }, LNAME = { 1: 'قاتی سەرەوە', 0: 'دووکان', 4: 'ژێرزەمین' };
+const liftFloors = () => [[1, up('floor2')], [0, 1], [4, up('depot')]].filter(q => q[1]).map(q => q[0]);
+/** xw دیواری ڕاست، z ناوەند. hitAt(w,h,d,x,y,z,data)، block(x0,x1,z0,z1) */
+function cabin(add, fl, xw, z, hitAt, block) {
+  const K = kit(), g = new THREE.Group(), X = xw - 1.5, ST = '#aeb6bb', IN = '#d5dadd', q = (w, h, d, x, y, zz, c) => K.q(w, h, d, x, y, zz, c); LIFT.at[fl] = { x: xw, z };
+  q(0.04, 2.3, 1.5, xw - 0.03, 1.15, z, IN); for (const s of [-1, 1]) { q(1.5, 2.3, 0.05, xw - 0.75, 1.15, z + s * 0.76, IN); q(1.5, 2.42, 0.03, xw - 0.75, 1.21, z + s * 0.8, ST); q(1.34, 0.05, 0.04, xw - 0.75, 0.95, z + s * 0.71, '#c9a45a'); q(0.07, 2.42, 0.32, X, 1.21, z + s * 0.66, ST); } q(0.07, 0.34, 1.0, X, 2.25, z, ST); q(1.56, 0.06, 1.64, xw - 0.75, 2.4, z, ST); q(1.46, 0.03, 1.48, xw - 0.75, 0.015, z, '#5b4a3a'); for (const u of [-0.35, 0.35]) q(0.9, 0.02, 0.14, xw - 0.75, 2.355, z + u, '#fffbe6');
+  // دوگمەکان لەسەر دیواری پشتەوە
+  const L = liftFloors(), n = L.length; q(0.03, 0.36 * n + 0.42, 0.74, xw - 0.06, 1.42, z, '#3a4248'); const [c, x2] = canvas(512, 256 + n * 256); x2.fillStyle = '#3a4248'; x2.fillRect(0, 0, 512, c.height);
+  const paint = (txt, on) => { x2.fillStyle = '#12181b'; x2.beginPath(); x2.roundRect(24, 24, 464, 190, 26); x2.fill(); x2.fillStyle = '#ffb648'; fitText(x2, txt, 256, 122, 420, 104); L.forEach((k, i) => { const y = 250 + i * 256; x2.fillStyle = on === k ? '#e2ab3f' : '#eef2f3'; x2.beginPath(); x2.roundRect(24, y, 464, 220, 34); x2.fill(); x2.fillStyle = '#1a2228'; fitText(x2, t(LNAME[k]), 256, y + 114, 410, 96); }); tx.needsUpdate = true; }, tx = texture(c), H = 0.34 * (n + 1), m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, H), new THREE.MeshBasicMaterial({ map: tx })); m.rotation.y = -Math.PI / 2; m.userData.keep = true; m.position.set(xw - 0.08, 1.42, z); g.add(m); paint(t(LNAME[fl]), fl);
+  const top = 1.42 + H / 2, u = H / c.height; L.forEach((k, i) => hitAt(0.12, 0.33, 0.74, xw - 0.1, top - (250 + i * 256 + 110) * u, z, { type: 'lift', ref: k })); hitAt(0.16, 2.2, 1.5, X, 1.1, z, { type: 'liftd', ref: fl });
+  K.into(g); add(g); const lv = [-1, 1].map(s => { const k2 = kit(), d = new THREE.Group(); k2.q(0.035, 2.08, 0.5, 0, 1.05, 0, '#c9cfd2'); k2.q(0.045, 2.0, 0.02, 0, 1.05, -s * 0.24, '#8d9296'); k2.into(d); add(d, X + 0.05, 0, z + s * 0.25); return { d, s, z }; }); LIFT.meshes[fl] = { lv, paint }; board(add, 'ئاسانسۆر', X - 0.05, 2.62, z, 1.1); LIFT.shown = '';
+  for (const s of [-1, 1]) { block(X, xw, z + s * 0.76 - 0.04, z + s * 0.76 + 0.04); block(X - 0.04, X + 0.04, s < 0 ? z - 0.82 : z + 0.52, s < 0 ? z - 0.52 : z + 0.82); }
+}
+const inCab = (x, z, k = me.fl || 0) => { const a = LIFT.at[k]; return !!a && x > a.x - 1.44 && x < a.x && Math.abs(z - a.z) < 0.72; };
+/** دوگمەیەک داگیرا */
+export function pressLift(k) { const f = me.fl || 0; if (LIFT.ride) return; if (!inCab(me.x, me.z)) return ui.toast(t('سەرەتا بچۆ ناو ئاسانسۆرەکە')); sfx.tap(); if (k === f) return ui.toast(t('ئێستا لەم نهۆمەیت')); LIFT.ride = { from: f, to: k, t: 0, n: 0 }; me.path = null; }
+export const liftLabel = u => (LIFT.ride ? '' : u.type === 'liftd' ? (inCab(me.x, me.z) ? '' : t('بچۆ ناو ئاسانسۆرەکە')) : `${t('ئاسانسۆر')}: ${t(LNAME[u.ref])}`);
+function tickLift(dt) {
+  const f = me.fl || 0, a = LIFT.at[f]; if (!a || !LIFT.meshes[f]) { LIFT.ride = null; ext.cage = null; return; } const r = LIFT.ride;
+  const near = !r && Math.abs(me.z - a.z) < 1.5 && me.x > a.x - 3 && me.x < a.x + 0.1, want = r ? (r.t > 0.5 && r.n > 1 ? 1 : 0) : near ? 1 : 0; const o0 = LIFT.open; LIFT.open += Math.sign(want - LIFT.open) * Math.min(Math.abs(want - LIFT.open), dt * 1.5); if (o0 === 0 && want) sfx.door();
+  const M = LIFT.meshes[f]; for (const q of M.lv) q.d.position.z = q.z + q.s * (0.25 + LIFT.open * 0.47); ext.cage = r ? (x, z) => x > a.x - 1.12 && x < a.x - 0.34 && Math.abs(z - a.z) < 0.42 : null;
+  if (r) {
+    if (r.n === 0) { if (LIFT.open <= 0) { r.n = 1; r.t = 0; r.len = 1.6 + Math.abs((LV[r.to]?.y ?? 0) - (LV[r.from]?.y ?? 0)) * 0.22; sfx.scale(); } }
+    else if (r.n === 1) { r.t += dt; const e = r.t / r.len, H0 = LV[r.from]?.y ?? 0, H1 = LV[r.to]?.y ?? 0; me.shake = Math.sin(r.t * 34) * 0.003 + Math.sign(H1 - H0) * -0.03 * Math.sin(Math.min(1, e) * Math.PI); const s = `${H1 > H0 ? '▲' : '▼'} ${t(LNAME[e < 0.5 ? r.from : r.to])}`; if (LIFT.shown !== s + f) { LIFT.shown = s + f; M.paint(s, r.to); }
+      if (e >= 0.5 && f === r.from) { const b = LIFT.at[r.to]; const dx = me.x - a.x, dz = me.z - a.z; setFloor(r.to); me.x = b.x + dx; me.z = b.z + dz; me.dip = 0; ext.moved?.(); for (const q of LIFT.meshes[r.to].lv) q.d.position.z = q.z + q.s * 0.25; LIFT.shown = ''; } if (e >= 1) { r.n = 2; r.t = 0.51; me.shake = 0; sfx.note(); } }
+    else if (LIFT.open >= 0.95) { LIFT.ride = null; }
+  } else if (LIFT.shown !== 'x' + f) { LIFT.shown = 'x' + f; M.paint(t(LNAME[f]), f); }
+}
 /** پلیکانەی دار: پلە، دەستگرە، دیواری لاوە و تابلۆ */
 function stairBody(add) {
   const p = W.stair, K = kit(), g = new THREE.Group(), n = 24, run = (p.zf - p.zt) / n, rise = p.y / n, w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2, H = W.CEIL;
@@ -88,27 +116,24 @@ function openUp() {
 export function buildUp(add) {
   rects = []; hits = []; rB = []; hB = []; F2 = B1 = null; stackG = null; const { hw, D } = W; if (up('floor2') && !S.f2v) { S.f2v = 1; if (S.f2?.pal?.some(p => p.n)) (S.up ??= {}).depot = 1; }      // کۆی پێشوو دەچێتە کۆگای ژێرزەمین
   if (up('floor2')) {
-    openUp(); stairBody(add); const p = W.stair, g = F2 = W.F2 = room(Y, 3.1, '#c69a68', (WALLS_C[S.look.wall] || WALLS_C[0])[1], !!W.upOn); add(g, 0, Y, 0); const { K, a, box3, W2, end } = tools(g, rects, hits);
+    openUp(); for (const f of S.fixtures) if (f.fl) { const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2; if (f.x + hx > W.hw - 1.7 && f.z + hz > -4.6 && f.z - hz < -2.8) { const s = autoSpot(f.kind, 1); if (s) Object.assign(f, s); } } stairBody(add); const p = W.stair, g = F2 = W.F2 = room(Y, 3.1, '#c69a68', (WALLS_C[S.look.wall] || WALLS_C[0])[1], !!W.upOn); add(g, 0, Y, 0); const { K, a, box3, W2, end } = tools(g, rects, hits);
     // نوسینگەکەت: دیواری شووشە، مێز، کورسی، قاسە و کتێبخانە
     const ox = -hw + 4.4, oz = -4.3, gl = new THREE.MeshStandardMaterial({ color: '#c4dde3', transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }); for (const [w, x, z, r] of [[4.1, ox, -2.25, 1], [2.9, -hw + 1.45, oz, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.3), gl); m.rotation.y = r ? Math.PI / 2 : 0; a(m, x, 1.25, z); for (const y of [0.06, 2.42]) r ? K.q(0.06, 0.09, w, x, y, z, '#2b3238') : K.q(w, 0.09, 0.06, x, y, z, '#2b3238'); for (let i = 0; i <= 3; i++) r ? K.q(0.05, 2.4, 0.05, x, 1.2, z - w / 2 + i * w / 3, '#2b3238') : K.q(0.05, 2.4, 0.05, x - w / 2 + i * w / 3, 1.2, z, '#2b3238'); } rects.push([ox - 0.05, ox + 0.05, -4.3, -0.2], [-hw, -hw + 2.9, oz - 0.05, oz + 0.05]);
     { const x = -hw + 1.5, z = -2.0; K.w(0.8, 0.76, 1.9, x, 0.38, z, '#6b3a1e'); K.w(0.92, 0.06, 2.02, x, 0.79, z, '#8a5230'); K.q(0.05, 0.36, 0.56, x - 0.05, 1.06, z - 0.3, '#22242a'); K.q(0.12, 0.12, 0.08, x - 0.05, 0.86, z - 0.3, '#22242a'); K.q(0.28, 0.02, 0.2, x + 0.1, 0.83, z + 0.4, '#f4efe2'); K.p(at(cyl(0.05, 0.04, 0.1, 12), x + 0.15, 0.87, z + 0.75), '#fff6e6'); W2(x, z, 0.46, 1.02); box3(1.2, 1.5, 2.1, x, 0.8, z, { type: 'computer' }); const c = x - 0.85; K.q(0.55, 0.1, 0.56, c, 0.5, z, '#26272b'); K.q(0.1, 0.75, 0.54, c - 0.27, 0.92, z, '#26272b'); K.p(at(cyl(0.04, 0.04, 0.42, 8), c, 0.25, z), '#8d9296'); K.p(at(cyl(0.28, 0.3, 0.04, 16), c, 0.03, z), '#3a3f45');
       F.carpet(a, 2.4, 3.2, -hw + 2.3, -2.2); F.lowSofa(K, ox - 0.62, -2.2, 2.4, -Math.PI / 2, '#1f6f6b', '#e2b579'); W2(ox - 0.6, -2.2, 0.42, 1.25); K.q(0.6, 0.8, 0.6, -hw + 0.45, 0.4, -3.85, '#4b5157'); K.p(at(cyl(0.1, 0.1, 0.05, 16).rotateZ(Math.PI / 2), -hw + 0.77, 0.45, -3.85), '#c9cdd0'); W2(-hw + 0.4, -3.85, 0.4, 0.38); F.painting(K, q => at(q.rotateY(Math.PI / 2), -hw + 0.03, 1.75, -2.0), 1.2, 0.8); board(a, 'نوسینگەی بەڕێوەبەر', -hw + 1.45, 2.65, oz - 0.06, 2.2); const bk = g.children.at(-1); bk.rotation.y = Math.PI; }
     // پەرژینی دەوری کونی پلیکانەکە
-    { const rail = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 0.16)), ry = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) K.q(0.022, 0.92, 0.022, x0 + (x1 - x0) * i / n, 0.48, z0 + (z1 - z0) * i / n, '#2b3238'); for (const y of [0.1, 0.96]) K.wg(at(box(y > 0.5 ? 0.08 : 0.04, y > 0.5 ? 0.06 : 0.03, l + 0.04).rotateY(ry), (x0 + x1) / 2, y, (z0 + z1) / 2), '#7a4c26'); }; rail(p.x0 - 0.05, p.zt + 0.06, p.x0 - 0.05, p.zh); rail(p.x0 - 0.05, p.zh, hw - 0.05, p.zh); rects.push([p.x0 - 0.1, hw, p.zt + 0.02, p.zh + 0.05]); W.upWalls.push({ x0: p.x0 - 0.1, x1: hw, z0: p.zt + 0.02, z1: p.zh + 0.05 }, { x0: hw - 0.4, x1: hw, z0: -4.5, z1: -2.9 }); W.upNav = [{ x0: -hw, x1: -hw + 4.45, z0: -4.35, z1: -0.2 }]; }
-    liftDoor(K, box3, hw - 0.1, -3.7);
+    { const rail = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 0.16)), ry = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) K.q(0.022, 0.92, 0.022, x0 + (x1 - x0) * i / n, 0.48, z0 + (z1 - z0) * i / n, '#2b3238'); for (const y of [0.1, 0.96]) K.wg(at(box(y > 0.5 ? 0.08 : 0.04, y > 0.5 ? 0.06 : 0.03, l + 0.04).rotateY(ry), (x0 + x1) / 2, y, (z0 + z1) / 2), '#7a4c26'); }; rail(p.x0 - 0.05, p.zt + 0.06, p.x0 - 0.05, p.zh); rail(p.x0 - 0.05, p.zh, hw - 0.05, p.zh); rects.push([p.x0 - 0.1, hw, p.zt + 0.02, p.zh + 0.05]); W.upWalls.push({ x0: p.x0 - 0.1, x1: hw, z0: p.zt + 0.02, z1: p.zh + 0.05 }, { x0: hw - 0.01, x1: hw, z0: -4.5, z1: -2.9 }); W.upNav = [{ x0: -hw, x1: -hw + 4.45, z0: -4.35, z1: -0.2 }]; }
+    { cabin(a, 1, hw - 0.04, -3.7, box3, (...q) => rects.push(q)); W.upNav.push({ x0: hw - 1.62, x1: hw, z0: -4.55, z1: -2.85 }); }
     for (const x of [-hw / 2, hw / 2]) for (let z = -5.5; z > -D + 1; z -= 3.6) lampAt(a, x, 2.3, z); board(a, 'قاتی سەرەوە', 0, 2.62, -D + 0.06, 2.6); end();
   }
   if (up('depot')) {
     const g = B1 = room(YB, 3.3, '#a9a49a', '#d9d3c4', me.fl === 4); add(g, 0, YB, 0); const { K, a, box3, W2, end } = tools(g, rB, hB); for (let i = 0; i < PAL; i++) { const [x, z] = palAt(i); for (let k = 0; k < 5; k++) K.w(0.2, 0.05, 1.05, x - 0.5 + k * 0.25, 0.16, z, k % 2 ? '#c98d55' : '#b98550'); for (const e of [-0.42, 0, 0.42]) K.w(1.2, 0.09, 0.1, x, 0.08, z + e, '#8a5a30'); W2(x, z, 0.62, 0.55); box3(1.3, 1.7, 1.2, x, 0.85, z, { type: 'pallet', ref: i }); }
-    const dx = -hw + 1.9; K.w(2.2, 0.84, 0.7, dx, 0.44, -1.6, '#9a6234'); K.w(2.3, 0.07, 0.8, dx, 0.89, -1.6, '#c98d55'); K.q(0.46, 0.32, 0.04, dx - 0.4, 1.16, -1.65, '#22242a'); K.q(0.05, 0.12, 0.05, dx - 0.4, 0.98, -1.65, '#22242a'); W2(dx, -1.6, 1.15, 0.42); box3(2.4, 1.5, 1, dx, 0.8, -1.6, { type: 'desk2' }); liftDoor(K, box3, hw - 0.1, -1.6); for (const x of [-hw + 0.1, hw - 0.1]) for (let z = -3; z > -D; z -= 3.5) K.q(0.3, 3.3, 0.3, x, 1.65, z, '#b9b2a2'); for (const x of [-hw / 2, hw / 2]) for (let z = -2.4; z > -D + 1; z -= 3.6) { K.q(1.6, 0.06, 0.16, x, 3.2, z, '#fffbe8'); } board(a, 'کۆگای کۆ', 0, 2.65, -D + 0.06, 3.4); stackG = new THREE.Group(); g.add(stackG); end(); stack(); crowdB.forEach(c => g.add(c.o.g));
+    const dx = -hw + 1.9; K.w(2.2, 0.84, 0.7, dx, 0.44, -1.6, '#9a6234'); K.w(2.3, 0.07, 0.8, dx, 0.89, -1.6, '#c98d55'); K.q(0.46, 0.32, 0.04, dx - 0.4, 1.16, -1.65, '#22242a'); K.q(0.05, 0.12, 0.05, dx - 0.4, 0.98, -1.65, '#22242a'); W2(dx, -1.6, 1.15, 0.42); box3(2.4, 1.5, 1, dx, 0.8, -1.6, { type: 'desk2' }); cabin(a, 4, hw - 0.04, -1.6, box3, (...q) => rB.push(q)); for (const x of [-hw + 0.1, hw - 0.1]) for (let z = -3; z > -D; z -= 3.5) K.q(0.3, 3.3, 0.3, x, 1.65, z, '#b9b2a2'); for (const x of [-hw / 2, hw / 2]) for (let z = -2.4; z > -D + 1; z -= 3.6) { K.q(1.6, 0.06, 0.16, x, 3.2, z, '#fffbe8'); } board(a, 'کۆگای کۆ', 0, 2.65, -D + 0.06, 3.4); stackG = new THREE.Group(); g.add(stackG); end(); stack(); crowdB.forEach(c => g.add(c.o.g));
   }
 }
 /** دەرگای ئاسانسۆر لە کۆگا */
-export function buildLift(add) { if (!up('floor2') && !up('depot')) return; const x = W.room.x1 - 0.06, z = -1.35, K = kit(), g = new THREE.Group(); K.q(0.1, 2.35, 1.4, x, 1.17, z, '#8d9296'); for (const s of [-0.31, 0.31]) K.q(0.12, 2.12, 0.59, x - 0.03, 1.07, z + s, '#c9cdd0'); K.q(0.04, 0.16, 0.1, x - 0.06, 1.2, z + 0.8, '#f0a62e'); K.into(g); add(g); hit(box(0.7, 2.3, 1.5), x - 0.1, 1.15, z, { type: 'lift' }); board(add, 'ئاسانسۆر', x - 0.07, 2.55, z, 1.3); }
+export function buildLift(add) { LIFT.at = {}; LIFT.meshes = {}; LIFT.ride = null; if (!up('floor2') && !up('depot')) return; cabin((o, x = 0, y = 0, z = 0) => add(o, x, y, z), 0, W.room.x1 - 0.04, -1.35, (w, h, d, x, y, z, data) => hit(box(w, h, d), x, y, z, data), wall); }
 function stack() { if (!stackG) return; stackG.clear(); f2().pal.forEach((p, i) => { const [x, z] = palAt(i); for (let k = 0; k < p.n; k++) { const m = new THREE.Mesh(A.boxGeo, A.boxMat[p.id] || A.boxMat.rice); m.castShadow = true; m.userData.keep = true; m.position.set(x + (k % 2 ? 0.29 : -0.29), 0.19 + Math.floor(k / 2) * 0.365, z + 0.1); m.rotation.y = (k * 7 % 3 - 1) * 0.04; stackG.add(m); } }); }
-/** ئاسانسۆر: هەموو نهۆمەکان لە یەک لیستدا */
-export function liftMenu() { const L = [[1, 'قاتی سەرەوە: سوپەرمارکێت و نوسینگە', up('floor2')], [0, 'قاتی خوارەوە: دووکان', 1], [4, 'ژێرزەمین: کۆگای کۆ', up('depot')]]; ui.modal(`<h2>${t('ئاسانسۆر')}</h2><div class="btns">${L.map(([k, n, ok]) => `<button class="${k === (me.fl || 0) ? 'pale' : 'go'}" data-lift="${k}" ${!ok || k === (me.fl || 0) ? 'disabled' : ''} style="grid-column:1/-1">${t(n)}</button>`).join('')}<button class="pale" data-resume>${t('داخستن')}</button></div>`); }
-export function lift(k, fade) { ui.closeModal(); fade(() => { sfx.scale(); setFloor(+k); Object.assign(me, +k === 1 ? { x: W.hw - 1.1, z: -3.7, yaw: Math.PI / 2, pitch: -0.08 } : +k === 4 ? { x: W.hw - 1.1, z: -1.6, yaw: Math.PI / 2, pitch: -0.08 } : { x: W.room.x1 - 1, z: -1.35, yaw: Math.PI / 2, pitch: -0.05 }); cut(); }); }
 
 /** کارتۆنێک لەسەر پالێت دادەنێت؛ true ئەگەر دانرا */
 export function putPallet(i, b) { const p = f2().pal[i]; if (b.n < byId[b.id].box) return ui.toast(t('تەنها کارتۆنی پڕ بە کۆ دەفرۆشرێت'), 'bad'); if (p.n && p.id !== b.id) return ui.toast(t('ئەم خانەیە کاڵای تری تێدایە'), 'bad'); if (p.n >= MAXC) return ui.toast(t('پڕە'), 'bad'); p.id = b.id; p.n++; S.boxes.splice(S.boxes.indexOf(b), 1); stack(); sfx.box(); save(); return true; }
@@ -131,7 +156,7 @@ function floorTick() {
   const off = me.fl === 1 && !(me.x > p.x0 - 2.4 && me.z < p.zh + 1.6 && me.z > p.zt - 1.8) ? 1 : 0; if (off !== (W.downOff || 0)) hideDown(off);
 }
 export function tickUp(dt) {
-  floorTick();
+  floorTick(); tickLift(dt);
   if (S.open && up('depot') && (sale -= dt) < 0) { sale = rand(24, 40); const L = f2().pal.map((p, i) => i).filter(i => f2().pal[i].n); if (L.length) { const i = pick(L), p = f2().pal[i], v = price(p.id), c = p.cost || avgCost(p.id) * byId[p.id].box, id = p.id; p.n--; f2().sold++; if (!p.n) p.cost = 0; S.money += v; S.total += v; const d = S.today; d.revenue += v; d.cogs += c; d.sold += byId[id].box; soldNow([{ id, n: byId[id].box }]); S.xp += 3; stack(); ui.hud(); ui.toast(`${t('بە کۆ')}: ${t(byId[id].name)} · ${iqd(v)} +`, 'good'); } }
   if (me.fl === 4 && B1) walkers(crowdB, B1, ['men', 'elders', 'stocker'], i => { const [x, z] = palAt(i); return [x, z + 1.05]; }, PAL, dt);
 }

@@ -46,9 +46,9 @@ export function startTalk(el, pause) {
   if (!friendFree()) return; S.metT = [S.day, slot()];
   const first = S.met !== S.day, talk = [...(first ? [['s', 'السلام عليكم ورحمة الله وبركاته', 102], ['d', 'وعليكم السلام ورحمة الله وبركاته', 541]] : []), ...choose()]; let i = 0; talkState.on = true; pause(true); el.hidden = false;
   const show = () => {
-    const l = talk[i++]; if (!l) return end(); const mine = ++step; el.innerHTML = `<div><b>${t(l[0] === 'd' ? NEIGHBOUR : 'تۆ')}</b><p>${t(l[1])}</p></div><button class="go">${t(i < talk.length ? 'دواتر' : 'خوات لەگەڵ')}</button>`;
+    const l = talk[i++]; if (!l) return end(); ++step; el.innerHTML = `<div><b>${t(l[0] === 'd' ? NEIGHBOUR : 'تۆ')}</b><p>${t(l[1])}</p></div><button class="go">${t(i < talk.length ? 'دواتر' : 'خوات لەگەڵ')}</button>`;
     const [a, b] = el.querySelectorAll('button'); a.onclick = () => { sfx.tap(); show(); }; if (b) b.onclick = () => { sfx.tap(); talk.push(...choose()); show(); };
-    voice({ id: l[2] }, '', true, false, { end: () => setTimeout(() => { if (mine === step && !el.hidden) show(); }, i < talk.length ? 300 : 1800) });      // کە دەنگەکە تەواو بوو، خۆی دەچێتە سەر قسەی دواتر
+    voice({ id: l[2] }, '', true, false);
   };
   const end = () => { step++; hushVoice(); el.hidden = true; talkState.on = false; pause(false); if (first) { S.met = S.day; baraka(2, 'سڵاوت لە دراوسێکەت کرد'); save(); } };
   show();

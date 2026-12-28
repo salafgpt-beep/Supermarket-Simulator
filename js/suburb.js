@@ -71,7 +71,7 @@ function farms() {
 export function buildSuburb() {
   G = new THREE.Group(); W.scene.add(G); const g = '#6d9d45', M = A.outMat, gr = (x0, x1, z0, z1, y) => { const o = new THREE.Mesh(tint(at(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), (x0 + x1) / 2, y, (z0 + z1) / 2), g), M); G.add(o); };
   for (const [a, b] of [[-120, 0], [18, 37.6], [50.4, 70.6], [83.4, 120]]) gr(74.5, FAR + 30, a, b, -0.05); for (const [a, b] of [[-120, 0], [18, 70.6], [83.4, 120]]) gr(-FAR - 30, -154, a, b, -0.05); gr(-155, -84, -120, -74, -0.08); gr(-155, -74, 94, 120, -0.08); gr(84, 90, -120, -90, -0.08);
-  const main = [0, 5.2, 13.1, 18], mid = [37.6, 40, 48, 50.4], low = [70.6, 73, 81, 83.4]; street(75, 1, main, 52, 79, 3, -0.035); street(-75, -1, main, -52, -80, 100, -0.035); street(56, 1, mid, 60, 60, 200); street(56, 1, low, 60, 60, 300); street(-54, -1, low, -59, -59, 400);
+  const main = [0, 5.2, 13.1, 18], mid = [37.6, 40, 48, 50.4], low = [70.6, 73, 81, 83.4]; street(75, 1, main, 86, 79, 3, -0.035); street(-75, -1, main, -88, -80, 100, -0.035); street(56, 1, mid, 60, 60, 200); street(56, 1, low, 60, 60, 300); street(-54, -1, low, -59, -59, 400);
   gates(); farms();
 }
 /** سنووری ڕۆیشتن: لەوێ ئاگادار دەکرێتەوە */

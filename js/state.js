@@ -51,7 +51,7 @@ export function load() {
       if (!S.long) { S.long = 1; if (S.shop2) S.shop2.wage = Math.round(S.shop2.wage * 3.5 / 250) * 250; }      // وەشانی ڕۆژە درێژەکان: کرێی ڕۆژانە گەورەترە
       if (!S.monthly) { S.monthly = 1; for (const c of [...Object.values(S.crew || {}), ...Object.values(S.known || {})]) { c.raise = Math.round((c.raise || 0) / 1500) * PAY_RAISE; c.due = 0; } if (S.shop2) { S.shop2.wage = MANAGERS[S.shop2.mgr].wage; S.shop2.due = 0; } }      // مووچەی ڕۆژانە بوو بە مانگانە
       S.pending.forEach(b => { if (b.t > 60) b.t = 4; });                // گەمەکە لە ناوەڕاستی لێخوڕیندا داخراوە
-      startFront().forEach((f, i) => { S.front[i] ??= f; });               // ستاندی سەر مێز لە پاشەکەوتە کۆنەکاندا نەبوو
+      const had = S.front.length; startFront().forEach((f, i) => { S.front[i] ??= f; }); if (had === 5 && S.step >= 5) ['tomato', 'cucumber', 'potato', 'onion'].forEach((id, i) => { Object.assign(S.front[5].slots[i], { id, n: 8, exp: S.day + 4 }); });               // ستاندی سەر مێز لە پاشەکەوتە کۆنەکاندا نەبوو
       S.carry = []; S.boxes.forEach(b => { b.held = false; delete b.claim; });
       return true;
     }

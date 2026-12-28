@@ -1,7 +1,8 @@
 // ───────── کێڵگەی چۆڵەوانی: مریشک، مەڕ و مانگا، دوور لە ماڵەکان و پەرژینکراو ─────────
 import * as THREE from '../vendor/three.module.min.js';
 import { tier } from './look.js';
-import { S, save } from './state.js';
+import { S, save, present, crewOf, onShelf, inBoxes, addDayHook } from './state.js';
+import { person, animate } from './people.js';
 import { t } from './i18n.js';
 import { iqd, num, rand, byId } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
@@ -42,7 +43,7 @@ function ground() {
 /** ئەوەی دەگۆڕێت: گەوڕ، کولانە، ئالیک و ئاژەڵەکان */
 export function buildFarm() {
   if (!still) ground(); walls.length = still.userData.n; for (const h of own) { const i = W.things.indexOf(h); if (i >= 0) W.things.splice(i, 1); } own = []; const old = new Map(beasts.map(o => [o.id, o])); for (const o of beasts) W.scene.remove(o.g); beasts = []; if (G) { G.remove(still); W.scene.remove(G); } G = new THREE.Group(); G.add(still); W.scene.add(G); const P = [], B = (...a) => P.push(b(...a));
-  const N = herd().n, add = (o, x, z, r) => { const k = old.get(o.id); Object.assign(o, k ? { x: k.x, z: k.z, r: k.r, w: k.w, go: 0 } : { x, z, r, w: rand(0, 4), go: 0 }); W.scene.add(o.g); beasts.push(o); };
+  const N = herd().n, add = (o, x, z, r) => { const k = old.get(o.id); Object.assign(o, k ? { x: k.x, z: k.z, r: k.r, w: k.w, go: 0 } : { x, z, r, w: rand(0, 4), go: 0 }); W.scene.add(o.g); o.g.position.set(o.x, 0, o.z); beasts.push(o); };
   if (has('farm')) {
     const x = -105, z = 35, w = 8, d = 5; B(w, 2.9, 0.16, x, 1.45, z - d / 2, '#b5522f'); for (const s of [-1, 1]) B(0.16, 2.9, d, x + s * w / 2, 1.45, z, '#b5522f'); for (let i = 0; i < 20; i++) B(0.05, 2.9, 0.03, x - 3.8 + i * 0.4, 1.45, z - d / 2 + 0.1, '#9a4326'); for (const s of [-1, 1]) { P.push(q(at(box(w + 0.8, 0.14, 3.15).rotateX(s * 0.42), x, 3.5, z + s * 1.36), '#6b421f')); for (const y of [0.9, 2]) B(0.03, 0.1, d, x + s * (w / 2 + 0.09), y, z, '#f1e2c2'); } for (const e of [-1, 1]) P.push(q(at(new THREE.CylinderGeometry(0.01, 2.7, 1.2, 3, 1).rotateY(Math.PI).scale(1.02, 1, 0.05).rotateY(e * Math.PI / 2), x + e * (w / 2 - 0.02), 3.45, z), '#b5522f'));
     for (const s of [-w / 2 + 0.1, 0, w / 2 - 0.1]) B(0.18, 2.95, 0.18, x + s, 1.47, z + d / 2, '#f1e2c2'); B(w, 0.2, 0.2, x, 2.95, z + d / 2, '#f1e2c2'); B(w - 0.3, 0.05, d - 0.2, x, 0.03, z, '#d9b86a'); wall(x - w / 2 - 0.1, x + w / 2 + 0.1, z - d / 2 - 0.1, z - d / 2 + 0.1); for (const s of [-1, 1]) wall(x + s * w / 2 - 0.1, x + s * w / 2 + 0.1, z - d / 2, z + d / 2);
@@ -61,16 +62,18 @@ export function buildFarm() {
 }
 export function tickFarm(dt, see) {
   tickAnimals(dt); if (!G) return; seeStore(!(me.x < -70 && me.z > 24)); { const lo = tier() === 0; G.visible = see && me.x < (lo ? -12 : 12); if (still) still.children.at(-1).visible = me.x < (lo ? -46 : -26); } const near = G.visible && me.x < -48 && me.z > 13; for (const h of hens) { h.g.visible = near && has('coop') && h.i < herd().n.hen; if (h.g.visible) hen(h, dt); }
+  tickHand(dt, near);
   for (const s of beasts) {
     s.g.visible = near; if (!near) continue; s.t = (s.t || 0) + dt; if ((s.w -= dt) < 0) { s.go = s.go ? 0 : 1; s.w = s.go ? rand(2, 5) : rand(3, 9); if (s.go) s.tr = Math.atan2(rand(s.box[0], s.box[1]) - s.x, rand(s.box[2], s.box[3]) - s.z); }
-    if (s.go) { let a = s.tr - s.r; a = Math.atan2(Math.sin(a), Math.cos(a)); s.r += a * Math.min(1, dt * 2.4); const x = s.x + Math.sin(s.r) * dt * s.v, z = s.z + Math.cos(s.r) * dt * s.v, B = s.box; if (x > B[0] && x < B[1] && z > B[2] && z < B[3] && Math.hypot(x - me.x, z - me.z) > s.rad + 0.6 + (me.ride ? 1.6 : 0) && !walls.some(w => x > w[0] - s.rad && x < w[1] + s.rad && z > w[2] - s.rad && z < w[3] + s.rad) && !beasts.some(o => o !== s && Math.hypot(o.x - x, o.z - z) < o.rad + s.rad + 0.25)) { s.x = x; s.z = z; } else s.w = 0; }
+    if (s.go) { let a = s.tr - s.r; a = Math.atan2(Math.sin(a), Math.cos(a)); s.r += a * Math.min(1, dt * 2.4); const x = s.x + Math.sin(s.r) * dt * s.v, z = s.z + Math.cos(s.r) * dt * s.v, B = s.box; if (x > B[0] && x < B[1] && z > B[2] && z < B[3] && Math.hypot(x - me.x, z - me.z) > s.rad + 0.6 + (me.ride ? 1.6 : 0) && !(man && Math.hypot(x - man.x, z - man.z) < s.rad + 0.5) && !walls.some(w => x > w[0] - s.rad && x < w[1] + s.rad && z > w[2] - s.rad && z < w[3] + s.rad) && !beasts.some(o => o !== s && Math.hypot(o.x - x, o.z - z) < o.rad + s.rad + 0.25)) { s.x = x; s.z = z; } else s.w = 0; }
     s.g.position.set(s.x, s.go && !s.cow ? Math.abs(Math.sin(s.t * 7)) * 0.03 : 0, s.z); s.g.rotation.set(s.cow ? (s.go ? 0 : Math.max(0, Math.sin(s.t * 0.5)) * 0.05) : s.go ? 0 : Math.max(0, Math.sin(s.t * 1.2)) * 0.12, s.r, s.go ? Math.sin(s.t * 5) * 0.012 : 0); if (s.cow) s.g.scale.y = 1 + Math.sin(s.t * 1.6) * 0.006;
   }
 }
-export function farmUse(k) {
-  const h = S.home; if (k === 'trough') { if (h.fed === S.day) return ui.toast(t('ئەمڕۆ ئالیکت داونەتێ')); const N = herd().n, c = Math.max(500, N.sheep * 250 + N.cow * 500); if (!N.sheep && !N.cow) return ui.toast(t('هیچ ئاژەڵێک لە گەوڕەکە نییە')); if (S.money < c) return ui.toast(t('پارەت بەش ناکات'), 'bad'); S.money -= c; h.fed = S.day; h.fedN = (h.fedN || 0) + 1; h.fam = Math.min(100, h.fam + 2); sfx.mop(); buildFarm(); ui.hud(); save(); return ui.toast(t('ئالیکت بۆ ئاژەڵەکان دانا'), 'good'); }
-  if (k === 'cow') { if (h.milked === S.day) return ui.toast(t('ئەمڕۆ دۆشراوە')); if (h.fed !== S.day) return ui.toast(t('سەرەتا ئالیکی پێ بدە')); h.milked = S.day; for (let i = 0; i < herd().n.cow; i++) S.boxes.push({ id: 'milk', n: byId.milk.box, exp: S.day + 5, ...storeSpot('milk'), r: 0 }); refreshBoxes(); h.fam = Math.min(100, h.fam + 2); sfx.splash(); save(); return ui.toast(t('شیری تازە: کارتۆنێک چووە کۆگای دووکانەکە'), 'good'); }
-  if ((h.fedN || 0) >= 5) { const w = herd().n.sheep * 3000; h.fedN = 0; S.money += w; S.today.event = (S.today.event || 0) + w; sfx.note(); ui.hud(); save(); return ui.toast(t('خوریی مەڕەکانت فرۆشت: {x}', { x: iqd(w) }), 'good'); } ui.toast(t('مەڕەکان ئارامن. دوای {x} ڕۆژی ئالیک، خورییەکەیان ئامادەیە.', { x: num(5 - (h.fedN || 0)) }));
+export function farmUse(k, by) {
+  const say = (m, c) => (by ? 0 : ui.toast(m, c)), snd = f => (by ? 0 : sfx[f]());
+  const h = S.home; if (k === 'trough') { if (h.fed === S.day) return say(t('ئەمڕۆ ئالیکت داونەتێ')); const N = herd().n, c = Math.max(500, N.sheep * 250 + N.cow * 500); if (!N.sheep && !N.cow) return say(t('هیچ ئاژەڵێک لە گەوڕەکە نییە')); if (S.money < c) return say(t('پارەت بەش ناکات'), 'bad'); S.money -= c; S.today.event = (S.today.event || 0) - c; h.fed = S.day; h.fedN = (h.fedN || 0) + 1; h.fam = Math.min(100, h.fam + 2); snd('mop'); buildFarm(); ui.hud(); save(); return say(t('ئالیکت بۆ ئاژەڵەکان دانا'), 'good'); }
+  if (k === 'cow') { if (h.milked === S.day) return say(t('ئەمڕۆ دۆشراوە')); if (h.fed !== S.day) return say(t('سەرەتا ئالیکی پێ بدە')); h.milked = S.day; for (let i = 0; i < herd().n.cow; i++) S.boxes.push({ id: 'milk', n: byId.milk.box, exp: S.day + 5, ...storeSpot('milk'), r: 0 }); refreshBoxes(); h.fam = Math.min(100, h.fam + 2); snd('splash'); save(); return say(t('شیری تازە: کارتۆنێک چووە کۆگای دووکانەکە'), 'good'); }
+  if ((h.fedN || 0) >= 5) { const w = herd().n.sheep * 3000; h.fedN = 0; S.money += w; S.today.event = (S.today.event || 0) + w; snd('note'); ui.hud(); save(); return say(t('خوریی مەڕەکانت فرۆشت: {x}', { x: iqd(w) }), 'good'); } say(t('مەڕەکان ئارامن. دوای {x} ڕۆژی ئالیک، خورییەکەیان ئامادەیە.', { x: num(5 - (h.fedN || 0)) }));
 }
 export const farmLabel = k => (k === 'trough' ? (S.home.fed === S.day ? '' : t('ئالیکدان')) : k === 'cow' ? (S.home.milked === S.day ? '' : t('دۆشینی مانگا')) : (S.home.fedN || 0) >= 5 ? t('بڕینەوەی خوری') : t('سەیرکردنی مەڕەکان'));
 
@@ -94,3 +97,38 @@ function hen(h, dt) {
   h.g.position.set(h.x, 0, h.z); h.g.rotation.y = h.rot;
 }
 
+
+// ───── کرێکاری کێڵگە: کارەکانی ڕۆژ، و جووڵەی لەناو کێڵگەکەدا ─────
+const give = (id, n) => { if (n <= 0) return; const have = onShelf(id) + inBoxes(id), p = byId[id]; S.avg[id] = Math.round((S.avg[id] || p.cost) * have / (have + n)); S.boxes.push({ id, n, exp: S.day + Math.min(p.life || 5, 6), ...storeSpot(id), r: 0 }); };
+let gardenDo = null; export const setGarden = f => { gardenDo = f; };
+/** [ناو، کاتژمێر، کار]؛ ئەگەر false گەڕایەوە، دواتر هەوڵ دەداتەوە */
+const JOBS = [
+  ['ئالیک و ئاو', 8.3, () => { const h = S.home, N = herd().n; if (!has('farm') || h.fed === S.day || !(N.sheep || N.cow)) return 0; farmUse('trough', 1); return h.fed === S.day ? 1 : false; }],
+  ['دۆشینی مانگا', 9.2, () => { const h = S.home; if (!herd().n.cow || h.milked === S.day) return 0; if (h.fed !== S.day) return false; farmUse('cow', 1); return 1; }],
+  ['کۆکردنەوەی هێلکە', 9.8, () => { const n = S.home.eggs; if (!has('coop') || !n) return 0; S.home.eggs = 0; give('egg', n); buildFarm(); return 1; }],
+  ['بڕینەوەی خوری', 10.3, () => { if ((S.home.fedN || 0) < 5 || !herd().n.sheep) return 0; farmUse('flock', 1); return 1; }],
+  ['ئاودانی باخچە', 10.8, () => (has('garden') && gardenDo ? gardenDo(give) : 0)],
+];
+const log = () => (S.hand?.day === S.day ? S.hand : (S.hand = { day: S.day, n: 0, did: [] }));
+function work(all) {
+  if (!S.staff.farmer || (!all && !present('farmer'))) return; const L = log(), late = 1.4 - Math.min(1.4, crewOf('farmer').sp); let any = 0;
+  while (L.n < JOBS.length) { const [name, at, f] = JOBS[L.n]; if (!all && S.time < (at + late) * 60) break; const r = f(); if (r === false && !all) { if (!L.poor) { L.poor = 1; ui.toast(t('کرێکارەکەت پارەی ئالیکی نییە'), 'bad'); } break; } if (r) L.did.push(name); L.n++; any = 1; }
+  if (any) { refreshBoxes(); if (L.n >= JOBS.length && L.did.length && !all) ui.toast(t('کرێکارەکەت کارەکانی تەواو کرد: {x}', { x: L.did.map(q => t(q)).join('، ') }), 'good'); save(); }
+}
+addDayHook(() => work(true));
+/** قسە لەگەڵ کرێکارەکە */
+export function handTalk() { const L = log(); sfx.tap(); if (man) man.o.greetT = 1.9; ui.toast(L.did.length ? t('السلام عليكم گەورەم. ئەمڕۆ ئەمانەم کرد: {x}', { x: L.did.map(q => t(q)).join('، ') }) : t('السلام عليكم گەورەم. ئێستا دەست پێ دەکەم.'), 'good'); }
+let man = null, jobT = 0, bucket = null;
+/** بازنەی کارەکە: [x، z، ڕوو، چرکە، جۆر] */
+const ROUTE = () => [...(has('farm') ? [[-103.6, 38.7, Math.PI, 3, 'hay'], [-99.8, 38.7], [-97.5, 38.2, Math.PI, 4, 'pour'], [-95.1, 38.8], [-95, 35.2, Math.PI / 2, 3.5, 'draw'], [-95, 38.9], [-92.6, 39.3, Math.PI, 4, 'pour'], [-96.5, 44, 0, 0, 'cow'], [-92, 46]] : []), ...(has('coop') ? [[-89.2, 49.4], [-89.2, 52.6, 0.3, 4, 'pour'], [-88.4, 54.4, 0.6, 3, 'pick'], [-89.2, 49.4], [-91, 44.5]] : [])];
+function tickHand(dt, near) {
+  if ((jobT -= dt) < 0) { jobT = 1; work(); } const on = S.staff.farmer && (has('farm') || has('coop')) && present('farmer') && S.time < 21 * 60;
+  if (!man) { if (!on || !near) return; const o = person('farmer'); o.umbrella = false; o.g.traverse(q => { q.userData.keep = true; }); bucket = new THREE.Mesh(merge([part(at(cyl(0.13, 0.1, 0.2, 14), 0, -0.22), '#9aa0a4'), part(at(cyl(0.118, 0.118, 0.01, 14), 0, -0.13), '#4fb3dd'), part(at(new THREE.TorusGeometry(0.12, 0.008, 5, 16, Math.PI), 0, -0.13), '#6f757a')]), A.mat); bucket.castShadow = true; bucket.userData.keep = true; o.handL.add(bucket); o.bag2 = bucket; W.scene.add(o.g); man = { o, x: -100, z: 41, r: 0, face: 0, i: 0, t: 0 }; const m = new THREE.Mesh(box(0.8, 1.8, 0.8), new THREE.MeshBasicMaterial({ visible: false })); m.position.y = 0.9; m.userData = { type: 'hand' }; o.g.add(m); man.h = m; W.things.push(m); }
+  man.o.g.visible = !!(on && near); man.h.position.y = on ? 0.9 : -50; if (!on || !near) return; const L = ROUTE(), c = man, sp = 1.35 * dt; let mv = false;
+  if (c.t > 0) { if ((c.t -= dt) <= 0) c.i++; } else {
+    let [x, z, r, t2, k] = L[c.i %= L.length]; const cow = k === 'cow' && beasts.find(b => b.cow); if (k === 'cow') { if (!cow) { c.i++; return; } x = cow.x + Math.cos(cow.r) * 1.35; z = cow.z - Math.sin(cow.r) * 1.35; } const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+    if (d < 0.1 || (cow && d < 0.35)) { if (cow) { c.face = Math.atan2(cow.x - c.x, cow.z - c.z); c.t = 5; c.k = 'milk'; } else if (t2) { c.face = r; c.t = t2; c.k = k; } else c.i++; }
+    else { let ax = dx / d, az = dz / d; for (const b of [...beasts, { x: me.x, z: me.z, rad: 0.3 }]) { if (b === cow) continue; const ex = b.x - c.x, ez = b.z - c.z, e = Math.hypot(ex, ez), w = (b.rad || 0.4) + 0.75; if (e < w && ex * ax + ez * az > 0) { const s = ex * az - ez * ax > 0 ? -1 : 1, q = (w - e) * 1.8; ax += dz / d * s * q; az -= dx / d * s * q; } } const l = Math.hypot(ax, az); c.x += ax / l * Math.min(d, sp); c.z += az / l * Math.min(d, sp); c.face = Math.atan2(ax, az); mv = true; c.k = ''; }
+  }
+  let a = c.face - c.r; a = Math.atan2(Math.sin(a), Math.cos(a)); c.r += a * Math.min(1, dt * 7); const w = c.t > 0 && c.k ? 1 : 0; bucket.visible = c.k !== 'hay'; animate(c.o, dt, c.x, c.z, c.r, mv, 1.35, { reach: w ? 0.55 + Math.sin(c.t * 4) * 0.3 : 0, h: c.k === 'milk' || c.k === 'pour' ? 0.6 : 0.95 });
+}
