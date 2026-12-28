@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { S } from './state.js';
 import { rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft } from './assets.js';
-import { U, tier } from './look.js';
+import { phone, U, tier } from './look.js';
 
 const SKIN = ['#d8a07a', '#bd8a64', '#e6b896'], PI = Math.PI;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -163,7 +163,7 @@ function solve(s, p, pole, qOut) {
 export const eye = { x: 0, z: 0 };
 /** کەس بەناو یاریزاندا تێناپەڕێت: کەمێک لادەدات */
 export const dodge = { on: false, x: 0, z: 0, me: null };
-function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > 5) ? 1 : 0; if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
+function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > (phone ? 2.6 : 5)) || (phone && d > 6) ? 1 : 0; if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
 const tL = V(), tR = V(), pL = V(), pR = V(), qL = new THREE.Quaternion(), qR = new THREE.Quaternion();
 /** جووڵەی ڕۆیشتن و وەستان.
  *  reach ٠-١ دەست بردن، h بەرزیی شتەکە، hold کارتۆنی بە دەستەوەیە، write دەنووسێت */

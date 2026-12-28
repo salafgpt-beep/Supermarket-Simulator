@@ -129,7 +129,7 @@ export function setDaylight(min, T0 = 0) {
   U.uNight.value = night; U.uWet.value = wet; U.uRain.value = wet; U.uSnow.value = sn; U.uHW.value = W.hw; U.uD.value = W.D; U.uShop.value = W.dark ? 1 - W.dark : 1;
   const v = Math.max(-1, Math.min(1, (h - 12.2) / 6.4)), day = 1 - night; dir.set(-v * 0.62 * day + 0.12 * night, 1 - 0.3 * Math.abs(v) * day, 0.44 + 0.12 * day).normalize(); M0.sunD.value.set(-v * 1.1, Math.max(0.05, 0.85 * Math.cos(v * 1.5)), 0.9); placeSun();
   const dk = 1 - W.dark * 0.78; sun.color.copy(WHITE).lerp(GOLD, warm * 0.75).lerp(COOL, dull * 0.8).lerp(LAMP, night); sun.intensity = (0.55 + 1.95 * g0 * (1 - dull * 0.55) + night * 0.55) * dk; hemi.intensity = (hemi.userData.lite || 1) * ((0.98 + 0.12 * k + dull * 0.4 + night * 0.12) * dk); hemi.color.setRGB(0.96 - 0.1 * (1 - night) * (1 - warm), 0.95, 0.94 + 0.08 * (1 - night) * (1 - warm)).lerp(LAMP, night * 0.8); W.scene.environmentIntensity = (0.46 + night * 0.06) * dk;
-  W.scene.fog.color.copy(U.uLow.value).multiplyScalar(0.96); W.scene.fog.near = dull ? 26 : 60; W.scene.fog.far = dull ? 210 - wet * 40 : 340; nightShine(W.dark ? night * 0.2 : night); sunPatch(dull, k);
+  W.scene.fog.color.copy(U.uLow.value).multiplyScalar(0.96); { const F = W.haze ? [[22, 56], [40, 98], [55, 155]][tier()] : null; W.scene.fog.near = F ? F[0] : dull ? 26 : 60; W.scene.fog.far = F ? F[1] : dull ? 210 - wet * 40 : 340; } nightShine(W.dark ? night * 0.2 : night); sunPatch(dull, k);
   if (signMat) signMat.emissiveIntensity = 0.12 + night * 0.95 * (W.dark ? 0.1 : 1);
   if (lamps && W.dark) lamps.color.setRGB(0.12, 0.11, 0.1); else if (lamps) lamps.color.setRGB(1.1 + night * 2.4, 0.95 + night * 1.75, 0.6 + night * 0.9);
 }
@@ -502,7 +502,7 @@ export function refreshGoods() {
     if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - (s.kind === 'counter' ? 0.035 : 0.082), L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); if (s.kind === 'counter') M.multiply(new THREE.Matrix4().makeScale(0.75, 0.6, 1)); G.tags.setMatrixAt(G.tags.count++, M); }
     for (let i = 0; i < n - (s.air || 0) && G.items.count < 420; i++) { const l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); G.items.setMatrixAt(G.items.count++, M); }
   }
-  for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = goodsOn && m.count > 0; m.instanceMatrix.needsUpdate = true; }
+  for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = (m === goods[k].tags ? tagsOn : goodsOn) && m.count > 0; m.instanceMatrix.needsUpdate = true; }
 }
 export function refreshBoxes() {
   for (const m of W.boxes) W.scene.remove(m);
@@ -540,5 +540,5 @@ export function setShadows(q) { hemi.userData.lite = !lite() ? 1 : q ? 2.75 : 1.
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
 /** کاڵای سەر ڕەفەکان لە دوورەوە نابینرێن، بۆیە ناکێشرێن */
-let goodsOn = true; export const seeGoods = on => { if (on === goodsOn) return; goodsOn = on; for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) m.visible = on && m.count > 0; };
+let goodsOn = true, tagsOn = true; export const seeGoods = (on, tags = on) => { if (on === goodsOn && tags === tagsOn) return; goodsOn = on; tagsOn = tags; for (const k in goods) { goods[k].items.visible = on && goods[k].items.count > 0; goods[k].tags.visible = tags && goods[k].tags.count > 0; } };
 export const seeStore = on => { if (store && store.visible !== on) store.visible = on; };

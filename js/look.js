@@ -41,10 +41,10 @@ export const ratio = () => { const d = Math.min(devicePixelRatio || 1, 3), t = t
 const mats = new Set();
 export function applyTier() { const q = shade(); for (const m of mats) if (m.defines.TIER !== q) { m.defines.TIER = q; m.needsUpdate = true; } }
 /** تۆمارکردنی خێراییی هەر وێنەیەک؛ هەر کاتێک قورس بوو، یەک پلە سووکتر دەبێت. true: پێویستە شاشە ڕێک بخرێتەوە */
-let n = 0, sum = 0, good = 0, hold = 1, calm = 0;
+let slow = 0, n = 0, sum = 0, good = 0, hold = 1, calm = 0;
 export function measure(ms) {
   if (document.hidden || ms > 700) return false; n++; sum += ms; if (sum < 900 || n < 6) return false; const a = sum / n; n = sum = 0;
-  if (S.gfx !== 'auto') { if (hold-- > 0 || a < 30 || Q.fit <= 0.72) return false; Q.fit = Math.max(0.7, Q.fit * 0.88); hold = 2; return true; } if (hold-- > 0) return false; const q0 = Q.scale, min = [0.62, 0.66, 0.6][Q.auto];
+  if (S.gfx !== 'auto') { if (hold-- > 0 || a < 30) return false; if (Q.fit <= 0.72) { if (!phone || a < 42 || S.gfx === 'low' || ++slow < 3) return false; slow = 0; S.gfx = 'auto'; Q.auto = 0; Q.scale = 0.7; keep(); return 2; } Q.fit = Math.max(0.7, Q.fit * 0.88); hold = 2; return true; } if (hold-- > 0) return false; const q0 = Q.scale, min = [phone ? 0.5 : 0.62, 0.66, 0.6][Q.auto];
   if (a > 23) { good = 0; if (Q.scale > min + 0.01) Q.scale = Math.max(min, Q.scale * Math.max(0.62, Math.min(0.9, Math.sqrt(18 / a)))); else if (Q.auto > 0) { Q.auto--; Q.scale = 0.8; next = null; } else return false; hold = 1; calm = 12; keep(); return true; }
   // خێرا بوو: وردی کەم کەم زیاد دەبێت. پلەی بەرزتر تەنها لە کردنەوەی داهاتوودا دادەنرێت تا لەناو یاریدا نەوەستێت
   if (a < 17.8 && calm-- <= 0 && ++good > 4) { good = 0; if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale + 0.08); hold = 1; } else if (Q.auto < (phone ? 1 : 2) && next === null) { next = Q.auto + 1; } keep(); return Q.scale !== q0; } return false;
