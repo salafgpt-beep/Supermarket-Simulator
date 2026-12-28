@@ -16,7 +16,7 @@ export function startShift() {
 }
 function shop() {
   flat(14, 12, T.tile || T.wood, '#efe6d2', 0, 0, -3); const K = kit(), q = (w, h, d, x, y, z, c) => K.q(w, h, d, x, y, z, c), P = [];
-  for (const s of [-1, 1]) { P.push(tint(at(box(0.1, 3.4, 12), s * 5, 1.7, -3), '#f7ecd2')); } K.into(put(new THREE.Group())); put(mesh(merge(P), T.plaster, false)); const F = kit(), f = (...a) => F.q(...a);
+  for (const s of [-1, 1]) { P.push(tint(at(box(0.1, 3.4, 12), s * 5, 1.7, -3), '#f7ecd2')); } P.push(tint(at(box(10, 0.06, 12), 0, 3.42, -3), '#fffaf0')); K.into(put(new THREE.Group())); put(mesh(merge(P), T.plaster, false)); const F = kit(), f = (...a) => F.q(...a);
   // پێشەوە: شووشە و دەرگا
   f(10, 0.5, 0.12, 0, 3.15, -8, '#1f6f6b'); for (const x of [-5, -2.6, -0.8, 0.8, 2.6, 5]) f(0.09, 3, 0.1, x, 1.5, -8, '#2b3238'); f(10, 0.12, 0.12, 0, 0.06, -8, '#2b3238'); { const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.9), new THREE.MeshBasicMaterial({ color: '#bfe3f0' })); put(m, 0, 1.5, -8.08); }
   // ڕەفەکانی هەردوو لا

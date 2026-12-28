@@ -13,6 +13,7 @@ import { natural, tag, TAG } from './look.js';
 import { tree } from './world.js';
 import { fleetModel } from './fleet.js';
 import { person, animate } from './people.js';
+import { goInside, hasInside } from './inside.js';
 
 const M = 1e6;
 /** k: شێوەی بینا، goods: کاڵاکان کە ٪٣٥ هەرزانتر دەبن، inc: داهاتی ڕۆژانە، mon: خەرجی مانگانە، days: ڕۆژی دروستکردن، n: چەند جار */
@@ -63,7 +64,7 @@ export function act(v, d) {
   sfx.truck(); save(); ui.hud(); ui.pc(); ui.toast(t('{x}: دروستکردن دەستی پێ کرد', { x: t(w.name) }), 'good');
 }
 addDayHook(r => {
-  if (S.week) return; let v = 0; for (const k in WORKS) { v += daily(k) * (0.88 + Math.random() * 0.24); const next = S.day + 1; for (const d of E()[k] || []) if (d === next) { sms(t('{x} تەواو بوو! دەتوانیت سەردانی بکەیت', { x: t(WORKS[k].name) })); if (WORKS[k].b) baraka(WORKS[k].b, 'سەدەقەی جاریە'); } }
+  if (S.week) return; let v = 0; for (const k in WORKS) { v += daily(k) * (0.88 + Math.random() * 0.24) + (S.insp?.[k] === S.day && built(k) ? (WORKS[k].inc || 0) * 0.15 : 0); const next = S.day + 1; for (const d of E()[k] || []) if (d === next) { sms(t('{x} تەواو بوو! دەتوانیت سەردانی بکەیت', { x: t(WORKS[k].name) })); if (WORKS[k].b) baraka(WORKS[k].b, 'سەدەقەی جاریە'); } }
   v = Math.round(v / 250) * 250; if (v) { S.money += v; r.branch += v; } if (built('villa')) S.home.fam = clamp(S.home.fam + 1, 0, 100); const h = built('well') + built('house') + built('mosque') * 2 + built('hospital') * 2; if (h) baraka(Math.min(3, Math.ceil(h / 3))); if (v > 0) sms(t('قازانجی کار و کارگەکانت: {x}', { x: iqd(v) })); setTimeout(syncOwn);
 });
 
@@ -95,6 +96,6 @@ export function visit(k, bg) {
     if (k === 'villa' || k === 'hill') { for (let i = 0; i < 15; i++) { const a = i * 0.419 + 0.1, h = 24 + (i * 13) % 22, c = Math.cos(a) * 92, z = Math.sin(a) * 92; Q2.push(part(at(new THREE.ConeGeometry(30, h, 9, 3), c, h / 2 - 2, z), ['#6f8f5a', '#7d8a72', '#5f8050'][i % 3])); if (h > 36) Q2.push(part(at(new THREE.ConeGeometry(7.4, h * 0.25, 9), c, h * 0.885 - 2, z), '#f4f6f6')); } for (let i = 0; i < 10; i++) tree(Q2, -16 + (i % 2) * 3.6, -9 + i * 1.9); for (let i = 0; i < 5; i++) Q2.push(part(at(box(3, 0.1, 0.8), -2.5 + i * 0.02, 0.05, 6 + i * 1.2), '#d9d3c4')); put(mesh(merge(Q2), A.outMat)); }
     const folk = done ? (k === 'villa' || k === 'hill' ? ['women', 'son0', 'son1'] : k === 'field' ? ['men', 'elders'] : w.g === 'h' ? ['elders', 'men', 'kids', 'women', 'men'] : k === 'mall' || w.g === 'c' ? ['men', 'women', 'kids', 'elders', 'men', 'women'] : ['stocker', 'courier', 'men']) : ['stocker', 'courier']; const walkers = folk.map((q, i) => { const o = person(q); o.umbrella = false; o.x = (i - folk.length / 2) * 2.6; o.z = (k === 'mall' ? 16 : k === 'well' ? 3.4 : k === 'field' ? 11 : 8) + (i % 3) * 1.1; o.d = i % 2 ? 1 : -1; o.v = 0.7 + (i % 3) * 0.2; o.stop = k === 'well'; put(o.g); return o; });
     const move = dt => { for (const o of walkers) { if (!o.stop) { o.x += o.d * o.v * dt; if (Math.abs(o.x) > 9) o.d = -Math.sign(o.x); } const rot = o.stop ? Math.atan2(-o.x, -o.z) : o.d > 0 ? Math.PI / 2 : -Math.PI / 2; o.g.position.set(o.x, 0, o.z); o.g.rotation.y = rot; animate(o, dt, o.x, o.z, rot, !o.stop, o.v); } };
-    title(t(w.name), bg ? '' : done ? t('تەواو بووە') : t('لە دروستکردندایە، {x} ڕۆژ ماوە', { x: num((d || S.day) - S.day) })); if (!bg) buttons([[t('گەڕانەوە'), () => { H.fade(() => { closeStage(); H.play(); H.cut(); }); }, null, 'go']]); let a = 0.5; s.tick = dt => { move(dt); a += dt * 0.13; const q = Math.sin(a) * 0.75; look(Math.sin(q) * R, k === 'well' ? 6 : 13, Math.cos(q) * R, 0, k === 'well' ? 1.6 : 4.5, 0); }; s.tick(0); bg?.(() => H.fade(() => { closeStage(); H.play(); H.cut(); }));
+    title(t(w.name), bg ? '' : done ? t('تەواو بووە') : t('لە دروستکردندایە، {x} ڕۆژ ماوە', { x: num((d || S.day) - S.day) })); if (!bg) buttons([...(done && hasInside(w) ? [[t('چوونە ژوورەوە'), () => { H.fade(() => { closeStage(); goInside(k, w, f => H.fade(() => { f(); H.play(); H.cut(); })); }); }, null, 'big']] : []), [t('گەڕانەوە'), () => { H.fade(() => { closeStage(); H.play(); H.cut(); }); }, null, 'go']]); let a = 0.5; s.tick = dt => { move(dt); a += dt * 0.13; const q = Math.sin(a) * 0.75; look(Math.sin(q) * R, k === 'well' ? 6 : 13, Math.cos(q) * R, 0, k === 'well' ? 1.6 : 4.5, 0); }; s.tick(0); bg?.(() => H.fade(() => { closeStage(); H.play(); H.cut(); }));
   });
 }
