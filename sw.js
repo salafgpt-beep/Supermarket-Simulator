@@ -1,6 +1,6 @@
 // Service Worker: یارییەکە بەتەواوی بە ئۆفلاین کاردەکات.
 // هەر کاتێک فایلێکت گۆڕی، ژمارەی VERSION زیاد بکە تا وەشانە نوێیەکە بگاتە یاریزانەکان.
-const VERSION = 'market-v74';
+const VERSION = 'market-v75';
 const VOICE_SET = '10';      // ئەگەر دەنگی ڕستەیەکی کۆنت گۆڕی، ئەمە زیاد بکە تا دەنگە کۆنەکە لە مۆبایلی یاریزانەکان نەمێنێتەوە
 const FILES = [
   'manifest.json', 'css/style.css', 'js/assets.js',

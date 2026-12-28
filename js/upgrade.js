@@ -1,11 +1,11 @@
 // ───────── گەورەبوونی دووکان: کاشێری دووەم، پارکینگ، نهۆمی دووەم (فرۆشتنی بە کۆ) ─────────
 import * as THREE from '../vendor/three.module.min.js';
-import { S, save, crewOf, present, costNow, avgCost, unlocked, addDayHook } from './state.js';
+import { S, save, crewOf, present, costNow, avgCost, unlocked, addDayHook, canPlace, addTo, newFixture } from './state.js';
 import { t } from './i18n.js';
-import { byId, num, iqd, r250, rand, pick, STYLES } from './data.js';
+import { byId, num, iqd, r250, rand, pick, STYLES, FLOORS, WALLS_C } from './data.js';
 import { A, part, merge, at, box, cyl, ball, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint } from './textures.js';
-import { W, SIDE, kit, mesh, wall, hit, lampAt, board, inStore } from './world.js';
+import { W, SIDE, kit, mesh, wall, hit, lampAt, board, inStore, stairK, autoSpot, refreshGoods } from './world.js';
 import { car } from './street.js';
 import { person, animate } from './people.js';
 import { me, cut } from './player.js';
@@ -54,38 +54,49 @@ export function tickLot(dt) {
 export function clearLot() { for (const q of slots) if (q.s) { W.scene.remove(q.o); Object.assign(q, { s: '', o: null }); } }
 
 // ───── قاتی دووەم: جل و پێڵاو و نوسینگە. ژێرزەمین: کۆگای گەورەی کۆ ─────
-const Y = 4.72, YB = -4.1, PAL = 16, MAXC = 6, ST = 10, SMAX = 12; let F2 = null, B1 = null, rects = [], hits = [], rB = [], hB = [], stackG = null, clothG = null, crowd = [], crowdB = [], sale = 20, buy = 8;
-const f2 = () => { const f = (S.f2 ??= { pal: [], sold: 0 }); while (f.pal.length < PAL) f.pal.push({ id: null, n: 0 }); f.st ??= []; while (f.st.length < ST) f.st.push({ id: null, n: 0 }); return f; };
+const Y = 4.72, YB = -4.1, PAL = 16, MAXC = 6; let F2 = null, B1 = null, rects = [], hits = [], rB = [], hB = [], stackG = null, crowdB = [], sale = 20;
+const f2 = () => { const f = (S.f2 ??= { pal: [], sold: 0 }); while (f.pal.length < PAL) f.pal.push({ id: null, n: 0 }); return f; };
 const palAt = i => { const n = PAL / 2, w = W.hw * 2 - 1.6; return [-W.hw + 0.8 + (i % n + 0.5) * w / n, i < n ? -W.D + 1.2 : -W.D / 2 - 0.6]; };
-/** شوێنی دەستگاکانی جل: دوو ڕیز */
-const stAt = i => { const n = ST / 2, w = W.hw * 2 - 2.4; return [-W.hw + 1.2 + (i % n + 0.5) * w / n, i < n ? -W.D + 0.95 : -W.D / 2 - 1.3, i < n]; };
 const inR = (R, x, z) => x > -W.hw + 0.35 && x < W.hw - 0.4 && z > -W.D + 0.35 && z < -0.4 && !R.some(r => x > r[0] - 0.28 && x < r[1] + 0.28 && z > r[2] - 0.28 && z < r[3] + 0.28);
-LV[1] = { y: Y, hits: () => hits, show: on => { if (F2) F2.visible = !!on; }, can: (x, z) => inR(rects, x, z) }; LV[4] = { y: YB, hits: () => hB, show: on => { if (B1) B1.visible = !!on; }, can: (x, z) => inR(rB, x, z) };
-/** ناوەندی پلیکانە پێچاوەکە */
-export const spiral = () => (up('floor2') ? { x: W.hw - 1.05, z: -1.25 } : null);
-Object.assign(LINKS, { s_up: { fl: 1, label: 'سەرکەوتن بۆ قاتی دووەم', to: () => ({ x: W.hw - 2.5, z: -1.5, yaw: Math.PI / 2, pitch: -0.08 }) }, s_down: { fl: 0, label: 'دابەزین بۆ دووکان', to: () => ({ x: W.hw - 2.3, z: -1.4, yaw: Math.PI / 2, pitch: -0.05 }) } });
+const onStair = (x, z) => { const p = W.stair; return !!p && x > p.x0 + 0.22 && x < W.hw - 0.32 && z > p.zt - 0.4 && z < p.zf - 0.1; };
+LV[1] = { y: Y, hits: () => [...hits, ...W.upHits], show: () => {}, can: (x, z) => onStair(x, z) || (inR(rects, x, z) && !W.upWalls.some(q => x > q.x0 - 0.26 && x < q.x1 + 0.26 && z > q.z0 - 0.26 && z < q.z1 + 0.26)) }; LV[4] = { y: YB, hits: () => hB, show: on => { if (B1) B1.visible = !!on; }, can: (x, z) => inR(rB, x, z) };
 function room(y, H, floorC, wallC, vis) {
-  const { hw, D } = W, g = new THREE.Group(), pl = []; g.position.y = y; g.visible = vis; for (const s of [-1, 1]) pl.push(tint(at(box(0.04, H, D), s * (hw - 0.02), H / 2, -D / 2), wallC)); pl.push(tint(at(box(hw * 2, H, 0.04), 0, H / 2, -D + 0.02), wallC)); if (y < 0) pl.push(tint(at(box(hw * 2, H, 0.04), 0, H / 2, -0.22), wallC)); pl.push(tint(at(box(hw * 2, 0.04, D), 0, H, -D / 2), '#fffaf0')); g.add(mesh(merge(pl), T.plaster, false));
-  const f = new THREE.Mesh(tint(at(new THREE.PlaneGeometry(hw * 2, D).rotateX(-Math.PI / 2), 0, 0.005, -D / 2), floorC, 'grain'), y < 0 ? T.pave : T.wood); f.receiveShadow = true; g.add(f); return g;
+  const { hw, D } = W, g = new THREE.Group(), pl = [], p = y > 0 && W.stair; g.position.y = y; g.visible = vis; for (const s of [-1, 1]) pl.push(tint(at(box(0.04, H, D), s * (hw - 0.02), H / 2, -D / 2), wallC)); pl.push(tint(at(box(hw * 2, H, 0.04), 0, H / 2, -D + 0.02), wallC)); if (y < 0) pl.push(tint(at(box(hw * 2, H, 0.04), 0, H / 2, -0.22), wallC)); g.add(mesh(merge(pl), T.plaster, false));
+  { const u = g.userData.top = new THREE.Group(); u.add(mesh(tint(at(box(hw * 2, 0.04, D), 0, H, -D / 2), '#fffaf0'), T.plaster, false)); if (y > 0) { const K = kit(); K.wg(at(box(hw * 2, 0.05, D), 0, H - 0.05, -D / 2), '#c08a4e'); for (let z = -0.7; z > -D; z -= 1.3) K.w(hw * 2, 0.16, 0.14, 0, H - 0.15, z, '#a06a38'); for (const s of [-1, 1]) K.w(0.18, 0.2, D, s * hw / 2, H - 0.3, -D / 2, '#8a5a30'); const q = new THREE.Group(); K.into(q, false); u.add(q); } g.add(u); } const F0 = FLOORS[S.look.floor] || FLOORS[0], m = y < 0 ? T.pave : { tile: T.floor, wood: T.wood, pave: T.pave }[F0[1]], fl = (a, b, c, d) => tint(at(new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2), (a + b) / 2, 0.005, (c + d) / 2), y < 0 ? floorC : F0[2], y < 0 || F0[1] === 'wood' ? 'grain' : true);
+  const f = new THREE.Mesh(merge(p ? [fl(-hw, p.x0 - 0.04, -D, 0), fl(p.x0 - 0.04, hw, p.zh, 0), fl(p.x0 - 0.04, hw, -D, p.zt)] : [fl(-hw, hw, -D, 0)]), m); f.receiveShadow = true; g.add(f); return g;
 }
 const tools = (g, R, L) => { const K = kit(), a = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; }; return { K, a, box3: (w, h, d, x, y, z, data) => { const m = new THREE.Mesh(box(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.userData = data; a(m, x, y, z); L.push(m); }, W2: (x, z, p, q) => R.push([x - p, x + p, z - q, z + q]), end: () => { const o = new THREE.Group(); K.into(o); g.add(o); g.updateMatrixWorld(true); } }; };
 const liftDoor = (K, box3, lx, z) => { K.q(0.1, 2.3, 1.5, lx, 1.15, z, '#8d9296'); for (const s of [-0.34, 0.34]) K.q(0.12, 2.1, 0.64, lx - 0.03, 1.06, z + s, '#c9cdd0'); K.q(0.04, 0.16, 0.1, lx - 0.06, 1.2, z + 0.88, '#f0a62e'); box3(0.6, 2.3, 1.7, lx, 1.15, z, { type: 'lift' }); };
-/** پلیکانەی ئاسنی پێچاو */
-function spiralBody(K, x, z, h, turn = 1.25) { const n = Math.round(h / 0.2), c = '#2b3238'; K.p(at(cyl(0.055, 0.055, h + 0.9, 12), x, (h + 0.9) / 2, z), c); for (let i = 0; i < n; i++) { const a = i / n * turn * Math.PI * 2 + Math.PI * 0.75; K.p(box(0.78, 0.04, 0.3).translate(0.44, 0, 0).rotateY(-a).translate(x, (i + 1) * h / n, z), i % 2 ? '#a8703f' : '#9a6234'); K.p(at(cyl(0.012, 0.012, 0.85, 5), x + Math.cos(a) * 0.8, (i + 1) * h / n + 0.42, z + Math.sin(a) * 0.8), c); } const P = new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => { const a = i / n * turn * Math.PI * 2 + Math.PI * 0.75; return new THREE.Vector3(x + Math.cos(a) * 0.8, (i + 1) * h / n + 0.86, z + Math.sin(a) * 0.8); })); K.p(new THREE.TubeGeometry(P, 40, 0.024, 6), '#7a4c26'); }
+/** پلیکانەی دار: پلە، دەستگرە، دیواری لاوە و تابلۆ */
+function stairBody(add) {
+  const p = W.stair, K = kit(), g = new THREE.Group(), n = 24, run = (p.zf - p.zt) / n, rise = p.y / n, w = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2, H = W.CEIL;
+  for (let i = 0; i < n; i++) { const z = p.zf - (i + 0.5) * run, y = (i + 1) * rise; K.w(w, 0.05, run + 0.04, cx, y - 0.025, z + 0.01, i % 2 ? '#b9804a' : '#ad7541'); K.q(w - 0.04, rise, 0.02, cx, y - rise / 2 - 0.02, z + run / 2 - 0.01, '#f4ead6'); K.q(w - 0.3, 0.012, 0.03, cx, y + 0.002, z + run / 2, '#5a3c22'); }
+  // دیواری لا: سێگۆشەیەکی گەچ، و لێواری دار
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(p.zf - p.zt, 0); sh.lineTo(p.zf - p.zt, Math.min(H, p.y)); sh.lineTo((p.zf - p.zt) * H / p.y, H); sh.closePath(); const tri = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }).rotateY(Math.PI / 2).translate(p.x0 - 0.07, 0, p.zf); g.add(mesh(tint(tri, '#fff3dc'), T.plaster)); K.q(w, H, 0.06, cx, H / 2, p.zt + 0.03, '#f4e6c8');
+  const len = Math.hypot(p.zf - p.zt, p.y), a = Math.atan2(p.y, p.zf - p.zt), mz = (p.zf + p.zt) / 2; K.wg(at(box(0.1, 0.2, len).rotateX(a), p.x0 - 0.035, p.y / 2 + 0.02, mz), '#7a4c26'); for (const x of [p.x0 - 0.035]) K.p(at(cyl(0.03, 0.03, len, 10).rotateX(Math.PI / 2).rotateX(a), x, p.y / 2 + 0.95, mz), '#6b421f'); for (let i = 0; i <= n; i += 2) { const z = p.zf - i * run, y = i * rise; K.q(0.025, 0.9, 0.025, p.x0 - 0.035, y + 0.48, z, '#2b3238'); } for (const z of [p.zf]) { K.w(0.13, 1.2, 0.13, p.x0 - 0.035, 0.6, z, '#7a4c26'); K.p(at(ball(0.09, 12, 9), p.x0 - 0.035, 1.27, z), '#c98a35'); }
+  // دیوارەکانی کونەکە لەنێوان بنمیچ و زەوی سەرەوە
+  K.q(0.07, p.y - H + 0.3, p.zh - p.zt + 0.1, W.hw - 0.02, (p.y + H) / 2, (p.zh + p.zt) / 2, '#f6ecd6'); K.q(0.07, p.y - H + 0.02, p.zh - p.zt, p.x0 - 0.03, (p.y + H) / 2, (p.zh + p.zt) / 2, '#efe2c6'); for (const z of [p.zh, p.zt]) K.q(w + 0.1, p.y - H + 0.02, 0.07, cx, (p.y + H) / 2, z, '#efe2c6'); K.into(g); add(g);
+  const z0 = p.zt - 0.05; wall(p.x0 - 0.1, p.x0 + 0.02, z0, p.zf - 0.02); wall(p.x0 - 0.1, W.hw, z0 - 0.1, z0 + 0.02);
+  const [c, q] = canvas(1024, 256); q.fillStyle = '#1f6f6b'; q.beginPath(); q.roundRect(4, 4, 1016, 248, 40); q.fill(); q.strokeStyle = '#e9c46a'; q.lineWidth = 9; q.beginPath(); q.roundRect(18, 18, 988, 220, 30); q.stroke(); q.fillStyle = '#fff6dc'; fitText(q, t('قاتی سەرەوە: کاڵای زیاتر'), 580, 134, 800, 118); q.strokeStyle = '#ffd24a'; q.lineWidth = 18; q.lineCap = 'round'; q.beginPath(); q.moveTo(100, 180); q.lineTo(100, 78); q.moveTo(62, 116); q.lineTo(100, 76); q.lineTo(138, 116); q.stroke();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.575), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.6, transparent: true })); m.rotation.y = -Math.PI / 2; add(m, p.x0 - 0.08, 1.3, p.zt + 1.45);
+}
+/** کۆنەکان: جلی سەر دەستگاکان و ڕەفە سەرەتاییەکان دەگوازرێنەوە بۆ قاتی نوێ */
+function openUp() {
+  if (S.f2u) return; S.f2u = 1; for (const k of ['shelf', 'shelf', 'fridge', 'wear', 'shelf', 'shelf']) { const s = autoSpot(k, 1); if (s) S.fixtures.push({ ...newFixture(k, s.x, s.z, s.r), fl: 1 }); }
+  for (const s of S.f2?.st || []) { if (!s.id) continue; let n = s.n; const p = byId[s.id]; for (const f of S.fixtures) if (f.fl) for (const q of f.slots) while (n > 0 && p.zones.includes(f.kind) && !canPlace(f.kind, q, s.id)) { addTo(q, s.id, S.day + (p.life || 400)); n--; } if (n > 0) S.boxes.push({ id: s.id, n, exp: S.day + (p.life || 400), y: 0, r: 0, x: 0, z: -99 }); s.id = null; s.n = 0; }
+}
 export function buildUp(add) {
-  rects = []; hits = []; rB = []; hB = []; F2 = B1 = null; stackG = clothG = null; const { hw, D } = W; if (up('floor2') && !S.f2v) { S.f2v = 1; if (S.f2?.pal?.some(p => p.n)) (S.up ??= {}).depot = 1; }      // کۆی پێشوو دەچێتە کۆگای ژێرزەمین
+  rects = []; hits = []; rB = []; hB = []; F2 = B1 = null; stackG = null; const { hw, D } = W; if (up('floor2') && !S.f2v) { S.f2v = 1; if (S.f2?.pal?.some(p => p.n)) (S.up ??= {}).depot = 1; }      // کۆی پێشوو دەچێتە کۆگای ژێرزەمین
   if (up('floor2')) {
-    const sp = spiral(); { const K = kit(), g = new THREE.Group(); spiralBody(K, sp.x, sp.z, 3.7); K.p(at(cyl(0.98, 0.98, 0.03, 30), sp.x, W.CEIL - 0.3, sp.z), '#1c1f24'); K.p(at(new THREE.TorusGeometry(0.98, 0.04, 8, 30).rotateX(Math.PI / 2), sp.x, W.CEIL - 0.31, sp.z), '#7a4c26'); K.into(g); add(g); wall(sp.x - 0.8, sp.x + 0.95, sp.z - 0.8, sp.z + 0.85); hit(box(1.9, 2.2, 1.9), sp.x, 1.1, sp.z, { type: 'stairs', ref: 's_up' }); board(add, 'قاتی دووەم: جل و پێڵاو', sp.x - 1.0, 2.45, sp.z, 1.5); }
-    const g = F2 = room(Y, 3.1, '#c69a68', '#f7ecd2', me.fl === 1); add(g, 0, Y, 0); const { K, a, box3, W2, end } = tools(g, rects, hits);
-    // دەستگای جل و پێڵاو
-    for (let i = 0; i < ST; i++) { const [x, z, back] = stAt(i); K.w(1.9, 0.05, 0.62, x, 0.78, z, '#cf9a64'); K.w(1.9, 0.05, 0.62, x, 0.3, z, '#cf9a64'); for (const u of [-0.92, 0.92]) for (const v of [-0.27, 0.27]) K.w(0.05, 0.78, 0.05, x + u, 0.39, z + v, '#8a5a30'); for (const u of [-0.92, 0.92]) K.p(at(cyl(0.018, 0.018, 1.25, 8), x + u, 1.4, z - 0.24), '#8d9296'); K.p(at(cyl(0.016, 0.016, 1.86, 8).rotateZ(Math.PI / 2), x, 2.02, z - 0.24), '#8d9296'); W2(x, z, 0.98, 0.34); box3(2, 2.1, 0.9, x, 1.05, z + 0.05, { type: 'stand', ref: i }); }
+    openUp(); stairBody(add); const p = W.stair, g = F2 = W.F2 = room(Y, 3.1, '#c69a68', (WALLS_C[S.look.wall] || WALLS_C[0])[1], !!W.upOn); add(g, 0, Y, 0); const { K, a, box3, W2, end } = tools(g, rects, hits);
     // نوسینگەکەت: دیواری شووشە، مێز، کورسی، قاسە و کتێبخانە
     const ox = -hw + 4.4, oz = -4.3, gl = new THREE.MeshStandardMaterial({ color: '#c4dde3', transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }); for (const [w, x, z, r] of [[4.1, ox, -2.25, 1], [2.9, -hw + 1.45, oz, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.3), gl); m.rotation.y = r ? Math.PI / 2 : 0; a(m, x, 1.25, z); for (const y of [0.06, 2.42]) r ? K.q(0.06, 0.09, w, x, y, z, '#2b3238') : K.q(w, 0.09, 0.06, x, y, z, '#2b3238'); for (let i = 0; i <= 3; i++) r ? K.q(0.05, 2.4, 0.05, x, 1.2, z - w / 2 + i * w / 3, '#2b3238') : K.q(0.05, 2.4, 0.05, x - w / 2 + i * w / 3, 1.2, z, '#2b3238'); } rects.push([ox - 0.05, ox + 0.05, -4.3, -0.2], [-hw, -hw + 2.9, oz - 0.05, oz + 0.05]);
     { const x = -hw + 1.5, z = -2.0; K.w(0.8, 0.76, 1.9, x, 0.38, z, '#6b3a1e'); K.w(0.92, 0.06, 2.02, x, 0.79, z, '#8a5230'); K.q(0.05, 0.36, 0.56, x - 0.05, 1.06, z - 0.3, '#22242a'); K.q(0.12, 0.12, 0.08, x - 0.05, 0.86, z - 0.3, '#22242a'); K.q(0.28, 0.02, 0.2, x + 0.1, 0.83, z + 0.4, '#f4efe2'); K.p(at(cyl(0.05, 0.04, 0.1, 12), x + 0.15, 0.87, z + 0.75), '#fff6e6'); W2(x, z, 0.46, 1.02); box3(1.2, 1.5, 2.1, x, 0.8, z, { type: 'computer' }); const c = x - 0.85; K.q(0.55, 0.1, 0.56, c, 0.5, z, '#26272b'); K.q(0.1, 0.75, 0.54, c - 0.27, 0.92, z, '#26272b'); K.p(at(cyl(0.04, 0.04, 0.42, 8), c, 0.25, z), '#8d9296'); K.p(at(cyl(0.28, 0.3, 0.04, 16), c, 0.03, z), '#3a3f45');
       F.carpet(a, 2.4, 3.2, -hw + 2.3, -2.2); F.lowSofa(K, ox - 0.62, -2.2, 2.4, -Math.PI / 2, '#1f6f6b', '#e2b579'); W2(ox - 0.6, -2.2, 0.42, 1.25); K.q(0.6, 0.8, 0.6, -hw + 0.45, 0.4, -3.85, '#4b5157'); K.p(at(cyl(0.1, 0.1, 0.05, 16).rotateZ(Math.PI / 2), -hw + 0.77, 0.45, -3.85), '#c9cdd0'); W2(-hw + 0.4, -3.85, 0.4, 0.38); F.painting(K, q => at(q.rotateY(Math.PI / 2), -hw + 0.03, 1.75, -2.0), 1.2, 0.8); board(a, 'نوسینگەی بەڕێوەبەر', -hw + 1.45, 2.65, oz - 0.06, 2.2); const bk = g.children.at(-1); bk.rotation.y = Math.PI; }
-    // کونی پلیکانەکە
-    K.p(at(cyl(0.98, 0.98, 0.02, 30), sp.x, 0.015, sp.z), '#1c1f24'); for (let i = 0; i < 22; i++) { const q = i / 22 * Math.PI * 2; if (q > 2.7 && q < 3.6) continue; K.p(at(cyl(0.014, 0.014, 0.9, 5), sp.x + Math.cos(q) * 0.98, 0.45, sp.z + Math.sin(q) * 0.98), '#2b3238'); } K.p(at(new THREE.TorusGeometry(0.98, 0.025, 6, 30, 5.3).rotateX(Math.PI / 2).rotateY(0.47 + Math.PI), sp.x, 0.92, sp.z), '#7a4c26'); K.p(at(cyl(0.055, 0.055, 1.0, 12), sp.x, 0.5, sp.z), '#2b3238'); W2(sp.x, sp.z, 0.85, 0.85); box3(1.9, 1.6, 1.9, sp.x, 0.8, sp.z, { type: 'stairs', ref: 's_down' }); liftDoor(K, box3, hw - 0.1, -3.7);
-    for (const x of [-hw / 2, hw / 2]) for (let z = -5.5; z > -D + 1; z -= 3.6) lampAt(a, x, 2.35, z); board(a, 'جل و پێڵاو', 0, 2.55, -D + 0.06, 3.0); F.carpet(a, 3.4, 2.2, 0.8, -5.6, 1); clothG = new THREE.Group(); g.add(clothG); end(); cloth2(); crowd.forEach(c => g.add(c.o.g));
+    // پەرژینی دەوری کونی پلیکانەکە
+    { const rail = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 0.16)), ry = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) K.q(0.022, 0.92, 0.022, x0 + (x1 - x0) * i / n, 0.48, z0 + (z1 - z0) * i / n, '#2b3238'); for (const y of [0.1, 0.96]) K.wg(at(box(y > 0.5 ? 0.08 : 0.04, y > 0.5 ? 0.06 : 0.03, l + 0.04).rotateY(ry), (x0 + x1) / 2, y, (z0 + z1) / 2), '#7a4c26'); }; rail(p.x0 - 0.05, p.zt + 0.06, p.x0 - 0.05, p.zh); rail(p.x0 - 0.05, p.zh, hw - 0.05, p.zh); rects.push([p.x0 - 0.1, hw, p.zt + 0.02, p.zh + 0.05]); W.upWalls.push({ x0: p.x0 - 0.1, x1: hw, z0: p.zt + 0.02, z1: p.zh + 0.05 }, { x0: hw - 0.4, x1: hw, z0: -4.5, z1: -2.9 }); W.upNav = [{ x0: -hw, x1: -hw + 4.45, z0: -4.35, z1: -0.2 }]; }
+    liftDoor(K, box3, hw - 0.1, -3.7);
+    for (const x of [-hw / 2, hw / 2]) for (let z = -5.5; z > -D + 1; z -= 3.6) lampAt(a, x, 2.3, z); board(a, 'قاتی سەرەوە', 0, 2.62, -D + 0.06, 2.6); end();
   }
   if (up('depot')) {
     const g = B1 = room(YB, 3.3, '#a9a49a', '#d9d3c4', me.fl === 4); add(g, 0, YB, 0); const { K, a, box3, W2, end } = tools(g, rB, hB); for (let i = 0; i < PAL; i++) { const [x, z] = palAt(i); for (let k = 0; k < 5; k++) K.w(0.2, 0.05, 1.05, x - 0.5 + k * 0.25, 0.16, z, k % 2 ? '#c98d55' : '#b98550'); for (const e of [-0.42, 0, 0.42]) K.w(1.2, 0.09, 0.1, x, 0.08, z + e, '#8a5a30'); W2(x, z, 0.62, 0.55); box3(1.3, 1.7, 1.2, x, 0.85, z, { type: 'pallet', ref: i }); }
@@ -95,25 +106,10 @@ export function buildUp(add) {
 /** دەرگای ئاسانسۆر لە کۆگا */
 export function buildLift(add) { if (!up('floor2') && !up('depot')) return; const x = W.room.x1 - 0.06, z = -1.35, K = kit(), g = new THREE.Group(); K.q(0.1, 2.35, 1.4, x, 1.17, z, '#8d9296'); for (const s of [-0.31, 0.31]) K.q(0.12, 2.12, 0.59, x - 0.03, 1.07, z + s, '#c9cdd0'); K.q(0.04, 0.16, 0.1, x - 0.06, 1.2, z + 0.8, '#f0a62e'); K.into(g); add(g); hit(box(0.7, 2.3, 1.5), x - 0.1, 1.15, z, { type: 'lift' }); board(add, 'ئاسانسۆر', x - 0.07, 2.55, z, 1.3); }
 function stack() { if (!stackG) return; stackG.clear(); f2().pal.forEach((p, i) => { const [x, z] = palAt(i); for (let k = 0; k < p.n; k++) { const m = new THREE.Mesh(A.boxGeo, A.boxMat[p.id] || A.boxMat.rice); m.castShadow = true; m.userData.keep = true; m.position.set(x + (k % 2 ? 0.29 : -0.29), 0.19 + Math.floor(k / 2) * 0.365, z + 0.1); m.rotation.y = (k * 7 % 3 - 1) * 0.04; stackG.add(m); } }); }
-/** جلی هەڵواسراو و کاڵای سەر مێزەکان */
-function cloth2() {
-  if (!clothG) return; clothG.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); clothG.clear(); const P = []; f2().st.forEach((s, i) => { if (!s.n) return; const [x, z] = stAt(i), a = A.product[s.id], c = byId[s.id].color; for (let k = 0; k < Math.min(s.n, 8); k++) { const m = new THREE.Mesh(a.geo, A.mat); m.userData.keep = true; m.position.set(x - 0.66 + (k % 4) * 0.44, k < 4 ? 0.81 : 0.33, z + 0.08); clothG.add(m); }
-    if (byId[s.id].shape !== 'shoes') for (let k = 0; k < Math.min(8, s.n); k++) { const X = x - 0.75 + k * 0.21, v = new THREE.Color(c).offsetHSL(0, 0, (k % 3 - 1) * 0.05); P.push(part(at(box(0.035, 0.72, 0.36), X, 1.6, z - 0.24), v), part(at(box(0.04, 0.28, 0.52), X, 1.8, z - 0.24), v), part(at(cyl(0.008, 0.008, 0.08, 5), X, 1.99, z - 0.24), '#c9cdd0')); } }); if (P.length) clothG.add(mesh(merge(P), A.outMat));
-}
 /** ئاسانسۆر: هەموو نهۆمەکان لە یەک لیستدا */
-export function liftMenu() { const L = [[1, 'قاتی دووەم: جل و نوسینگە', up('floor2')], [0, 'قاتی خوارەوە: دووکان', 1], [4, 'ژێرزەمین: کۆگای کۆ', up('depot')]]; ui.modal(`<h2>${t('ئاسانسۆر')}</h2><div class="btns">${L.map(([k, n, ok]) => `<button class="${k === (me.fl || 0) ? 'pale' : 'go'}" data-lift="${k}" ${!ok || k === (me.fl || 0) ? 'disabled' : ''} style="grid-column:1/-1">${t(n)}</button>`).join('')}<button class="pale" data-resume>${t('داخستن')}</button></div>`); }
+export function liftMenu() { const L = [[1, 'قاتی سەرەوە: سوپەرمارکێت و نوسینگە', up('floor2')], [0, 'قاتی خوارەوە: دووکان', 1], [4, 'ژێرزەمین: کۆگای کۆ', up('depot')]]; ui.modal(`<h2>${t('ئاسانسۆر')}</h2><div class="btns">${L.map(([k, n, ok]) => `<button class="${k === (me.fl || 0) ? 'pale' : 'go'}" data-lift="${k}" ${!ok || k === (me.fl || 0) ? 'disabled' : ''} style="grid-column:1/-1">${t(n)}</button>`).join('')}<button class="pale" data-resume>${t('داخستن')}</button></div>`); }
 export function lift(k, fade) { ui.closeModal(); fade(() => { sfx.scale(); setFloor(+k); Object.assign(me, +k === 1 ? { x: W.hw - 1.1, z: -3.7, yaw: Math.PI / 2, pitch: -0.08 } : +k === 4 ? { x: W.hw - 1.1, z: -1.6, yaw: Math.PI / 2, pitch: -0.08 } : { x: W.room.x1 - 1, z: -1.35, yaw: Math.PI / 2, pitch: -0.05 }); cut(); }); }
 
-// ───── دەستگای جل: کڕین بە کارتۆن، فرۆشتن بە دانە ─────
-const wears = () => unlocked().filter(p => p.dept === 'dress' || p.dept === 'wear');
-export const standLabel = i => { const s = f2().st[i]; return s.n ? `${t(byId[s.id].name)} · ${num(s.n)}/${num(SMAX)}` : t('دەستگای بەتاڵ: کاڵای بۆ هەڵبژێرە'); };
-export function standMenu(i, id) {
-  const s = f2().st[i]; if (id === '-') { if (s.n) S.money += Math.round((s.cost || 0) * s.n); s.id = null; s.n = 0; } else if (id) { const p = byId[id], n = Math.min(p.box, SMAX - (s.id === id ? s.n : 0)), c = costNow(p) * n; if (S.money < c || (s.n && s.id !== id) || n < 1) return; S.money -= c; const had = s.id === id ? s.n : 0; s.cost = Math.round(((s.cost || 0) * had + c) / (had + n)); s.id = id; s.n = had + n; sfx.box(); }
-  if (id) { cloth2(); save(); ui.hud(); } const L = s.n ? [byId[s.id]] : wears();
-  ui.modal(`<h2>${t('جل و پێڵاو')}</h2><p>${s.n ? `${t(byId[s.id].name)}: ${num(s.n)} / ${num(SMAX)}` : t('ئەم دەستگایە بەتاڵە. چی لێ دابنێین؟')}</p><div class="pals">${L.map(q => { const n = Math.min(q.box, SMAX - s.n), c = costNow(q) * n; return `<button data-stand="${i}" data-id="${q.id}" ${n < 1 || c > S.money ? 'disabled' : ''}><img src="${A.thumb[q.id]}" alt=""><b>${t(q.name)}</b><small>${n > 0 ? `${num(n)} × ${iqd(costNow(q))}` : t('پڕە')}</small></button>`; }).join('')}</div>${s.n ? `<button class="pale" data-stand="${i}" data-id="-">${t('بەتاڵی بکەوە و پارەکە بگەڕێنەوە')}</button>` : ''}<button class="go" data-resume>${t('گەڕانەوە')}</button>`, 'wide');
-}
-/** پڕکردنەوەی خۆکار: هەر بەیانییەک، ئەگەر کارمەندی ڕەفەت هەبێت */
-addDayHook(() => { if (!up('floor2') || !S.staff.stocker) return; for (const s of f2().st) if (s.id && s.n < 4) { const n = SMAX - s.n, c = costNow(byId[s.id]) * n; if (S.money > c * 4) { S.money -= c; s.cost = costNow(byId[s.id]); s.n = SMAX; } } cloth2(); });
 /** کارتۆنێک لەسەر پالێت دادەنێت؛ true ئەگەر دانرا */
 export function putPallet(i, b) { const p = f2().pal[i]; if (b.n < byId[b.id].box) return ui.toast(t('تەنها کارتۆنی پڕ بە کۆ دەفرۆشرێت'), 'bad'); if (p.n && p.id !== b.id) return ui.toast(t('ئەم خانەیە کاڵای تری تێدایە'), 'bad'); if (p.n >= MAXC) return ui.toast(t('پڕە'), 'bad'); p.id = b.id; p.n++; S.boxes.splice(S.boxes.indexOf(b), 1); stack(); sfx.box(); save(); return true; }
 const price = id => r250(byId[id].market * 0.92 * byId[id].box);
@@ -125,10 +121,19 @@ export function palMenu(i, id) {
   const p = f2().pal[i]; if (id) { const c = costNow(byId[id]) * byId[id].box; if (S.money < c) return ui.toast(t('پارەت بەش ناکات'), 'bad'); if ((p.n && p.id !== id) || p.n >= MAXC) return; S.money -= c; const have = p.n; p.id = id; p.n++; p.cost = Math.round(((p.cost || c) * have + c) / (have + 1)); stack(); sfx.box(); ui.hud(); save(); return p.n >= MAXC ? deskUp() : palMenu(i); }
   const L = p.n ? [byId[p.id]] : unlocked().filter(q => !q.made); ui.modal(`<h2>${t('داواکردن بۆ پالێتی {x}', { x: num(i + 1) })}</h2><div class="pals">${L.map(q => { const c = costNow(q) * q.box; return `<button data-pal="${i}" data-id="${q.id}" ${c > S.money ? 'disabled' : ''}><img src="${A.thumb[q.id]}" alt=""><b>${t(q.name)}</b><small>${iqd(c)} ← ${iqd(price(q.id))}</small></button>`; }).join('')}</div><button class="go" data-pal="">${t('گەڕانەوە')}</button>`, 'wide');
 }
+/** سەرکەوتن بە پێ: لە نیوەی پلیکانەکەدا نهۆمەکە دەگۆڕێت، و قاتی سەرەوە تەنها کاتێک دەکێشرێت کە پێویستە */
+/** کە لە سەرەوەیت، کەلوپەلی قاتی خوارەوە ناکێشرێت، تا مۆبایل قورس نەبێت */
+export function hideDown(off) { W.downOff = off ? 1 : 0; for (const r of W.fix) if (!r.f.fl) r.g.visible = !off; refreshGoods(); }
+function floorTick() {
+  if (W.editing) return; const p = W.stair; if (!p) { if (W.upOn) W.upOn = 0; if (W.downOff) hideDown(0); return; } const k = stairK(me.x, me.z), P = me.path;
+  if (!me.fl && k > 0.5) { me.dip = (me.dip || 0) - k * p.y; setFloor(1); me.path = P; } else if (me.fl === 1 && k >= 0 && k < 0.46) { me.dip = (me.dip || 0) + k * p.y; me.fl = 0; me.path = P; } if (me.fl === 1) me.fy = k >= 0 ? k * p.y : p.y;
+  const on = me.fl === 1 || (!me.fl && me.x > p.x0 - 4.5 && me.x < W.hw && me.z < -2 && me.z > -W.D) ? 1 : 0; if (on !== (W.upOn || 0)) { W.upOn = on; if (F2) F2.visible = !!on; refreshGoods(); }
+  const off = me.fl === 1 && !(me.x > p.x0 - 2.4 && me.z < p.zh + 1.6 && me.z > p.zt - 1.8) ? 1 : 0; if (off !== (W.downOff || 0)) hideDown(off);
+}
 export function tickUp(dt) {
-  if (S.open && up('floor2') && (buy -= dt) < 0) { buy = rand(14, 26); const L = f2().st.filter(s => s.n); if (L.length) { const s = pick(L), p = byId[s.id], v = p.market, n = Math.random() < 0.3 && s.n > 1 ? 2 : 1, d = S.today; s.n -= n; S.money += v * n; S.total += v * n; d.revenue += v * n; d.cogs += (s.cost || p.cost) * n; d.sold += n; d.served++; S.xp += 2; soldNow([{ id: p.id, n }]); if (!s.n) ui.toast(`${t('قاتی دووەم')}: ${t(p.name)} ${t('تەواو بوو')}`, 'bad'); cloth2(); ui.hud(); if (me.fl === 1) ui.toast(`${t(p.name)} · ${iqd(v * n)} +`, 'good'); } }
+  floorTick();
   if (S.open && up('depot') && (sale -= dt) < 0) { sale = rand(24, 40); const L = f2().pal.map((p, i) => i).filter(i => f2().pal[i].n); if (L.length) { const i = pick(L), p = f2().pal[i], v = price(p.id), c = p.cost || avgCost(p.id) * byId[p.id].box, id = p.id; p.n--; f2().sold++; if (!p.n) p.cost = 0; S.money += v; S.total += v; const d = S.today; d.revenue += v; d.cogs += c; d.sold += byId[id].box; soldNow([{ id, n: byId[id].box }]); S.xp += 3; stack(); ui.hud(); ui.toast(`${t('بە کۆ')}: ${t(byId[id].name)} · ${iqd(v)} +`, 'good'); } }
-  if (me.fl === 1 && F2) walkers(crowd, F2, ['men', 'elders', 'women', 'cashier2'], i => { const [x, z] = stAt(i); return [x, z + 0.85]; }, ST, dt); if (me.fl === 4 && B1) walkers(crowdB, B1, ['men', 'elders', 'stocker'], i => { const [x, z] = palAt(i); return [x, z + 1.05]; }, PAL, dt);
+  if (me.fl === 4 && B1) walkers(crowdB, B1, ['men', 'elders', 'stocker'], i => { const [x, z] = palAt(i); return [x, z + 1.05]; }, PAL, dt);
 }
 /** خەڵکی نهۆمەکان: لە دەستگایەکەوە بۆ یەکێکی تر، بە ڕاڕەوی ناوەڕاستدا */
 function walkers(L, g, kinds, spot, n, dt) {
@@ -143,6 +148,3 @@ export function depotTake(low) { if (!up('depot')) return null; const p = f2().p
 const depotSpot = b => up('depot') && b.n >= byId[b.id].box ? f2().pal.find(p => p.n && p.id === b.id && p.n < MAXC) || f2().pal.find(p => !p.n) : null;
 export const depotRoom = b => !!depotSpot(b);
 export function depotGive(b) { const p = depotSpot(b); if (!p) return false; const c = avgCost(b.id) * b.n; p.cost = Math.round(((p.cost || c) * p.n + c) / (p.n + 1)); p.id = b.id; p.n++; stack(); return true; }
-/** دەستگایەکی قاتی دووەم کە خەریکە بەتاڵ دەبێت */
-export const lowStand = () => (up('floor2') ? f2().st.findIndex(s => s.id && s.n <= SMAX / 2 && S.money > costNow(byId[s.id]) * (SMAX - s.n) * 4) : -1);
-export function fillStand(i) { const s = f2().st[i]; if (!s?.id) return; const n = Math.min(byId[s.id].box, SMAX - s.n), c = costNow(byId[s.id]) * n; if (n < 1 || S.money < c) return; S.money -= c; s.cost = Math.round(((s.cost || 0) * s.n + c) / (s.n + n)); s.n += n; cloth2(); ui.hud(); }

@@ -13,7 +13,7 @@ import { t } from './i18n.js';
 import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
 import { TEXTS, WALLS } from './faith.js';
-import { buildNav } from './nav.js';
+import { buildNav, setStair } from './nav.js';
 import { cityArea, cityCurb, warp } from './city.js';
 import { mosqueShell, mosqueYard, YARD } from './mosque.js';
 import { person, pray, barefoot } from './people.js';
@@ -167,7 +167,7 @@ export function buildStore() {
   if (store) { W.scene.remove(store); store.traverse(o => { if (o.isMesh && !o.userData.keep && o.parent?.parent !== crowd) o.geometry.dispose(); }); }
   const st = STAGES[S.stage], hw = W.hw = st.w / 2, D = W.D = st.d, H = W.CEIL;
   store = new THREE.Group(); ceiling = new THREE.Group(); store.add(ceiling); W.scene.add(store);
-  Object.assign(W, { colliders: [], slots: [], hits: [], fix: [], doors: [], zones: [[-hw, hw + 0.6, -D, 0], [hw, hw + 6.3, -5.3, 0]] }); W.desk.x = -hw + 0.62; W.room = { x0: hw + 0.5, x1: hw + 6.1, z: -5.1, cx: hw + 3.3, door: { x: hw + 0.2, z: GATE } }; clearGate();
+  Object.assign(W, { downOff: 0, upArt: [], upWalls: [], upHits: [], F2: null, colliders: [], slots: [], hits: [], fix: [], doors: [], zones: [[-hw, hw + 0.6, -D, 0], [hw, hw + 6.3, -5.3, 0]] }); W.desk.x = -hw + 0.62; W.room = { x0: hw + 0.5, x1: hw + 6.1, z: -5.1, cx: hw + 3.3, door: { x: hw + 0.2, z: GATE } }; clearGate();
   const add = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); store.add(o); return o; };
 
   { const [, kind, c] = FLOORS[S.look.floor] || FLOORS[0]; add(mesh(tint(new THREE.PlaneGeometry(hw * 2, D).rotateX(-Math.PI / 2), c, kind === 'wood' ? 'grain' : true), { tile: T.floor, wood: T.wood, pave: T.pave }[kind], false), 0, 0, -D / 2); } const paint = (WALLS_C[S.look.wall] || WALLS_C[0])[1];
@@ -183,20 +183,20 @@ export function buildStore() {
   add(mesh(merge(G), T.plaster, false));
 
   // بنمیچی داری کوردی: تیر و هەڵاش
-  const top = kit(); top.wg(at(box(hw * 2 + 0.1, 0.06, D + 0.1), 0, H + 0.02, -D / 2), '#c08a4e');
-  for (let z = -0.6; z > -D; z -= 1.05) top.wg(at(cyl(0.1, 0.11, hw * 2, 9).rotateZ(Math.PI / 2), 0, H, z), '#a06a38'); top.w(0.2, 0.24, D, 0, H - 0.16, -D / 2, '#8a5a30'); if (hw > 6) for (const s of [-1, 1]) top.w(0.2, 0.24, D, s * hw / 2, H - 0.16, -D / 2, '#6b421f');
+  const SR = W.stair = stairPlan(), top = kit(), slabs = SR ? [[-hw - 0.05, SR.x0 - 0.04, -D - 0.05, 0.05], [SR.x0 - 0.04, hw + 0.05, SR.zh, 0.05], [SR.x0 - 0.04, hw + 0.05, -D - 0.05, SR.zt]] : [[-hw - 0.05, hw + 0.05, -D - 0.05, 0.05]]; setStair(SR); for (const [a, b, c, d] of slabs) top.wg(at(box(b - a, 0.06, d - c), (a + b) / 2, H + 0.02, (c + d) / 2), '#c08a4e');
+  for (let z = -0.6; z > -D; z -= 1.05) { const b = SR && z < SR.zh && z > SR.zt ? SR.x0 - 0.06 : hw; top.wg(at(cyl(0.1, 0.11, b + hw, 9).rotateZ(Math.PI / 2), (b - hw) / 2, H, z), '#a06a38'); } top.w(0.2, 0.24, D, 0, H - 0.16, -D / 2, '#8a5a30'); if (hw > 6) for (const s of [-1, 1]) top.w(0.2, 0.24, D, s * hw / 2, H - 0.16, -D / 2, '#6b421f');
   top.into(ceiling, false);
   if (S.ev.camera) for (const s of [-1, 1]) { K.q(0.05, 0.2, 0.05, s * (hw - 0.3), H - 0.12, s < 0 ? -0.35 : -D + 0.35, '#3a3f45'); K.p(at(soft(0.13, 0.12, 0.26, 0.03).rotateX(s < 0 ? -0.35 : 0.35).rotateY(-s * 0.5), s * (hw - 0.36), H - 0.27, s < 0 ? -0.45 : -D + 0.45), '#f2f2ee'); K.p(at(ball(0.045, 10, 8), s * (hw - 0.42), H - 0.31, s < 0 ? -0.58 : -D + 0.58), '#15171b'); }
   lamps ??= new THREE.MeshBasicMaterial({ color: '#ffe9b0' }); const LP = [], LM = [];
   const lamp = (x, y, z) => { LP.push(part(at(cyl(0.012, 0.012, 0.5, 5), x, y + 0.42, z), '#5b3f22'), part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.18, 0], [0.16, 0.01], [0.02, 0.18]], 16), x, y, z), '#b77c33'), part(at(ball(0.03, 8, 6), x, y + 0.2, z), '#d9a24a')); LM.push(part(at(ball(0.085, 12, 9), x, y - 0.01, z), '#ffffff')); };
-  for (let z = -2; z > -D + 0.8; z -= 2.6) for (let x = -hw + 2.2; x < hw - 1; x += 2.8) lamp(x, H - 0.75, z);
+  for (let z = -2; z > -D + 0.8; z -= 2.6) for (let x = -hw + 2.2; x < hw - 1; x += 2.8) if (!(SR && x > SR.x0 - 0.3 && z < SR.zh + 0.4)) lamp(x, H - 0.75, z);
   ceiling.add(mesh(merge(LP), A.mat, false), new THREE.Mesh(merge(LM), lamps));
 
   facade(add, hw, K); FIT.climate(K, hw, D); counter(add); office(add); props(add, hw, K); rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, mesh }); decor(add, hw, D); details(add, W, K, wall); buildBay(add, wall, FEET); plaque(add); storeroom(add, hw); buildLift(add); buildUp(add); bins(add, hw); W.after?.(add);
   K.into(store); { const o = mesh(merge(N), T.stone, false); store.add(o); }
 
   // ڕەفەکان
-  S.fixtures.forEach(f => placeFixture(f));
+  if (W.F2) W.upArt.forEach(f => W.F2.add(f)); S.fixtures.forEach(f => { if (!f.fl || W.F2) placeFixture(f); });
   goods = {};
   for (const p of PRODUCTS) {
     const items = new THREE.InstancedMesh(A.product[p.id].geo, A.mat, 420), tags = new THREE.InstancedMesh(A.tagGeo[p.id], A.tagMat, 60);
@@ -206,7 +206,7 @@ export function buildStore() {
   if (!arrow) { arrow = new THREE.Mesh(merge([part(new THREE.ConeGeometry(0.17, 0.3, 4).rotateX(Math.PI), '#f2b632'), part(at(new THREE.OctahedronGeometry(0.08), 0, 0.27), '#f2b632')]), new THREE.MeshBasicMaterial({ vertexColors: true })); W.scene.add(arrow); arrow.visible = false; }
   if (!ghost) { ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })); W.scene.add(ghost); ghost.visible = false; }
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 44 }); sun.shadow.camera.updateProjectionMatrix();
-  buildNav(-hw, hw + SIDE, D, W.colliders); buildTown(); refreshGoods(); refreshBoxes(); refreshDirt();
+  buildNav(-hw, hw + SIDE, D, SR ? [...W.colliders, { x0: SR.x0, x1: hw, z0: SR.zt, z1: SR.zf }] : W.colliders); if (SR) buildNav(-hw, hw, D, [...W.upWalls, ...(W.upNav || []), { x0: hw - 0.1, x1: hw + 1, z0: -D, z1: 0 }, { x0: -hw - 1, x1: -hw + 0.1, z0: -D, z1: 0 }, { x0: -hw, x1: hw, z0: -0.4, z1: 1 }], 1); buildTown(); refreshGoods(); refreshBoxes(); refreshDirt();
 }
 function edgeShade(w, d) {
   const [c, g] = canvas(256, 256); g.clearRect(0, 0, 256, 256); const e = 26;
@@ -309,7 +309,7 @@ export function streetHit(x, z, r) {
   return cars.some(c => Math.abs(x - c.position.x) < 2.05 + r && Math.abs(z - c.position.z) < 0.9 + r);
 }
 let curb2 = null; export const setCurb = f => { curb2 = f; };
-export const curb = (z, x) => (Math.abs(x) > 76 || z > 86 || z < -28 ? (x < -76 && z < 76 && !cityArea(x, z) ? curb2?.(z, x) || 0 : cityCurb(x, z)) : z > 5.3 && z < 13.1 ? (Math.abs(x) < 71 ? -0.12 : -0.12 + (Math.abs(x) - 71) * 0.018) : z > 13 && curb2 ? curb2(z, x) : 0);
+export const curb = (z, x) => (W.stair && !W.me?.fl && stairK(x, z) >= 0 ? stairK(x, z) * W.stair.y : Math.abs(x) > 76 || z > 86 || z < -28 ? (x < -76 && z < 76 && !cityArea(x, z) ? curb2?.(z, x) || 0 : cityCurb(x, z)) : z > 5.3 && z < 13.1 ? (Math.abs(x) < 71 ? -0.12 : -0.12 + (Math.abs(x) - 71) * 0.018) : z > 13 && curb2 ? curb2(z, x) : 0);
 export const doorShut = (x, z, r) => W.doors.some(d => d.open < 0.55 && x > d.col.x0 - r && x < d.col.x1 + r && z > d.col.z0 - r && z < d.col.z1 + r);
 export const lampMat = () => lamps;
 export function lampAt(add, x, y, z) { add(new THREE.Mesh(ball(0.09, 12, 9), lamps), x, y, z); add(mesh(merge([part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.02, 0.18]], 14), 0, 0), '#b77c33'), part(at(cyl(0.01, 0.01, 0.45, 5), 0, 0.4), '#5b3f22')]), A.mat, false), x, y, z); }
@@ -369,7 +369,7 @@ function childArt() {
 function decor(add, hw, D) {
   if (S.ev.art) { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.64), new THREE.MeshStandardMaterial({ map: childArt(), roughness: 0.9 })); a.rotation.set(0, -Math.PI / 2, 0.05); add(a, hw - 0.03, 1.72, -1.1); }
   const rug = (w, d, c, r, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: kilimTexture(c, r), roughness: 0.96 })); m.receiveShadow = true; add(m, x, 0.012, z); }; rug(1.35, 2.7, 4, 8, -2, -1.75);
-  const y = 2.78, side = (keys, s) => { const n = Math.min(keys.length, Math.floor((D - 1.2) / 2.9)); for (let i = 0; i < n; i++) { const f = frame(keys[i]); f.rotation.y = -s * Math.PI / 2; add(f, s * (hw - 0.04), y, -1.95 - i * 2.9); } };
+  const y = 2.78, side = (keys, s) => { const n = Math.min(keys.length, Math.floor((D - 1.2) / 2.9)); for (let i = 0; i < n; i++) { const f = frame(keys[i]); f.rotation.y = -s * Math.PI / 2; const z = -1.95 - i * 2.9; if (s > 0 && W.stair && z < W.stair.zf + 1 && z > W.stair.zt - 1) { f.position.set(hw - 0.05, 2.2, z); W.upArt.push(f); } else add(f, s * (hw - 0.04), y, z); } };
   side(WALLS.left, -1); side(WALLS.right, 1);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.12), new THREE.MeshStandardMaterial({ map: cloth(2.7, 1.12), roughness: 0.9 })); add(b, 0, 2.95, -D + 0.1); const K = kit(); K.wg(at(cyl(0.03, 0.03, 2.95, 8).rotateZ(Math.PI / 2), 0, 3.52, -D + 0.13), '#8a5a30'); for (const s of [-1.5, 1.5]) K.p(at(ball(0.05, 10, 8), s, 3.52, -D + 0.13), '#d9a24a'); K.into(store);
   for (const [txt, x, z, r] of [['کاشێر', 2.9, -1.9, -Math.PI / 2], ['کۆگا', hw - 0.58, GATE, 0]]) { const [c, g] = canvas(512, 128); g.fillStyle = '#7a4c26'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#d9ab4c'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 108); g.fillStyle = '#fbf0d6'; fitText(g, t(txt), 256, 66, 420, 74); const m = () => new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.275), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.7 })); const a = m(); a.rotation.y = r; add(a, x, r ? 2.5 : 2.42, z); const q = m(); q.rotation.y = r ? -r : Math.PI; r ? add(q, x + 0.012, 2.5, z) : add(q, x, 2.42, z - 0.012); }
@@ -422,7 +422,12 @@ export function storeSpot(id) {
   return { x: x0 + 1.5, y: 1.5, z: z + 1.35 };
 }
 /** ڕەفەیەک کە کەوتووەتە بەردەم دەرگای کۆگاکە، دەگوازرێتەوە */
-function clearGate() { for (const f of S.fixtures) { const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2; if ((f.x + hx > W.hw - 1.05 && f.z + hz > GATE - 0.7 && f.z - hz < GATE + 0.7) || (S.up?.floor2 && f.x + hx > W.hw - 2.7 && f.z + hz > -2.4)) { const s = autoSpot(f.kind); if (s) Object.assign(f, s); } } }
+/** پلیکانەکەی ناو دووکان: لە تەنیشت دیواری ڕاست، لە پشت دەرگای کۆگا */
+const stairPlan = () => (S.up?.floor2 ? { x: W.hw - 0.72, x0: W.hw - 1.36, x1: W.hw - 0.08, zf: -4.55, zt: -10.95, zh: -4.55 - 6.4 * 0.31, y: 4.72 } : null);
+/** چەند بەرز بوویتەوە لەسەر پلیکانەکە: ٠ تا ١، یان −١ ئەگەر لەسەری نیت */
+export const stairK = (x, z) => { const p = W.stair; return p && x > p.x0 - 0.02 && x < p.x1 + 0.1 && z < p.zf && z > p.zt ? (p.zf - z) / (p.zf - p.zt) : -1; };
+const stairKeep = () => { const p = stairPlan(); return p ? [{ x0: p.x0 - 0.12, x1: W.hw + 0.1, z0: p.zt - 0.15, z1: p.zf + 0.9 }] : []; };
+function clearGate() { for (const f of S.fixtures) { if (f.fl) continue; const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2, k = stairKeep()[0]; if ((f.x + hx > W.hw - 1.05 && f.z + hz > GATE - 0.7 && f.z - hz < GATE + 0.7) || (k && f.x + hx > k.x0 && f.z + hz > k.z0 && f.z - hz < k.z1)) { const s = autoSpot(f.kind), u = !s && k && !['till', 'oven'].includes(f.kind) && autoSpot(f.kind, 1); if (s) Object.assign(f, s); else if (u) Object.assign(f, u, { fl: 1 }); } } }
 export function hit(geo, x, y, z, data, to = store) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, to === store ? z + OZ : z); m.userData = data; to.add(m); W.hits.push(m); return m; }
 
 // ───────── ڕەفەکان ─────────
@@ -450,7 +455,7 @@ function frontSlots() {
   FRONT.forEach(([kind, , list], fi) => list.forEach((q, i) => {
     const L = { x: 0, y: (q.y0 || 0) / q.k, z: (q.z0 || 0) / q.k, sw: q.sw, sd: q.sd, sh: q.sh }, g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.set(q.rx, q.ry || 0, 0); g.scale.setScalar(q.k); store.add(g); g.updateMatrixWorld();
     const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(0, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
-    const s = { slot: S.front[fi].slots[i], kind, L, k: q.k, out: 1, matrix: g.matrixWorld.clone(), hit: h, front: q.at ? new THREE.Vector3(q.at[0], 0, q.at[1]) : new THREE.Vector3(q.x, 0, kind === 'produce' ? 1.7 : 1.45), face: q.ry || 0 }; h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s);
+    const s = { slot: S.front[fi].slots[i], kind, L, k: q.k, out: 1, fl: 0, matrix: g.matrixWorld.clone(), hit: h, front: q.at ? new THREE.Vector3(q.at[0], 0, q.at[1]) : new THREE.Vector3(q.x, 0, kind === 'produce' ? 1.7 : 1.45), face: q.ry || 0 }; h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s);
   }));
 }
 function placeFixture(f) {
@@ -461,13 +466,13 @@ function placeFixture(f) {
   }
   if (!['shelf', 'till'].includes(f.kind)) { const dark = f.kind === 'produce'; const [c, x] = canvas(1024, 104); x.fillStyle = { bakery: '#7a4c26', meat: '#7d1f28', oven: '#8a4a2a', wear: '#6b421f', paper: '#2d6f94', toys: '#c23a3a', tech: '#26323c', libr: '#123f3b', scent: '#6b3d1c' }[f.kind] || '#2f6f6b'; x.fillRect(0, 0, 1024, 104); x.fillStyle = '#fbf0d6'; fitText(x, t({ fridge: 'ساردەمەنی', bakery: 'نانەواخانە', meat: 'گۆشتی حەڵاڵ', produce: 'میوە و سەوزە', oven: 'نانی گەرم', wear: 'جلی کوردی', paper: 'قورتاسییە', toys: 'یاریی منداڵان' , tech: 'مۆبایل و کارەبا', libr: 'کتێبخانەی ئیسلامی', scent: 'عەتر و بخوور' }[f.kind]), 512, 54, 900, 70); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.213), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.7 })); m.position.set(0, { fridge: 2.19, bakery: 2.2, meat: 0.19, produce: 0.3, oven: 1.72, wear: 2.31, paper: 2.2, toys: 2.2 }[f.kind], { fridge: 0.322, bakery: 0.228, meat: 0.432, produce: 0.428, oven: -0.43, wear: 0.3, paper: 0.228, toys: 0.228 }[f.kind]); g.add(m); }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(F.w + 0.6, F.d + 0.6).rotateX(-Math.PI / 2), blobMat()); sh.position.y = 0.009; g.add(sh);
-  g.position.set(f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; store.add(g); g.updateMatrixWorld();
-  const [hx, hz] = f.r % 2 ? [F.d / 2, F.w / 2] : [F.w / 2, F.d / 2]; wall(f.x - hx, f.x + hx, f.z - hz, f.z + hz);
+  g.position.set(f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; (f.fl ? W.F2 : store).add(g); g.updateWorldMatrix(true, true);
+  const [hx, hz] = f.r % 2 ? [F.d / 2, F.w / 2] : [F.w / 2, F.d / 2]; if (f.fl) W.upWalls.push({ x0: f.x - hx, x1: f.x + hx, z0: f.z - hz, z1: f.z + hz }); else wall(f.x - hx, f.x + hx, f.z - hz, f.z + hz);
   const rec = { f, g, hx, hz, slots: [], lit }; W.fix.push(rec); if (f.kind === 'fridge') glassDoors(g, rec);
   LAYOUT[f.kind].forEach((L, i) => {
     const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(L.x, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
-    const s = { slot: f.slots[i], kind: f.kind, L, matrix: g.matrixWorld.clone(), hit: h, front: g.localToWorld(new THREE.Vector3(L.x, 0, F.d / 2 + 0.6)), face: f.r * Math.PI / 2, rec };
-    h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s); rec.slots.push(s);
+    const s = { slot: f.slots[i], kind: f.kind, L, matrix: g.matrixWorld.clone(), hit: h, front: g.localToWorld(new THREE.Vector3(L.x, 0, F.d / 2 + 0.6)), face: f.r * Math.PI / 2, rec, fl: f.fl ? 1 : 0 };
+    h.userData = { type: 'slot', ref: s }; (f.fl ? W.upHits : W.hits).push(h); W.slots.push(s); rec.slots.push(s);
   });
 }
 W.syncBroken = () => { for (const r of W.fix) r.lit?.(!!r.f.broken); };
@@ -475,25 +480,25 @@ let blob;
 function blobMat() { if (blob) return blob; const [c, g] = canvas(128, 64); g.filter = 'blur(8px)'; g.fillStyle = '#000'; g.fillRect(18, 14, 92, 36); return blob = new THREE.MeshBasicMaterial({ map: texture(c), transparent: true, opacity: 0.4, depthWrite: false }); }
 
 /** ئایا دەکرێت ڕەفەیەک لێرە دابنرێت؟ */
-export function fits(kind, x, z, r, ignore) {
+export function fits(kind, x, z, r, ignore, fl = 0) {
   const F = FIXTURES[kind], rect = (F1, X, Z, R1, front = 0) => { const [hx, hz] = R1 % 2 ? [F1.d / 2, F1.w / 2] : [F1.w / 2, F1.d / 2], o = { x0: X - hx, x1: X + hx, z0: Z - hz, z1: Z + hz }; if (front) { if (R1 === 0) { o.z0 = o.z1; o.z1 += front; } if (R1 === 2) { o.z1 = o.z0; o.z0 -= front; } if (R1 === 1) { o.x0 = o.x1; o.x1 += front; } if (R1 === 3) { o.x1 = o.x0; o.x0 -= front; } } return o; };
   const cut = (a, b) => a.x0 < b.x1 - 0.01 && a.x1 > b.x0 + 0.01 && a.z0 < b.z1 - 0.01 && a.z1 > b.z0 + 0.01, { hw, D } = W, me = rect(F, x, z, r), fr = rect(F, x, z, r, 0.85), inn = (a, e = 0.02) => a.x0 >= -hw - e && a.x1 <= hw + e && a.z0 >= -D - e && a.z1 <= -0.2;
   if (!inn(me) || !inn(fr)) return false;
-  const keep = [{ x0: -4, x1: 4.98, z0: -3.95, z1: 0 }, { x0: -hw, x1: -hw + 1.9, z0: -2.3, z1: 0 }, { x0: hw - 1.1, x1: hw + 0.1, z0: GATE - 0.72, z1: GATE + 0.72 }, ...(S.up?.floor2 ? [{ x0: hw - 2.7, x1: hw, z0: -2.4, z1: 0 }] : [])];
+  const p = stairPlan(); if (fl && !p) return false; const keep = fl ? [{ x0: -hw, x1: -hw + 4.55, z0: -4.45, z1: 0 }, { x0: p.x0 - 0.95, x1: hw + 0.1, z0: p.zt - 1.3, z1: p.zh + 0.15 }, { x0: hw - 1.4, x1: hw + 0.1, z0: -4.6, z1: -2.8 }] : [{ x0: -4, x1: 4.98, z0: -3.95, z1: 0 }, { x0: -hw, x1: -hw + 1.9, z0: -2.3, z1: 0 }, { x0: hw - 1.1, x1: hw + 0.1, z0: GATE - 0.72, z1: GATE + 0.72 }, ...stairKeep()];
   if (keep.some(k => cut(me, k))) return false;
-  return S.fixtures.every(o => o === ignore || (!cut(me, rect(FIXTURES[o.kind], o.x, o.z, o.r)) && !cut(fr, rect(FIXTURES[o.kind], o.x, o.z, o.r)) && !cut(me, rect(FIXTURES[o.kind], o.x, o.z, o.r, 0.85))));
+  return S.fixtures.every(o => o === ignore || !!o.fl !== !!fl || (!cut(me, rect(FIXTURES[o.kind], o.x, o.z, o.r)) && !cut(fr, rect(FIXTURES[o.kind], o.x, o.z, o.r)) && !cut(me, rect(FIXTURES[o.kind], o.x, o.z, o.r, 0.85))));
 }
 /** شوێنێکی گونجاو بۆ ڕەفەی نوێ دەدۆزێتەوە */
-export function autoSpot(kind) {
+export function autoSpot(kind, fl = 0) {
   const F = FIXTURES[kind], { hw, D } = W, h = F.d / 2 + 0.03, list = [], cold = kind === 'fridge' || kind === 'meat';
   const back = []; for (let x = -hw + 1.25; x <= hw - 1.2; x += 0.25) back.push([x, -D + h, 0]);
   const left = [], right = []; for (let z = -4; z >= -D + 1.25; z -= 0.25) { left.push([-hw + h, z, 1]); right.push([hw - h, z, 3]); }
   if (cold) list.push(...back, ...right, ...left); else list.push(...left, ...right, ...back);
   for (let z = -5.2; z >= -D + 2; z -= 0.25) for (let x = -hw + 2.2; x <= hw - 2; x += 0.25) list.push([x, z, 1], [x, z, 3]);
-  const s = list.find(([x, z, r]) => fits(kind, x, z, r)); return s && { x: s[0], z: s[1], r: s[2] };
+  if (fl) for (let x = hw - 1.25; x > -hw + 5.8; x -= 0.25) list.push([x, -0.25 - F.d / 2, 2]); const s = list.find(([x, z, r]) => fits(kind, x, z, r, null, fl)); return s && { x: s[0], z: s[1], r: s[2] };
 }
-export const editView = on => { ceiling.visible = !on; const u = store?.children.find(o => o.userData.up2); if (u) u.visible = !on; };
-export function showGhost(o) { ghost.visible = !!o; if (!o) return; const F = FIXTURES[o.kind], [w, d] = o.r % 2 ? [F.d, F.w] : [F.w, F.d]; ghost.scale.set(w + 0.06, F.h + 0.06, d + 0.06); ghost.position.set(o.x, F.h / 2, o.z); ghost.material.color.set(o.ok ? '#3fbf7a' : '#e2483a'); }
+export const editView = on => { W.editing = on; const e = on && W.ef; ceiling.visible = !on; if (W.F2) { W.F2.visible = on ? !!e : !!W.upOn; W.F2.userData.top.visible = !on; } const u = store?.children.find(o => o.userData.up2); if (u) u.visible = !on; };
+export function showGhost(o) { ghost.visible = !!o; if (!o) return; const F = FIXTURES[o.kind], [w, d] = o.r % 2 ? [F.d, F.w] : [F.w, F.d]; ghost.scale.set(w + 0.06, F.h + 0.06, d + 0.06); ghost.position.set(o.x, F.h / 2 + (W.ef ? W.stair?.y || 0 : 0), o.z); ghost.material.color.set(o.ok ? '#3fbf7a' : '#e2483a'); }
 
 // ───────── نوێکردنەوەی بینین ─────────
 const M = new THREE.Matrix4();
@@ -503,8 +508,8 @@ export function slotPos(s, id, i, out) {
 }
 export function refreshGoods() {
   for (const k in goods) goods[k].items.count = goods[k].tags.count = 0;
-  for (const s of W.slots) {
-    const { id, n } = s.slot; if (!id) continue; const p = byId[id], [cols, rows] = p.grid, G = goods[id], a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows;
+  for (const s of W.upOn && W.me?.fl === 1 ? [...W.slots].sort((a, b) => b.fl - a.fl) : W.slots) {
+    const { id, n } = s.slot; if (!id || (s.fl && !W.upOn) || (!s.fl && W.downOff)) continue; const p = byId[id], [cols, rows] = p.grid, G = goods[id], a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows;
     if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - (s.kind === 'counter' ? 0.035 : 0.082), L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); if (s.kind === 'counter') M.multiply(new THREE.Matrix4().makeScale(0.75, 0.6, 1)); G.tags.setMatrixAt(G.tags.count++, M); }
     for (let i = 0; i < n - (s.air || 0) && G.items.count < 420; i++) { const l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); G.items.setMatrixAt(G.items.count++, M); }
   }

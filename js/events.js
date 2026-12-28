@@ -224,7 +224,7 @@ function complaint() {
 
 // ───────── ٢. دز و پارەی ساختە ─────────
 function thief() {
-  const good = W.slots.filter(s => s.slot.n > 1); if (!good.length) return; const s = pick(good.filter(q => priceNow(q.slot.id) <= 6000).concat(good.slice(0, 1)));
+  const good = W.slots.filter(s => s.slot.n > 1 && !s.fl); if (!good.length) return; const s = pick(good.filter(q => priceNow(q.slot.id) <= 6000).concat(good.slice(0, 1)));
   act = { key: 'thief', tick: chase }; const c = act.c = visitor('men', { quiet: 1, at: [s.front.x, s.front.z], face: s.face + Math.PI, arrive: () => {
     if (!s.slot.n) return end(); const id = s.slot.id, n = Math.min(3, s.slot.n); s.slot.n -= n; if (!s.slot.n) s.slot.id = null; refreshGoods(); act.loot = { id, n }; c.reach = 1; c.high = s.L.y + 0.1; c.wait = 1.2;
     c.then = () => {
@@ -352,7 +352,7 @@ const SPOT = [-3.45, -0.8];
 function newCat(x, z) { const m = catModel(); cat = { ...m, x, z, rot: 0, path: [], walk: 0 }; W.scene.add(m.o); W.things.push(m.hit); m.o.position.set(x, 0, z); }
 function catVisit() {
   if (E().pet) return; if (cat) dropCat(); newCat(-9, 3.6); act = { key: 'cat', time: 55, tick: dt => { if (cat && !cat.path.length && (act.time -= dt) < 0) catSteals(); } };
-  const s = pick(W.slots.filter(q => ['fridge', 'meat'].includes(q.kind))) || pick(W.slots); cat.path = [[-2, 3.4], [-2, 0.6], ...(findPath([-2, -0.7], [s.front.x, s.front.z]) || [])]; cat.then = () => { cat.rot = s.face + Math.PI; sfx.meow(); }; sfx.meow();
+  const s = pick(W.slots.filter(q => !q.fl && ['fridge', 'meat'].includes(q.kind))) || pick(W.slots.filter(q => !q.fl)); cat.path = [[-2, 3.4], [-2, 0.6], ...(findPath([-2, -0.7], [s.front.x, s.front.z]) || [])]; cat.then = () => { cat.rot = s.face + Math.PI; sfx.meow(); }; sfx.meow();
 }
 function dropCat() { if (!cat) return; W.scene.remove(cat.o); W.things.splice(W.things.indexOf(cat.hit), 1); cat = null; }
 function catLeaves() { cat.path = [...(findPath([cat.x, cat.z], [-2, -0.7]) || []), [-2, 0.8], [-2, 3.5], [-13, 3.8]]; cat.then = dropCat; }

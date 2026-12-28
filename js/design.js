@@ -4,7 +4,7 @@ import { FIXTURES, iqd } from './data.js';
 import { canvas, texture, fitText } from './assets.js';
 import { S, save, present, addDayHook } from './state.js';
 import { t } from './i18n.js';
-import { W, fits, refreshGoods, storeSpot } from './world.js';
+import { W, fits, refreshGoods, storeSpot, autoSpot } from './world.js';
 import { me } from './player.js';
 import { customers } from './customers.js';
 import { sfx } from './audio.js';
@@ -58,8 +58,8 @@ function spots(kind) {
 const RANK = { till: 0, fridge: 1, meat: 2, oven: 3, bakery: 4, produce: 5, paper: 6, toys: 7, wear: 8, libr: 8, scent: 8, tech: 8, shelf: 9 };
 /** ڕەفەکان ڕیز دەکات؛ ئەوانەی جێگەیان نابێتەوە دەگەڕێنێتەوە */
 export function layout() {
-  const list = S.fixtures.filter(f => f.kind !== 'till').sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9)), out = []; S.fixtures = S.fixtures.filter(f => f.kind === 'till');
-  for (const f of list) { const s = spots(f.kind).find(([x, z, r]) => fits(f.kind, x, z, r)); if (!s) { out.push(f); continue; } Object.assign(f, { x: +s[0].toFixed(3), z: +s[1].toFixed(3), r: s[2] }); S.fixtures.push(f); }
+  const list = S.fixtures.filter(f => f.kind !== 'till' && !f.fl).sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9)), out = []; S.fixtures = S.fixtures.filter(f => f.kind === 'till' || f.fl);
+  for (const f of list) { const s = spots(f.kind).find(([x, z, r]) => fits(f.kind, x, z, r)); if (!s) { const u = W.stair && f.kind !== 'oven' && autoSpot(f.kind, 1); if (u) { Object.assign(f, u, { fl: 1 }); S.fixtures.push(f); } else out.push(f); continue; } Object.assign(f, { x: +s[0].toFixed(3), z: +s[1].toFixed(3), r: s[2] }); S.fixtures.push(f); }
   return out;
 }
 let cap = [-1, 0];
@@ -67,7 +67,16 @@ let cap = [-1, 0];
 export function rackLimit() {
   if (cap[0] === S.stage + W.hw) return cap[1]; const keep = S.fixtures; S.fixtures = keep.filter(f => f.kind === 'till'); let n = 0; for (const [x, z, r] of spots('shelf')) if (fits('shelf', x, z, r)) { S.fixtures.push({ kind: 'shelf', x, z, r, slots: [] }); n++; } S.fixtures = keep; cap = [S.stage + W.hw, n]; return n;
 }
-export const rackCount = () => S.fixtures.filter(f => f.kind !== 'till').length;
+export const rackCount = () => S.fixtures.filter(f => f.kind !== 'till' && !f.fl).length, upCount = () => S.fixtures.filter(f => f.fl).length;
+let capU = [-1, 0];
+/** چەند ڕەفە لە قاتی سەرەوەدا جێگەی دەبێتەوە */
+export function upLimit() {
+  if (!W.stair) return 0; if (capU[0] === S.stage + W.hw) return capU[1]; const keep = S.fixtures; S.fixtures = []; let n = 0; for (const [x, z, r] of spots('shelf')) if (fits('shelf', x, z, r, null, 1)) { S.fixtures.push({ kind: 'shelf', x, z, r, slots: [], fl: 1 }); n++; } S.fixtures = keep; capU = [S.stage + W.hw, n]; return n;
+}
+/** شوێنی ڕەفەی نوێ: سەرەتا ئەو نهۆمەی تۆی لێیت، ئینجا ئەوەی تر */
+export function rackSpot(kind) {
+  const dn = () => (kind === 'till' || rackCount() < rackLimit()) && autoSpot(kind), up = () => { const s = W.stair && !['till', 'oven'].includes(kind) && upCount() < upLimit() && autoSpot(kind, 1); return s && { ...s, fl: 1 }; }; return me.fl === 1 ? up() || dn() : dn() || up();
+}
 /** ڕەفە زیادەکان بە هەمان نرخ دەفرۆشرێنەوە؛ کاڵاکانیان دەچنە خانەی بەتاڵ یان کارتۆن لە کۆگا */
 function sellOff(out) {
   let v = 0; for (const f of out) { v += FIXTURES[f.kind].cost; for (const s of f.slots) if (s.n) { const q = S.fixtures.filter(o => o.kind === f.kind).flatMap(o => o.slots).find(o => !o.n); if (q) Object.assign(q, { ...s }); else S.boxes.push({ id: s.id, n: s.n, exp: s.exp, y: 0, r: 0, ...storeSpot(s.id) }); } } S.money += v; return v;
@@ -78,10 +87,10 @@ const signs = {}; function signMat(name, color) { return signs[name + S.lang] ??
 const frameMat = new THREE.MeshStandardMaterial({ color: '#3a3f45', roughness: 0.6 });
 /** لە کۆتایی دروستکردنی دووکانەکەدا بانگ دەکرێت */
 W.after = add => {
-  if (!S.staff.designer) return; for (const f of S.fixtures) { const F = FIXTURES[f.kind]; if (f.kind === 'till' || !KIND_SIGN[f.kind]) continue; const m = {}; for (const s of f.slots) if (s.n) { const k = groupOf(s.id); m[k] = (m[k] || 0) + 1; } const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0], [n, c] = GROUPS[top] && ['shelf', 'fridge'].includes(f.kind) ? GROUPS[top] : KIND_SIGN[f.kind];
-    const g = new THREE.Group(), y = Math.max(F.h, 1.9) + 0.26, p = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.33), signMat(n, c)); p.position.set(0, y, F.d / 2 - 0.1); g.add(p); for (const s of [-0.6, 0.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.32, 0.025), frameMat); b.position.set(s, y - 0.2, F.d / 2 - 0.125); g.add(b); } add(g, f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; }
+  if (!S.staff.designer) return; for (const f of S.fixtures) { const F = FIXTURES[f.kind]; if (f.kind === 'till' || !KIND_SIGN[f.kind] || (f.fl && !W.F2)) continue; const m = {}; for (const s of f.slots) if (s.n) { const k = groupOf(s.id); m[k] = (m[k] || 0) + 1; } const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0], [n, c] = GROUPS[top] && ['shelf', 'fridge'].includes(f.kind) ? GROUPS[top] : KIND_SIGN[f.kind];
+    const g = new THREE.Group(), y = Math.max(F.h, 1.9) + 0.26, p = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.33), signMat(n, c)); p.position.set(0, y, F.d / 2 - 0.1); g.add(p); for (const s of [-0.6, 0.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.32, 0.025), frameMat); b.position.set(s, y - 0.2, F.d / 2 - 0.125); g.add(b); } if (f.fl) { g.position.set(f.x, 0, f.z); W.F2.add(g); } else add(g, f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; }
 };
-const inside = (x, z, e = 0.25) => S.fixtures.some(f => { const F = FIXTURES[f.kind], a = (f.r % 2 ? F.d : F.w) / 2 + e, b = (f.r % 2 ? F.w : F.d) / 2 + e; return Math.abs(x - f.x) < a && Math.abs(z - f.z) < b; });
+const inside = (x, z, e = 0.25) => S.fixtures.some(f => { if (f.fl) return false; const F = FIXTURES[f.kind], a = (f.r % 2 ? F.d : F.w) / 2 + e, b = (f.r % 2 ? F.w : F.d) / 2 + e; return Math.abs(x - f.x) < a && Math.abs(z - f.z) < b; });
 const busy = () => customers.some(c => c.state !== 'leaving' && c.z < 0.6);
 function run() {
   const p = plan; plan = null; hooks.fade(() => {

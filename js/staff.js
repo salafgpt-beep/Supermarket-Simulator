@@ -17,7 +17,7 @@ import { ui } from './ui.js';
 import { openGlass } from './cooler.js';
 import { flyGoods, trash } from './tools.js';
 import { soldNow } from './goals.js';
-import { till2Home, tillFix, depotTake, depotRoom, depotGive, lowStand, fillStand } from './upgrade.js';
+import { till2Home, tillFix, depotTake, depotRoom, depotGive } from './upgrade.js';
 import * as THREE from '../vendor/three.module.min.js';
 
 const crew = {};
@@ -33,21 +33,21 @@ export function syncStaff() {
 }
 /** شوێنی کارمەندەکان بۆ دەرگا خۆکارەکان */
 export const movers = () => Object.values(crew);
-export function sendHome() { for (const k in crew) { const c = crew[k]; drop(c); const [x, z, r] = spotOf(c.role, c.nth); Object.assign(c, { x, z, face: r, path: [], then: null, busy: 0, job: null }); } }
+export function sendHome() { for (const k in crew) { const c = crew[k]; drop(c); const [x, z, r] = spotOf(c.role, c.nth); Object.assign(c, { x, z, y: 0, fl: 0, face: r, path: [], then: null, busy: 0, job: null }); } }
 function drop(c) { c.away = 0; c.down = 0; if (c.role === 'loader') c.o.g.visible = true; c.back = null; if (c.carrying) { c.carrying = 0; c.box.visible = false; } if (!c.carry) return; Object.assign(c.carry, storeSpot(c.carry.id), { held: false }); c.carry = null; c.box.visible = false; refreshBoxes(); }
-const go = (c, to, then) => { const p = findPath([c.x, c.z], to); if (!p) return false; c.path = p; c.then = then; return true; };
+const go = (c, to, then) => { const p = findPath([c.x, c.z, c.fl], to); if (!p) return false; c.path = p; c.then = then; return true; };
 
 export function updateStaff(real, playerCashier) {
   let dt = real;
   for (const id in crew) {
     const c = crew[id], k = c.role, on = c.nth ? true : present(k), sp = (c.nth ? 1 : crewOf(k).sp) * teamBoost(k); let mv = false; if (!on) { c.o.g.visible = false; continue; } if (!c.on) { c.on = 1; c.o.g.visible = true; } dt = real * sp;
     if (c.busy > 0) c.busy -= dt;
-    else if (c.path.length) { const [x, z] = c.path[0], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), st = 1.55 * dt; if (d <= st) { c.x = x; c.z = z; c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(); } } else { c.x += dx / d * st; c.z += dz / d * st; c.face = Math.atan2(dx, dz); mv = true; } }
+    else if (c.path.length) { const [x, z] = c.path[0], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), st = 1.55 * dt; const ty = c.path[0][2]; if (d <= st) { c.x = x; c.z = z; if (ty !== undefined) { c.y = ty; c.fl = ty > 1 ? 1 : 0; } c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(); } } else { if (ty !== undefined) c.y = (c.y || 0) + (ty - (c.y || 0)) * st / d; c.x += dx / d * st; c.z += dz / d * st; c.face = Math.atan2(dx, dz); mv = true; } }
     else ({ stocker, loader, cleaner, manager, designer: tidy }[k])?.(c, dt);
     if (k === 'cashier2') { c.o.g.visible = !!tillFix(); const h = HOME.cashier2(); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
     if (k === 'cashier') { c.o.g.visible = !!c.nth || !playerCashier; const h = spotOf('cashier', c.nth); c.x = h[0]; c.z = h[1]; c.face = h[2]; }
     if (c.mop) { const b = c.busy > 0 && c.scrub ? Math.sin(c.busy * 6) : 0; c.mop.position.z = 0.24 + (c.scrub ? 0.2 : 0) + b * 0.16; c.mop.position.x = c.scrub ? -0.16 : -0.34; c.mop.rotation.x = c.scrub ? -0.1 - b * 0.08 : 0.08; if (c.busy <= 0) c.scrub = 0; }
-    let a = c.face - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rot += a * Math.min(1, dt * 9); animate(c.o, dt, c.x, c.z, c.rot, mv, 1.55, { hold: !!c.carry || !!c.carrying, write: k === 'manager' && !mv, h: k === 'cleaner' ? 0.5 : 1.2, reach: k === 'cleaner' && c.busy > 0 ? 0.6 + Math.sin(c.busy * 6) * 0.25 : k === 'designer' && !mv && c.busy > 0 ? 0.7 + Math.sin(c.busy * 2) * 0.2 : 0 });
+    let a = c.face - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rot += a * Math.min(1, dt * 9); animate(c.o, dt, c.x, c.z, c.rot, mv, 1.55, { hold: !!c.carry || !!c.carrying, write: k === 'manager' && !mv, h: k === 'cleaner' ? 0.5 : 1.2, reach: k === 'cleaner' && c.busy > 0 ? 0.6 + Math.sin(c.busy * 6) * 0.25 : k === 'designer' && !mv && c.busy > 0 ? 0.7 + Math.sin(c.busy * 2) * 0.2 : 0 }); if (c.y) { c.o.g.position.y += c.y; c.o.g.visible = !(c.y > 2) || !!W.upOn; c.was = 1; } else if (c.was) { c.was = 0; c.o.g.visible = true; }
   }
 }
 /** باشترین خانە بۆ کاڵایەک: سەرەتا ئەوەی هەمان کاڵای تێدایە، ئینجا خانەی بەتاڵ */
@@ -56,10 +56,10 @@ function slotFor(id) {
   if (allSlots().some(s => s.id === id && s.n)) { const spare = ok.filter(s => !s.slot.n); return spare.length > 3 ? spare[0] : null; } return ok.find(s => !s.slot.n);
 }
 /** دیزاینەر: لەبەردەم ڕەفەکاندا دەگەڕێت و دەستیان لێ دەدات */
-function tidy(c) { const s = pick(W.slots.filter(q => !q.out)); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; c.busy = rand(2.5, 5); c.touch = 1; lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) c.busy = 2; }
+function tidy(c) { const s = pick(W.slots.filter(q => !q.out)); if (!s || !go(c, [s.front.x, s.front.z, s.fl ? 1 : 0], () => { c.face = s.face + Math.PI; c.busy = rand(2.5, 5); c.touch = 1; lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) c.busy = 2; }
 function stocker(c) {
   if (c.carry) {
-    const b = c.carry, s = slotFor(b.id); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; fill(c, s); })) { drop(c); c.busy = 1; } return;
+    const b = c.carry, s = slotFor(b.id); if (!s || !go(c, [s.front.x, s.front.z, s.fl ? 1 : 0], () => { c.face = s.face + Math.PI; fill(c, s); })) { drop(c); c.busy = 1; } return;
   }
   const jobs = S.boxes.filter(b => !b.held && !b.parcel && slotFor(b.id)).sort((a, b) => onShelf(a.id) / capacity(byId[a.id]) - onShelf(b.id) / capacity(byId[b.id])), b = jobs[0];
   if (!b) { const [x, z, r] = spotOf('stocker', c.nth); if (Math.hypot(c.x - x, c.z - z) > 0.4 && go(c, [x, z], () => { c.face = r; })) return; c.busy = 1.2; return; }
@@ -78,19 +78,18 @@ function loader(c, dt) {
   const out = S.boxes.find(stray); if (out && grab(out)) return;
   const kinds = new Set(racks().map(f => f.kind)), low = id => byId[id].zones.some(z => kinds.has(z)) && inBoxes(id) < 1 && onShelf(id) < byId[id].box * 1.5;
   const b = depotTake(low); if (b) { if (go(c, liftAt(), () => ride(c, () => { const have = onShelf(b.id) + inBoxes(b.id); S.avg[b.id] = Math.round(((S.avg[b.id] || b.cost) * have + b.cost * b.n) / (have + b.n)); const q = { id: b.id, n: b.n, exp: S.day + (byId[b.id].life || 400), x: c.x, z: c.z, held: true }; S.boxes.push(q); c.carry = q; hold(c, b.id); }))) return; const q = { id: b.id, n: b.n, exp: S.day + (byId[b.id].life || 400), ...storeSpot(b.id) }; S.boxes.push(q); refreshBoxes(); }
-  const i = lowStand(); if (i >= 0 && go(c, liftAt(), () => { hold(c, S.f2.st[i].id); ride(c, () => { fillStand(i); rest(c); }); })) return;
   if (S.boxes.filter(q => !q.parcel).length > 16) { const q = S.boxes.filter(q => !q.held && !q.parcel && !q.claim && depotRoom(q) && inBoxes(q.id) > q.n).pop(); if (q && grab(q, () => { c.down = 1; })) return; }
   if (!S.staff.stocker) { c.shelf = 1; return stocker(c); } const [x, z, r] = spotOf('loader', c.nth); if (Math.hypot(c.x - x, c.z - z) > 0.4 && go(c, [x, z], () => { c.face = r; })) return; c.busy = 1.2;
 }
 function fill(c, s) {
-  const b = c.carry; if (!b || canPlace(s.kind, s.slot, b.id)) return; openGlass(s, 1); addTo(s.slot, b.id, b.exp); b.n--; flyGoods(s, b.id, new THREE.Vector3(c.x, 1.05, c.z)); sfx.place();
+  const b = c.carry; if (!b || canPlace(s.kind, s.slot, b.id)) return; openGlass(s, 1); addTo(s.slot, b.id, b.exp); b.n--; flyGoods(s, b.id, new THREE.Vector3(c.x, 1.05 + (c.y || 0), c.z)); sfx.place();
   if (!b.n) { trash(0.5); S.boxes.splice(S.boxes.indexOf(b), 1); c.carry = null; c.box.visible = false; c.busy = 0.4; } else { c.busy = 0.24; c.path = [[c.x, c.z]]; c.then = () => fill(c, s); }
 }
 /** بەڕێوەبەر: لەنێوان مێزی کۆمپیوتەر و ڕەفەکاندا دەگەڕێت و دەنووسێت */
 let hooks = {}; export const setManagerHooks = h => { hooks = h; };
 function manager(c) {
   const desk = () => { const [x, z, r] = HOME.manager(); if (Math.hypot(c.x - x, c.z - z) > 0.3) return go(c, [x, z], () => { c.face = r; c.busy = 3; lookAt(c.o, 0, 0.22); }); c.face = r; c.busy = 3; return true; };
-  if ((c.turn = (c.turn || 0) + 1) % 4 === 0) return desk(); const s = pick(W.slots); if (!s || !go(c, [s.front.x, s.front.z], () => { c.face = s.face + Math.PI; c.busy = rand(1.6, 3); lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) desk();
+  if ((c.turn = (c.turn || 0) + 1) % 4 === 0) return desk(); const s = pick(W.slots); if (!s || !go(c, [s.front.x, s.front.z, s.fl ? 1 : 0], () => { c.face = s.face + Math.PI; c.busy = rand(1.6, 3); lookAt(c.o, rand(-0.3, 0.3), rand(0, 0.35)); })) desk();
 }
 export function updateManager(dt, closed) { return tickManager(dt, { open: () => hooks.open?.(), closed }); }
 function cleaner(c) {

@@ -142,7 +142,7 @@ export function placeCamera(dt, mode, t) {
   if (mode === 'title') {
     const a = Math.sin(t * 0.12) * 1.1; camera.position.set(1.4 + a, 1.55, 9.4); camera.lookAt(0.3 + a * 0.3, 2.35, 0); return;
   }
-  if (mode === 'edit') { const k = Math.tan(camera.fov * Math.PI / 360), h = Math.max(W.hw / k, W.D / 2 / k / camera.aspect) * 1.42; camera.position.set(h * 0.075, h, -W.D / 2); camera.up.set(-1, 0, 0); camera.lookAt(h * 0.075, 0, -W.D / 2); camera.up.set(0, 1, 0); blend = 0; return; }
+  if (mode === 'edit') { const k = Math.tan(camera.fov * Math.PI / 360), h = Math.max(W.hw / k, W.D / 2 / k / camera.aspect) * 1.42; const y0 = W.ef ? W.stair?.y || 0 : 0; camera.position.set(h * 0.075, h + y0, -W.D / 2); camera.up.set(-1, 0, 0); camera.lookAt(h * 0.075, y0, -W.D / 2); camera.up.set(0, 1, 0); blend = 0; return; }
   if (mode === 'pray' && me.cine) {                                      // لە نوێژدا: لە تەنیشتەوە و پێشەوە، بە هێواشی
     const x = W.mosque.x, a = Math.sin(t * 0.09) * 0.7, z0 = W.mosque.spot.z; tp.set(x - 4.75, 1.75 + a * 0.12, z0 - 2.5 + a); mt.lookAt(tp, e2.set(x + 0.5, 0.72, z0 - 0.55), up); tq.setFromRotationMatrix(mt); if (blend === 0 && camera.position.distanceTo(tp) > 2.5) { camera.position.copy(tp); camera.quaternion.copy(tq); } camera.position.lerp(tp, Math.min(1, dt * 3)); camera.quaternion.slerp(tq, Math.min(1, dt * 3)); blend = 0; return;
   }

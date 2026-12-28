@@ -283,7 +283,7 @@ async function readLogo(f) {
 function fetchCart() { const v = ui.cartTotal(1) * (1 - TRUCK_OFF); if (!v || v > S.money || !hooks.life.canDrive()) return; hooks.closePC(); sfx.drawer(); hooks.life.fetchGoods(() => { for (const id in cart) { if (cart[id]) { order(id, cart[id], TRUCK_OFF); S.last = { ...(S.last || {}), [id]: cart[id] }; } delete cart[id]; } }); ui.hud(); }
 function grow(k) {
   if (k === 'truck2' || k === 'cycle') { const c = k === 'cycle' ? CYCLE_COST : TRUCK2_COST; if (S.money < c) return; S.money -= c; k === 'cycle' ? (S.cycle = 1) : (S.truck = 2); hooks.life.rides(); sfx.truck(); save(); ui.hud(); ui.pc(); return ui.toast(t(k === 'cycle' ? 'پایسکیلەکەت لە بەردەم دووکانە' : 'پیکابەکەت گەورە بوو'), 'good'); }
-  if (UPS[k]) { const u = UPS[k]; if (S.money < u.cost || S.stage < u.stage) return; S.money -= u.cost; (S.up ??= {})[k] = 1; hooks.rebuild(); refreshBoxes(); sfx.box(); save(); ui.hud(); ui.pc(); return ui.toast(t(k === 'floor2' ? 'قاتی دووەم ئامادەیە. پلیکانەکە لە لای ڕاستی دەرگاکەیە' : 'لە دووکانەکە دانرا'), 'good'); }
+  if (UPS[k]) { const u = UPS[k]; if (S.money < u.cost || S.stage < u.stage) return; S.money -= u.cost; (S.up ??= {})[k] = 1; hooks.rebuild(); refreshBoxes(); sfx.box(); save(); ui.hud(); ui.pc(); return ui.toast(t(k === 'floor2' ? 'قاتی سەرەوە ئامادەیە! پلیکانەکە لە لای ڕاستی دووکانەکەیە، پێیدا سەربکەوە' : 'لە دووکانەکە دانرا'), 'good'); }
   if (k === 'camera') { if (S.money < CAMERA_COST) return; S.money -= CAMERA_COST; S.ev.camera = 1; }
   else if (TOOLS[k]) { if (S.money < TOOLS[k].cost) return; S.money -= TOOLS[k].cost; (S.tools ??= {})[k] = 1; if (k === 'cold') for (const b of S.boxes) if (!b.parcel && !b.held) b.z = -99; }
   else
@@ -292,7 +292,7 @@ function grow(k) {
     for (const f of S.fixtures) { const F = FIXTURES[f.kind], h = (f.r % 2 ? F.d : F.w) / 2 + 0.12, v = (f.r % 2 ? F.w : F.d) / 2 + 0.12; if (f.x - h < -o.w / 2) f.x -= dx; else if (f.x + h > o.w / 2) f.x += dx; if (f.r === 0 && f.z - v < -o.d) f.z -= dz; }   // ڕەفەی لای دیوار لەگەڵ دیوارەکەدا دەڕوات
     for (const b of S.boxes) if (b.x > o.w / 2) b.z = -99;      // کۆگاکە لەگەڵ دیوارەکەدا دەڕوات، کارتۆنەکان لەوێ ڕیز دەبنەوە
   } else {
-    const F = FIXTURES[k]; if (S.money < F.cost || (k !== 'till' && hooks.design.full())) return; const s = autoSpot(k); if (!s) return ui.toast(t('شوێن نەماوە. ڕەفەکان ڕێکبخەرەوە یان دووکانەکە گەورە بکە.'), 'bad'); S.money -= F.cost; S.fixtures.push(newFixture(k, s.x, s.z, s.r));
+    const F = FIXTURES[k]; if (S.money < F.cost || (k !== 'till' && hooks.design.full())) return; const s = hooks.design.spot(k); if (!s) return ui.toast(t('شوێن نەماوە. ڕەفەکان ڕێکبخەرەوە یان دووکانەکە گەورە بکە.'), 'bad'); S.money -= F.cost; S.fixtures.push(s.fl ? { ...newFixture(k, s.x, s.z, s.r), fl: 1 } : newFixture(k, s.x, s.z, s.r)); if (s.fl) setTimeout(() => ui.toast(t('لە قاتی سەرەوە دانرا'), 'good'), 60);
   }
   buildStore(); reroute(); sendHome(); refreshBoxes(); sfx.box(); save(); ui.hud(); ui.pc(); ui.toast(t(k === 'stage' ? 'دووکانەکەت گەورەتر بوو' : 'لە دووکانەکە دانرا'), 'good');
 }

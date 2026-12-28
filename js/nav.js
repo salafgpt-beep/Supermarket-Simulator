@@ -1,14 +1,17 @@
 // ───────── ڕێگادۆزینەوە (A*) بەناو دووکاندا، بۆیە ڕەفەکان لە هەر شوێنێک دابنرێن کڕیار ڕێگای خۆی دەدۆزێتەوە ─────────
 const C = 0.25, PAD = 0.23;
-let x0, z0, nx, nz, blocked;
+let x0, z0, nx, nz, blocked; const GR = []; const use = k => { const g = GR[k]; if (!g) return false; ({ x0, z0, nx, nz, blocked } = g); return true; };
+/** پلیکانەکە: {x, zf خوارەوە، zt سەرەوە، y} یان null */
+let stair = null; export const setStair = s => { stair = s; };
 
-export function buildNav(left, right, depth, colliders) {
+export function buildNav(left, right, depth, colliders, fl = 0) {
   x0 = left; z0 = -depth; nx = Math.ceil((right - left) / C); nz = Math.ceil(depth / C);
   blocked = new Uint8Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + 0.5) * C, z = z0 + (j + 0.5) * C;
     if (colliders.some(c => x > c.x0 - PAD && x < c.x1 + PAD && z > c.z0 - PAD && z < c.z1 + PAD)) blocked[j * nx + i] = 1;
   }
+  GR[fl] = { x0, z0, nx, nz, blocked };
 }
 const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / C))), Math.max(0, Math.min(nz - 1, Math.floor((z - z0) / C)))];
 function nearest([i, j]) {
@@ -18,8 +21,14 @@ function nearest([i, j]) {
 }
 const px = k => [x0 + (k % nx + 0.5) * C, z0 + (Math.floor(k / nx) + 0.5) * C];
 
-/** ڕێگا لە a بۆ b؛ ئەگەر ڕێگا نەبوو null */
+/** ڕێگا لە a بۆ b؛ ئەگەر ڕێگا نەبوو null. خانەی سێیەم نهۆمە: ٠ خوارەوە، ١ سەرەوە */
 export function findPath(a, b) {
+  const fa = a[2] ? 1 : 0, fb = b[2] ? 1 : 0; if (!fa && !fb) return ground(a, b); if (!stair || !GR[1]) return null; const { x, zf, zt, y } = stair, foot = [x, zf + 0.35], top = [x, zt - 0.45];
+  if (fa && fb) { use(1); return inside(a, b); } if (fb) { const p = ground(a, foot); if (!p) return null; use(1); const q = inside(top, b); return q && [...p, [x, zf, 0], [x, zt, y], top, ...q]; }
+  use(1); const p = inside(a, top); if (!p) return null; const q = ground(foot, b); return q && [...p, [x, zt, y], [x, zf, 0], foot, ...q];
+}
+function ground(a, b) {
+  use(0);
   const oa = a[1] > 0.3, ob = b[1] > 0.3, IN = [-2, -0.7]; if (!oa && !ob) return inside(a, b);      // ڕەفەکانی بەردەم دووکان لە دەرگاکەوە
   if (oa && ob) return [[a[0], 1.75], [b[0], 1.75], b]; if (ob) { const p = inside(a, IN); return p && [...p, [-2, 1.75], [b[0], 1.75], b]; }
   const p = inside(IN, b); return p && [[a[0], 1.75], [-2, 1.75], IN, ...p];
