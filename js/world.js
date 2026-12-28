@@ -36,7 +36,9 @@ let store, ceiling, leafL, leafR, goods, highlight, arrow, ghost, sky, sun, hemi
 export const SIDE = 5.95;
 const GATE = -3.3;      // شوێنی دەرگای نێوان دووکان و کۆگا
 export const mesh = (g, m, cast = true) => { const L = pack(g), one = q => { const o = new THREE.Mesh(q, m); o.castShadow = cast; o.receiveShadow = true; return o; }; if (L.length === 1) return one(L[0]); const G = new THREE.Group(); for (const q of L) G.add(one(q)); return G; };
-export const wall = (x0, x1, z0, z1) => W.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
+/** گواستنەوەی بینایەک بەرەو پشتەوە (ماڵەکە لە پشت حەوشەکەیەتی) */
+let OZ = 0; export const shift = v => { OZ = v; };
+export const wall = (x0, x1, z0, z1) => W.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1) + OZ, z1: Math.max(z0, z1) + OZ });
 /** کۆکەرەوەی بەشەکان: q بۆ ماددەی سادە، w بۆ دار */
 export function kit() {
   const plain = [], wood = [];
@@ -91,7 +93,7 @@ export async function buildOutside() {
   }
   for (const [x, z] of [[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]]) tree(Z, x, z, Math.abs(x) > 24 || tier() === 0);
   // گوڵدان، و ئاڵای ڕەنگاوڕەنگ بەسەر شەقامەکەدا
-  for (const x of [-13.2, -9.2, 8.6, 12.8, 15.2]) pot(Z, x, 4.75); for (const x of [-19.4, -11.7, -3.9, 7.9, 13.6, 22.8]) pot(Z, x, 13.7);
+  for (const x of [-25.4, -9.2, 8.6, 12.8, 15.2]) pot(Z, x, 4.75); for (const x of [-19.4, -11.7, -3.9, 7.9, 13.6, 22.8]) pot(Z, x, 13.7);
   const FLAG = ['#e5484d', '#f5b83d', '#2f9e8f', '#fff4dc', '#3f7fd0']; for (const x0 of [-8.4, 9]) for (let i = 0; i <= 26; i++) { const v = i / 26, z = 1.2 + v * 13.6, y = 5.05 - Math.sin(v * Math.PI) * 0.85; if (i < 26) B(0.015, 0.015, 0.56, x0, y - 0.01, z + 0.26, '#6b5038'); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.17, 0, 0, 0.17, 0, -0.4, 0, 0.012, 0, 0.17, 0.012, 0, -0.17, 0.012, -0.4, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([-1, 0.4, 0, -1, 0.4, 0, -1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)); P.push(part(at(g, x0, y, z), FLAG[i % 5])); }
   lampPosts(Z, scene); streetBits(Z, P);
   W.outside = mesh(merge(P), A.outMat, false); W.near = mesh(merge(Z), A.outMat); scene.add(W.outside, W.near);
@@ -260,7 +262,7 @@ function dress(add, hw, K) {
 /** ژوورێکی ڕاستەقینە لەناو خانوویەکدا: دیوار، دەرگا و بنمیچ */
 let ceil = null;
 export function roomShell(add, { cx, w, d, h, door = 0.72, outer, inner, top, back, bare, gate, slot = 0, mat = T.stoneOut, plain, front }) {
-  U.uRooms.value[slot].set(cx - w / 2 + 0.1, cx + w / 2 - 0.1, -d - 0.25, h);
+  U.uRooms.value[slot].set(cx - w / 2 + 0.1, cx + w / 2 - 0.1, -d - 0.25 + OZ, h);
   const GL = [], G = [], N = [], K = kit(), pl = (a, b, c, x, y, z) => G.push(tint(at(box(a, b, c), x, y, z), inner)), sn = (a, b, c, x, y, z) => N.push(tint(at(box(a, b, c), x, y, z), outer)), x0 = cx - w / 2, x1 = cx + w / 2;
   for (const s of [-1, 1]) { const pw = w / 2 - door; if (!front) sn(pw, h, 0.22, cx + s * (door + pw / 2), h / 2, -0.12); if (!front) pl(pw - 0.2, h, 0.06, cx + s * (door + pw / 2 - 0.1), h / 2, -0.26); if (gate && s < 0) { for (const [a, b] of [[-d - 0.25, gate - 0.65], [gate + 0.65, -0.25]]) pl(0.2, h, b - a, x0 + 0.1, h / 2, (a + b) / 2); pl(0.2, h - 2.15, 1.3, x0 + 0.1, (h + 2.15) / 2, gate); sn(0.06, top - h, d + 0.5, x0 - 0.01, (top + h) / 2, -d / 2 - 0.25); continue; }
     pl(0.2, h, d, cx + s * (w / 2 - 0.1), h / 2, -d / 2 - 0.25); sn(0.06, top, d + 0.5, cx + s * (w / 2 + 0.01), top / 2, -d / 2 - 0.25); }
@@ -279,7 +281,7 @@ const WANT = {}, OPEN = {};
 /** along: 'x' دەرگای ڕووی شەقام، 'z' دەرگای نێوان دوو ژوور. دەرگاکە بەرەو ژوورەوە دەکرێتەوە */
 export function doorAt(add, { key, x, z, w, h = 2.1, along = 'x', leaf: own, double = false, color = '#8a5a30', trim = '#d9ab4c', dir = 1, face }, to) {
   const g = new THREE.Group(), n = double ? 2 : 1, lw = w / n - 0.02, leaves = []; if (along === 'z') g.rotation.y = Math.PI / 2; add(g, x, 0, z);
-  const d = { key, leaves, dir, open: OPEN[key] ?? 0, col: along === 'x' ? { x0: x - w / 2, x1: x + w / 2, z0: z - 0.07, z1: z + 0.07 } : { x0: x - 0.07, x1: x + 0.07, z0: z - w / 2, z1: z + w / 2 }, x, z };
+  const d = { key, leaves, dir, open: OPEN[key] ?? 0, col: along === 'x' ? { x0: x - w / 2, x1: x + w / 2, z0: z - 0.07, z1: z + 0.07 } : { x0: x - 0.07, x1: x + 0.07, z0: z - w / 2, z1: z + w / 2 }, x, z: z + OZ }; d.col.z0 += OZ; d.col.z1 += OZ;
   for (let i = 0; i < n; i++) {
     const s = i ? -1 : 1, L = new THREE.Group(), K = kit(); L.position.x = -s * w / 2; if (own) { L.add(own(s)); g.add(L); hit(box(lw, h, 0.2), s * lw / 2, h / 2, 0, { type: 'door', ref: d }, L); leaves.push([L, s]); continue; } if (face) { K.w(lw, h - 0.03, 0.05, s * lw / 2, h / 2, 0, '#8a5238'); doorFace((a, b, c, X, Y, Z, col) => K.q(a, b, c, s * lw / 2 + X, Y, Z, col), lw, h); for (const zz of [-0.07, 0.07]) { K.q(0.14, 0.022, 0.03, s * (lw - 0.13), 1.02, zz, '#d2a347'); K.p(at(cyl(0.032, 0.032, 0.03, 12).rotateX(Math.PI / 2), s * (lw - 0.08), 1.02, zz * 0.7), '#d2a347'); } K.into(L); g.add(L); hit(box(lw, h, 0.2), s * lw / 2, h / 2, 0, { type: 'door', ref: d }, L); leaves.push([L, s]); continue; } K.w(lw, h - 0.03, 0.05, s * lw / 2, h / 2, 0, color); for (const q of [0.05, lw - 0.05]) K.w(0.1, h - 0.03, 0.075, s * q, h / 2, 0, '#6b421f'); for (const y of [0.08, h * 0.45, h - 0.09]) K.w(lw, 0.13, 0.075, s * lw / 2, y, 0, '#6b421f');
     for (const y of [h * 0.265, h * 0.72]) K.wg(at(box(0.24, 0.24, 0.085).rotateZ(Math.PI / 4), s * lw / 2, y), trim); for (const zz of [-0.07, 0.07]) K.p(at(ball(0.038, 9, 7), s * (lw - 0.1), 1.02, zz), '#d9a24a'); K.into(L); g.add(L); hit(box(lw, h, 0.2), s * lw / 2, h / 2, 0, { type: 'door', ref: d }, L); leaves.push([L, s]);
@@ -297,7 +299,7 @@ export function updateDoors(dt, movers, p) {
   }
 }
 // ───────── شەقام: یاریزان دەتوانێت بپەڕێتەوە بۆ ئەوبەر ─────────
-const STREET = [...[[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-13.2, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
+const STREET = [...[[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-25.4, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
 /** دار، گوڵدان، ستوونی گڵۆپ، ئۆتۆمبێل و بارهەڵگر */
 export function streetHit(x, z, r) {
   if (z < 3.5) return false; if (STREET.some(([a, b, k]) => Math.hypot(x - a, z - b) < k + r)) return true; if (W.truckAt !== undefined && Math.abs(x - W.truckAt) < 3.1 + r && Math.abs(z - 6.95) < 1.1 + r) return true;
@@ -415,7 +417,7 @@ export function storeSpot(id) {
 }
 /** ڕەفەیەک کە کەوتووەتە بەردەم دەرگای کۆگاکە، دەگوازرێتەوە */
 function clearGate() { for (const f of S.fixtures) { const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2; if (f.x + hx > W.hw - 1.05 && f.z + hz > GATE - 0.7 && f.z - hz < GATE + 0.7) { const s = autoSpot(f.kind); if (s) Object.assign(f, s); } } }
-export function hit(geo, x, y, z, data, to = store) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData = data; to.add(m); W.hits.push(m); return m; }
+export function hit(geo, x, y, z, data, to = store) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, to === store ? z + OZ : z); m.userData = data; to.add(m); W.hits.push(m); return m; }
 
 // ───────── ڕەفەکان ─────────
 const BODY = {

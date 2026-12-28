@@ -95,7 +95,7 @@ export function car(kind) {
 }
 
 // ───── گڵۆپی شەقام ─────
-export const LAMPS = [...[-51, -34, -17, 17, 34, 57.5].map(x => [x, 4.7, 1]), ...[-51, -34.2, -18.45, -3.2, 6.95, 21.85, 33.8, 51].map(x => [x, 13.9, -1])];
+export const LAMPS = [...[-51, -34, -23.6, 17, 34, 57.5].map(x => [x, 4.7, 1]), ...[-51, -34.2, -18.45, -3.2, 6.95, 21.85, 33.8, 51].map(x => [x, 13.9, -1])];
 export function lampPosts(P, scene) {
   const o = (g, c) => P.push(part(g, c)), CN = [], GL = new Float32Array(LAMPS.length * 3), L = [];
   LAMPS.forEach(([x, z, s], i) => {
