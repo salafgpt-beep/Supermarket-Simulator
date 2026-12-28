@@ -42,7 +42,10 @@ export function banner() {
 export function whiteNews() { banner(); if (seen === S.day || !WHITE) return; seen = S.day; if (isWhite()) ui.toast(t('ئەمڕۆ هەینی سپییە! هەموو شتێک هەرزانە و خەڵک بەڕێوەن'), 'good'); else if (whiteBuy()) ui.toast(t('{x} ڕۆژ ماوە بۆ هەینی سپی. کاڵا هەرزانە، کۆگات پڕ بکە!', { x: num(whiteIn()) }), 'good'); }
 
 // ───── ئۆتۆمبێل ─────
-export const CARS = { oldwhite: ['کۆنی سپی', 900000, 11.5], oldblue: ['کۆنی شین', 1000000, 11.5], old: ['کۆنی ڕەسەن', 1200000, 12], taxi: ['تاکسی', 1900000, 13.5], sedan: ['سێدان', 2600000, 15.5], suv: ['جیپ', 4500000, 16.5] };
+export const CARS = { oldwhite: ['کۆنی سپی', 900000, 11.5], oldblue: ['کۆنی شین', 1000000, 11.5], old: ['کۆنی ڕەسەن', 1200000, 12], taxi: ['تاکسی', 1900000, 13.5], sedan: ['سێدان', 2600000, 15.5], suv: ['جیپ', 4500000, 16.5], jeep: ['جێبی گەورە', 38000000, 18.5], lorry: ['لۆری', 9500000, 12], bus: ['پاسی خەڵک', 14000000, 11.5], tractor: ['تراکتۆر', 6500000, 8] };
+const USES = { jeep: 'خێراترین و بەهێزترین. بۆ ڕێگای شاخ.', lorry: 'لە کارگەکانەوە ٣٠ کارتۆن دەهێنێت.', bus: 'خەڵک دەگوازێتەوە و کرێ وەردەگرێت.', tractor: 'بەرهەمی کێڵگەی گەورەت دوو ئەوەندە دەکات.' };
+/** شێوەی ئۆتۆمبێلێک: جۆر، ڕەنگ، پیسی */
+export const lookOf = c => [c.k, c.tint || '', Math.round((c.dirt || 0) * 3)];
 const KEYS = Object.keys(CARS), FAULT = ['', 'دەرگایەکی بۆیاخ کراوەتەوە.', 'تایەکانی کۆنن.', '', 'ساردکەرەوەکەی لاوازە.', 'جامێکی درزی هەیە.'];
 const h = (i, d) => { let a = Math.imul(i * 73 + d * 9176 + 5, 0x6d2b79f5); a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); return ((a ^ (a >>> 13)) >>> 0) / 4294967296; };
 const rate = (i, d = S.day) => 0.92 + h(i, d) * 0.18, r5 = v => Math.round(v / 5000) * 5000;
@@ -53,8 +56,8 @@ export const myCar = () => S.cars?.[S.car || 0];
 const pic = k => `<img src="img/buy-${k}.webp" alt="" loading="lazy">`, kmT = c => `${num(Math.round(c.km))} ${t('کیلۆمەتر')}`;
 export function carPage() {
   const mine = S.cars || [];
-  return `${mine.length ? `<h3>${t('ئۆتۆمبێلەکانی خۆت')}</h3><div class="cars">${mine.map((c, i) => `<article class="${i === (S.car || 0) ? 'on' : ''}">${pic(c.k)}<h4>${t(CARS[c.k][0])}</h4><p>${kmT(c)} · ${t(FAULT[c.f] || 'بێ عەیبە.')}</p><footer><button class="go" data-plus="drive" data-i="${i}">${t('لێخوڕین')}</button><button class="pale" data-plus="sell" data-i="${i}">${t('فرۆشتن')} ${iqd(worth(c))}</button></footer></article>`).join('')}</div>` : ''}
-    <h3>${t('بازاڕی ئۆتۆمبێل')}</h3><p>${t('نرخەکان هەموو ڕۆژێک دەگۆڕێن. عەیبی هەر ئۆتۆمبێلێک بە ئاشکرا نووسراوە، و کە دەیفرۆشیتەوە بە کڕیارەکە دەوترێت.')}</p><div class="cars">${KEYS.map(k => { const o = offer(k), has = mine.some(c => c.k === k); return `<article>${pic(k)}<h4>${t(CARS[k][0])}</h4><p>${kmT(o)} · ${t(FAULT[o.f] || 'بێ عەیبە.')}</p><footer>${has ? `<b>${t('هەیە')}</b>` : `<button class="go" data-plus="buy" data-k="${k}" ${S.money < o.price ? 'disabled' : ''}>${t('کڕین')} ${iqd(o.price)}</button>`}</footer></article>`; }).join('')}</div>`;
+  return `${mine.length ? `<button class="go teal wide" data-road="back">${t('سەفەر بۆ دەرەوەی شار')}</button><h3>${t('ئۆتۆمبێلەکانی خۆت')}</h3><div class="cars">${mine.map((c, i) => `<article class="${i === (S.car || 0) ? 'on' : ''}">${pic(c.k)}<h4>${t(CARS[c.k][0])}</h4><p>${kmT(c)} · ${t(FAULT[c.f] || 'بێ عەیبە.')} ${USES[c.k] ? t(USES[c.k]) : ''}</p><footer><button class="go" data-plus="drive" data-i="${i}">${t('لێخوڕین')}</button><button class="pale" data-plus="sell" data-i="${i}">${t('فرۆشتن')} ${iqd(worth(c))}</button></footer></article>`).join('')}</div>` : ''}
+    <h3>${t('بازاڕی ئۆتۆمبێل')}</h3><p>${t('نرخەکان هەموو ڕۆژێک دەگۆڕێن. عەیبی هەر ئۆتۆمبێلێک بە ئاشکرا نووسراوە، و کە دەیفرۆشیتەوە بە کڕیارەکە دەوترێت.')}</p><div class="cars">${KEYS.map(k => { const o = offer(k), has = mine.some(c => c.k === k); return `<article>${pic(k)}<h4>${t(CARS[k][0])}</h4><p>${kmT(o)} · ${t(FAULT[o.f] || 'بێ عەیبە.')} ${USES[k] ? t(USES[k]) : ''}</p><footer>${has ? `<b>${t('هەیە')}</b>` : `<button class="go" data-plus="buy" data-k="${k}" ${S.money < o.price ? 'disabled' : ''}>${t('کڕین')} ${iqd(o.price)}</button>`}</footer></article>`; }).join('')}</div>`;
 }
 let H = {}; export const setPlus = o => { H = o; };
 export function act(v, d) {
@@ -62,8 +65,17 @@ export function act(v, d) {
   if (v === 'more' || v === 'less') {
     const T = d.w === 'b' ? (S.shop2.team ??= {}) : (S.team ??= {}); if (v === 'more' && teamN(T) >= slotsNow()) return; T[d.r] = Math.max(0, (T[d.r] || 0) + (v === 'more' ? 1 : -1));
     d.w === 'b' ? H.world?.() : H.staff?.(); if (v === 'less') ui.toast(t('مووچەی کۆبووەوەی لە ڕۆژی مووچەدا دەدرێت'));
-  } else if (v === 'buy') { const o = offer(d.k); if (S.money < o.price) return; S.money -= o.price; (S.cars ??= []).push({ k: o.k, f: o.f, km: o.km }); S.car = S.cars.length - 1; H.rides?.(); sfx.truck(); ui.toast(t('پیرۆزە! ئۆتۆمبێلەکەت لەسەر شەقام ڕاوەستاوە'), 'good'); }
+  } else if (v === 'buy') { const o = offer(d.k); if (S.money < o.price) return; S.money -= o.price; (S.cars ??= []).push({ k: o.k, f: o.f, km: o.km }); S.car = S.cars.length - 1; (S.fuel ??= {}).car = 45; H.rides?.(); sfx.truck(); ui.toast(t('پیرۆزە! ئۆتۆمبێلەکەت لەسەر شەقام ڕاوەستاوە'), 'good'); }
   else if (v === 'sell') { const c = S.cars[+d.i]; if (!c || H.riding?.()) return; const p = worth(c); S.cars.splice(+d.i, 1); S.car = 0; S.money += p; H.rides?.(); ui.toast(t('فرۆشرا بە {x}', { x: iqd(p) }), 'good'); }
   else if (v === 'drive') { S.car = +d.i; H.rides?.(); save(); return H.drive?.(); }
   save(); ui.hud(); ui.pc();
+}
+
+// ───── شوشتن، فیتەر، ڕەنگ و تایە ─────
+const PAINT = [['سپی', '#f4f4f2'], ['ڕەش', '#26272b'], ['سوور', '#c8202c'], ['شین', '#2f66a8'], ['سەوز', '#3f7a43'], ['زیوی', '#aeb6ba']];
+export function fixMenu(v, d) {
+  const c = myCar(); if (!c) return; const P = { wash: 5000, fix: Math.max(10000, r5((c.wear || 0) * 300000)), tyre: 90000, paint: 120000 }, pay = m => { if (S.money < m) { ui.toast(t('پارەت بەش ناکات'), 'bad'); return false; } S.money -= m; S.today.event = (S.today.event || 0) - m; return true; };
+  if (v === 'wash' && c.dirt && pay(P.wash)) { c.dirt = 0; sfx.pour?.(); } if (v === 'fix' && pay(P.fix)) { c.wear = 0; if (c.f !== 5) c.f = 0; sfx.box(); } if (v === 'tyre' && pay(P.tyre)) { if (c.f === 2) c.f = 0; c.wear = Math.max(0, (c.wear || 0) - 0.3); sfx.box(); } if (v === 'paint' && pay(P.paint)) { c.tint = PAINT[+d.i][1]; if (c.f === 1) c.f = 0; sfx.place(); }
+  if (v) { H.rides?.(); save(); ui.hud(); } const pc = x => num(Math.round(x * 100));
+  ui.modal(`<h2>${t('شوشتن و فیتەر')}</h2><p>${t(CARS[c.k][0])} · ${t('پیسی')} ٪${pc(c.dirt || 0)} · ${t('ماندوویی مەکینە')} ٪${pc(c.wear || 0)}</p><div class="btns"><button class="go" data-fix="wash" ${c.dirt > 0.02 ? '' : 'disabled'}>${t('شوشتن')} ${iqd(P.wash)}</button><button class="go" data-fix="fix" ${c.wear > 0.03 || c.f ? '' : 'disabled'}>${t('چاککردنەوە')} ${iqd(P.fix)}</button><button class="go teal" data-fix="tyre">${t('تایەی نوێ')} ${iqd(P.tyre)}</button></div><h3>${t('گۆڕینی ڕەنگ')}: ${iqd(P.paint)}</h3><div class="paints">${PAINT.map(([n, q], i) => `<button data-fix="paint" data-i="${i}" aria-pressed="${c.tint === q}" aria-label="${t(n)}"><i style="background:${q}"></i>${t(n)}</button>`).join('')}</div><button class="pale" data-resume>${t('داخستن')}</button>`, 'wide');
 }

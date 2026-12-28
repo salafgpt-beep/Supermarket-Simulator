@@ -13,8 +13,8 @@ import { rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture } from './textures.js';
 import { W, kit, mesh, wall, hit, roomShell, board, doorAt, shift } from './world.js';
-import { me, cut } from './player.js';
-import { LV, setFloor } from './floors.js';
+import { me } from './player.js';
+import { LV, LINKS } from './floors.js';
 import { ui } from './ui.js';
 import { person, barefoot, animate, pray } from './people.js';
 import { sfx } from './audio.js';
@@ -83,11 +83,12 @@ function stairs(add, K, cx, lx, open) {
   const n = 14, L = 3.35, x0 = lx - 0.1; for (let i = 0; i < n; i++) { const y = (i + 1) * 0.2, x = x0 - (i + 0.5) * L / n; K.w(L / n + 0.03, y, 1.2, x, y / 2, -5.8, i % 2 ? '#d9b98a' : '#d2b07e'); K.q(L / n - 0.02, 0.012, 0.72, x, y + 0.006, -5.8, '#a3242f'); } for (let i = 0; i < n; i += 2) K.p(at(cyl(0.016, 0.016, 0.85, 6), x0 - (i + 0.5) * L / n, (i + 1) * 0.2 + 0.42, -6.36), '#6b432e'); { const a = Math.atan2(n * 0.2, L); K.p(box(Math.hypot(L, n * 0.2), 0.055, 0.06).rotateZ(-a).translate(x0 - L / 2, n * 0.1 + 0.95, -6.36), '#7a4c26'); } K.p(at(cyl(0.05, 0.06, 1.15, 10), x0 + 0.02, 0.57, -6.36), '#7a4c26'); K.p(at(ball(0.075, 12, 8), x0 + 0.02, 1.18, -6.36), '#d2a347');
   wall(lx - 3.6, lx - 0.12, -6.5, -5.1); hit(box(0.9, 2.4, 1.24), lx - 0.35, 1.2, -5.8, { type: 'stairs', ref: open ? 'up' : 'shut' });
 }
-export const stairLabel = r => t({ up: 'سەرکەوتن بۆ قاتی دووەم', down: 'دابەزین', roof: 'سەرکەوتن بۆ سەربان', hut: 'دابەزین', shut: 'قاتی دووەم' }[r]);
-export function climb(r, fade) {
-  if (r === 'shut') return ui.toast(t('قاتی دووەم هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».')); if (r === 'roof' && !has('roof')) return ui.toast(t('سەربان هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».'));
-  const cx = W.home.x; fade(() => { sfx.step?.(); setFloor({ up: 2, down: 0, roof: 3, hut: 2 }[r]); Object.assign(me, { up: { x: cx - 0.2, z: -5.8 - OUT, yaw: -RX, pitch: -0.08 }, down: { x: cx + 0.1, z: -5.8 - OUT, yaw: -RX, pitch: -0.05 }, roof: { x: cx + 2.2, z: -8.4 - OUT, yaw: Math.PI, pitch: -0.05 }, hut: { x: cx + 2.6, z: -5.8 - OUT, yaw: RX, pitch: -0.05 } }[r]); cut(); });
-}
+const hx = () => W.home.x;
+Object.assign(LINKS, {
+  up: { fl: 2, label: 'سەرکەوتن بۆ قاتی دووەم', to: () => ({ x: hx() - 0.2, z: -5.8 - OUT, yaw: -RX, pitch: -0.08 }) }, down: { fl: 0, label: 'دابەزین', to: () => ({ x: hx() + 0.1, z: -5.8 - OUT, yaw: -RX, pitch: -0.05 }) },
+  roof: { fl: 3, label: 'سەرکەوتن بۆ سەربان', ok: () => !has('roof') && 'سەربان هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».', to: () => ({ x: hx() + 2.2, z: -8.4 - OUT, yaw: Math.PI, pitch: -0.05 }) }, hut: { fl: 2, label: 'دابەزین', to: () => ({ x: hx() + 2.6, z: -5.8 - OUT, yaw: RX, pitch: -0.05 }) },
+  shut: { label: 'قاتی دووەم', ok: () => 'قاتی دووەم هێشتا نەکڕاوە. دەفتەر، بەشی «ماڵ».' },
+});
 const free = (R, x, z, x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1 && !R.some(r => x > r[0] - 0.26 && x < r[1] + 0.26 && z > r[2] - 0.26 && z < r[3] + 0.26);
 LV[2] = { y: UP, hits: () => upH, show: on => { if (upG) upG.visible = !!on; }, can: (x, z) => free(upR, x, z + OUT, W.home.x - 4.3, W.home.x + 4.3, -11.95, -1.75) };
 LV[3] = { y: ROOF, hits: () => rfH, can: (x, z) => free(rfR, x, z + OUT, W.home.x - 4.35, W.home.x + 4.35, -11.95, -0.55) };

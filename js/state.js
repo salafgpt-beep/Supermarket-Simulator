@@ -52,7 +52,7 @@ export function load() {
       if (!S.monthly) { S.monthly = 1; for (const c of [...Object.values(S.crew || {}), ...Object.values(S.known || {})]) { c.raise = Math.round((c.raise || 0) / 1500) * PAY_RAISE; c.due = 0; } if (S.shop2) { S.shop2.wage = MANAGERS[S.shop2.mgr].wage; S.shop2.due = 0; } }      // مووچەی ڕۆژانە بوو بە مانگانە
       S.pending.forEach(b => { if (b.t > 60) b.t = 4; });                // گەمەکە لە ناوەڕاستی لێخوڕیندا داخراوە
       startFront().forEach((f, i) => { S.front[i] ??= f; });               // ستاندی سەر مێز لە پاشەکەوتە کۆنەکاندا نەبوو
-      S.carry = []; S.boxes.forEach(b => { b.held = false; });
+      S.carry = []; S.boxes.forEach(b => { b.held = false; delete b.claim; });
       return true;
     }
     if (WEEK || WHITE) return false;
@@ -76,9 +76,9 @@ export const inBoxes = id => [...S.boxes, ...S.pending].reduce((a, b) => a + (b.
 export const WHITE_BUY = 0.6, WHITE_SELL = 0.8;
 export const isWhite = (d = S.day) => WHITE && d % 100 === 0, whiteIn = (d = S.day) => (100 - d % 100) % 100, whiteBuy = () => WHITE && whiteIn() <= 2;
 /** یارمەتیدەرەکان: تا پێنج کەس بۆ هەر دووکانێک، بەپێی ئاست */
-export const HELP = { stocker: 'پڕکەرەوەی ڕەفە', cashier: 'کاشێر', cleaner: 'پاککەرەوە', courier: 'گەیێنەر' }, HELP_PAY = PAY_MIN, HELP_MAX = 5;
+export const HELP = { stocker: 'پڕکەرەوەی ڕەفە', loader: 'گوازەرەوە', cashier: 'کاشێر', cleaner: 'پاککەرەوە', courier: 'گەیێنەر' }, HELP_PAY = PAY_MIN, HELP_MAX = 5;
 export const teamN = T => Object.values(T || {}).reduce((a, b) => a + b, 0), slotsNow = () => clamp(level() - 1, 0, HELP_MAX), teamDay = T => teamN(T) * HELP_PAY / PAY_DAYS;
-export const costNow = p => Math.max(25, Math.round(p.cost * (S.mult[p.id] || 1) * (whiteBuy() ? WHITE_BUY : 1) / 25) * 25);
+export const costNow = p => Math.max(25, Math.round(p.cost * (S.mult[p.id] || 1) * (whiteBuy() ? WHITE_BUY : 1) * (S.own?.[p.id] ? 0.65 : 1) / 25) * 25);
 export const avgCost = id => S.avg[id] || byId[id].cost;
 export const priceNow = id => (S.offers.includes(id) ? Math.max(250, r250(S.prices[id] * (1 - OFFER_CUT))) : isWhite() ? Math.max(250, r250(S.prices[id] * WHITE_SELL)) : S.prices[id]);
 export const stockValue = () => PRODUCTS.reduce((a, p) => a + (onShelf(p.id) + inBoxes(p.id)) * p.market, 0);
@@ -127,6 +127,7 @@ export function demand(p) {
   if (f === 'fitr') up(['kulicha', 'sweets', 'baklava', 'walnut', 'tea'], 3.5);
   if (f === 'adha') up(['lamb', 'mince', 'rice', 'sweets', 'baklava'], 3);
   if (f === 'fitr' || f === 'adha') up(['choco', 'candy', 'biscuit', 'juice'], 2.5);
+  if (S.weather === 'rain' || S.weather === 'snow') up(['umbrella'], 9); if (f) up(['mushaf', 'dhikr', 'oud', 'bakhur'], 2);
   if (S.weather === 'hot') up(['water', 'sherbet', 'mastaw', 'cucumber', 'grape', 'juice', 'soda', 'icecream'], 2.6);
   if (s === 3) up(['tea', 'honey', 'lentil', 'dushaw', 'raisin', 'fig', 'oliveoil'], 2);
   if (s === 2) up(['pomeg', 'grape', 'apple', 'walnut'], 2);

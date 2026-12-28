@@ -24,11 +24,11 @@ const GROUPS = [
   ['ڕۆن و بەهارات', '#4d7a38', ['oliveoil', 'cookoil', 'ghee', 'salt', 'spice', 'tompaste', 'tuna']],
   ['نان', '#a3642f', ['bread', 'tiri', 'hawrami', 'naan']],
   ['سوننەت و عەتر', '#1f6f6b', ['siwak', 'books', 'musk', 'attar']],
-  ['پاککەرەوە', '#2a62b5', ['soap', 'detergent', 'dish', 'tissue', 'shampoo', 'toothpaste', 'diaper']],
+  ['پاککەرەوە', '#2a62b5', ['soap', 'detergent', 'dish', 'tissue', 'shampoo', 'toothpaste', 'diaper', 'umbrella']],
   ['شیر و ماست و هێلکە', '#2f86d1', ['yogurt', 'milk', 'cheese', 'mastaw', 'egg']],
   ['خواردنەوە و ئایسکرێم', '#1f8fc9', ['water', 'sherbet', 'juice', 'soda', 'icecream']],
 ];
-const KIND_SIGN = { produce: ['میوە و سەوزە', '#3f7a43'], bakery: ['نانەواخانە', '#a3642f'], meat: ['گۆشتی حەڵاڵ', '#a3242f'], oven: ['نانی گەرم', '#a3642f'], wear: ['جلی کوردی', '#7a3b22'], paper: ['کتێب و قورتاسییە', '#2f5f9c'], toys: ['یاریی منداڵان', '#d9862a'], shelf: ['خۆراک', '#1f6f6b'], fridge: ['ساردەمەنی', '#2f86d1'] };
+const KIND_SIGN = { produce: ['میوە و سەوزە', '#3f7a43'], bakery: ['نانەواخانە', '#a3642f'], meat: ['گۆشتی حەڵاڵ', '#a3242f'], oven: ['نانی گەرم', '#a3642f'], wear: ['جلی کوردی', '#7a3b22'], paper: ['کتێب و قورتاسییە', '#2f5f9c'], toys: ['یاریی منداڵان', '#d9862a'], tech: ['مۆبایل و کارەبا', '#26323c'], libr: ['کتێبخانەی ئیسلامی', '#123f3b'], scent: ['عەتر و بخوور', '#6b3d1c'], shelf: ['خۆراک', '#1f6f6b'], fridge: ['ساردەمەنی', '#2f86d1'] };
 const groupOf = id => { const i = GROUPS.findIndex(g => g[2].includes(id)); return i < 0 ? 99 : i; }, rankOf = id => GROUPS[groupOf(id)]?.[2].indexOf(id) ?? 0;
 
 /** کاڵاکان بەش بە بەش: هەر بەشێک ڕەفەی خۆی هەیە. هیچ شتێک کەم یان زیاد نابێت */
@@ -55,7 +55,7 @@ function spots(kind) {
   if (n > 0) for (let i = 0; i < n; i++) { const cx = n === 1 ? 0 : x0 + pw / 2 + (x1 - x0 - pw) * i / (n - 1); for (let j = 0; j < m; j++) { const z = z1 - 1.21 - j * 2.42; mid.push([cx - h, z, 3], [cx + h, z, 1]); } }
   return ['fridge', 'meat', 'oven'].includes(kind) ? [...back, ...right, ...left, ...mid] : kind === 'shelf' ? [...left, ...mid, ...right, ...back] : [...right, ...left, ...mid, ...back];
 }
-const RANK = { till: 0, fridge: 1, meat: 2, oven: 3, bakery: 4, produce: 5, paper: 6, toys: 7, wear: 8, shelf: 9 };
+const RANK = { till: 0, fridge: 1, meat: 2, oven: 3, bakery: 4, produce: 5, paper: 6, toys: 7, wear: 8, libr: 8, scent: 8, tech: 8, shelf: 9 };
 /** ڕەفەکان ڕیز دەکات؛ ئەوانەی جێگەیان نابێتەوە دەگەڕێنێتەوە */
 export function layout() {
   const list = S.fixtures.filter(f => f.kind !== 'till').sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9)), out = []; S.fixtures = S.fixtures.filter(f => f.kind === 'till');

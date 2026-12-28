@@ -21,7 +21,7 @@ const AT = {
 };
 /** شوێنێک بە ناوی؛ «@ناو» ماڵی ئەو کەسەیە */
 function spot(k, off = 0) { let [x, z] = k[0] === '@' ? (h => [h.x, h.z])(homeAt(k.slice(1))) : AT[k](); x += off; if (k === 'shop' || can(x, z)) return { x, z }; for (let r = 0.5; r < 9; r += 0.5) for (let a = 0; a < 12; a++) { const p = x + Math.cos(a * 0.5236) * r, q = z + Math.sin(a * 0.5236) * r; if (can(p, q)) return { x: p, z: q }; } return { x, z }; }
-const place = m => spot(m.at, m.id[1] === 'd' ? 2 : 0);      // دوو کەس لە یەک شوێندا بەسەر یەکدا ناکەون
+const place = m => spot(m.at, m.id[1] === 'd' ? 2 + (m.n || 0) * 1.3 : 0);      // دوو کەس لە یەک شوێندا بەسەر یەکدا ناکەون
 const H = (a, b) => [a * 60, b * 60], HEMIN = '@کاک هێمن', KHIDIR = '@مام قادر', ARAM = '@کاک شوان', KARIM = '@حاجی مەحموود';
 /** کات، شوێن و کاری هەر بەشێکی چیرۆکەکان. do: هەنگاوەکان دوای ئەوەی وەڵامی باشت دایەوە */
 const PLAN = {
@@ -53,11 +53,15 @@ const SIDE = {
   imam: { who: 'ئیمامی مزگەوت', look: 'imam', at: 'mosque', h: H(13, 15.3), pay: 0, a: 2, b: 8, x: 'ئاوی مزگەوت تەواو بووە. دەتوانیت شەش ئاو بهێنیت بۆ نوێژخوێنان؟', do: [['take', [['water', 6]]], ['go', 'mosque', 'ئاوەکە ببە بۆ مزگەوت']] },
   kid: { who: 'منداڵێک', look: 'kids', at: 'park', h: H(15.8, 18.1), pay: 0, a: 5, b: 5, x: 'مامە، ڕێگای ماڵەوەم لێ ون بووە. دەمبەیتەوە؟', do: [['lead', '@مام حەسەن', 'منداڵەکە ببەرەوە بۆ ماڵەوە']] },
   elder: { who: 'پیرەمێردێک', look: 'elders', at: '@مام حەسەن', h: H(10.5, 12), pay: 0, a: 3, b: 7, x: 'کوڕم، قاچم دێشێت و دەمەوێت بگەمە جەماعەت. لەگەڵم دێیت تا مزگەوت؟', do: [['lead', 'mosque', 'لەگەڵ پیرەمێردەکە بڕۆ بۆ مزگەوت']] },
+  cargo: { who: 'شۆفێری بار', look: 'courier', at: 'stop', h: H(9, 13), pay: 35000, a: 2, b: 1, rush: 0.72, x: 'سێ کارتۆنی بەفراوم پێیە و خەریکە دەتوێنەوە! زوو بیگەیەنە، ئەگینا هەمووی خراپ دەبێت.', do: [['go', 'rahim', 'باری بەفراوی: دووکانی مام ڕەحیم'], ['go', 'school', 'باری بەفراوی: قوتابخانە'], ['go', 'bakery', 'باری بەفراوی: نانەواخانە']] },
+  lost: { who: 'باوکێک', look: 'men', at: 'front', h: H(14, 17.5), pay: 5000, a: 5, b: 6, x: 'جزدانەکەم ون کردووە و هەموو مووچەکەمی تێدایە. ئەمڕۆ لە پارک و کتێبخانە و وێستگەی پاس بووم. یارمەتیم دەدەیت بیدۆزمەوە؟', do: [['go', 'park', 'لە پارکەکە بەدوای جزدانەکەدا بگەڕێ'], ['go', 'lib', 'لێرە نییە. لەلای کتێبخانە بگەڕێ'], ['go', 'stop', 'لێرەش نییە. لە وێستگەی پاس بگەڕێ'], ['go', 'front', 'دۆزیتەوە! بیگەڕێنەرەوە بۆ خاوەنەکەی']] },
+  poor: { who: 'ئیمامی مزگەوت', look: 'imam', at: 'mosque', h: H(9, 12), pay: 0, a: 4, b: 12, x: 'خێزانێک ئەمشەو هیچیان نییە بیخۆن و شەرم دەکەن داوا بکەن. دەتوانیت بە نهێنی خواردنیان بۆ ببەیت؟', do: [['take', [['rice', 2], ['bread', 4], ['yogurt', 2]]], ['go', '@کاک شوان', 'خواردنەکە بەبێ دەنگ لەبەر دەرگاکە دابنێ']] },
+  wedding: { who: 'خاوەن ئاهەنگ', look: 'elders', at: 'front', h: H(8.5, 12), pay: 90000, a: 3, b: 4, x: 'ئەمڕۆ زەماوەندی کوڕەکەمە و میوان زۆرن! شەربەت و برنج و ماستم زوو دەوێت. دەتوانیت بیگەیەنیتە ماڵەوە؟', do: [['take', [['sherbet', 10], ['rice', 5], ['yogurt', 8], ['bread', 10]]], ['go', '@حاجی مەحموود', 'داواکاریی زەماوەندەکە بگەیەنە ماڵەکەیان']] },
   repair: { who: 'چاکساز', look: 'courier', at: 'repair', h: H(10, 13), pay: 20000, a: 2, b: 1, x: 'ئۆتۆمبێلێک لە بەنزینخانە وەستاوە و ئەم پارچەیەی دەوێت. زوو دەیگەیەنیت؟', do: [['go', 'fuel', 'پارچەکە بگەیەنە بەنزینخانە']] },
   teacher: { who: 'مامۆستا', look: 'men', at: 'school', h: H(9, 12), pay: 8000, a: 2, b: 2, x: 'کتێبی قوتابییەکان لە کتێبخانەیە. دەتوانیت بۆم بهێنیت پێش وانەکە؟', do: [['go', 'lib', 'بڕۆ بۆ کتێبخانە و کتێبەکان هەڵبگرە'], ['go', 'school', 'کتێبەکان بهێنە بۆ مامۆستا']] },
   farmer: { who: 'جووتیار', look: 'elders', at: 'front', h: H(8.2, 11), pay: 22000, a: 2, b: 2, x: 'بەرهەمەکەم لە کێڵگەیە و پیکابەکەم خراپ بووە. دەچیت بۆم بیهێنیت بۆ مزگەوت؟ بەشی هەژارانە.', do: [['go', 'farm', 'بڕۆ بۆ کێڵگەکە و بەرهەمەکە هەڵبگرە'], ['go', 'mosque', 'بەرهەمەکە ببە بۆ مزگەوت']] },
 };
-const PLACE = { front: 'بەردەم دووکانەکەت', mosque: 'مزگەوت', rahim: 'بەردەم دووکانی مام ڕەحیم', bakery: 'نانەواخانە', veg: 'میوەفرۆش', repair: 'چاکسازی', park: 'پارکی گەڕەک', school: 'قوتابخانە', lib: 'کتێبخانە' }, placeName = k => t(k[0] === '@' ? 'گەڕەکی نوێ' : PLACE[k] || 'شار');
+const PLACE = { front: 'بەردەم دووکانەکەت', mosque: 'مزگەوت', rahim: 'بەردەم دووکانی مام ڕەحیم', bakery: 'نانەواخانە', veg: 'میوەفرۆش', repair: 'چاکسازی', park: 'پارکی گەڕەک', school: 'قوتابخانە', lib: 'کتێبخانە', stop: 'وێستگەی پاس' }, placeName = k => t(k[0] === '@' ? 'گەڕەکی نوێ' : PLACE[k] || 'شار');
 export const clock = m => `${num(Math.floor(m / 60))}:${m % 60 < 10 ? num(0) : ''}${num(Math.floor(m % 60))}`;
 const on = () => !WHITE && !S.week && S.step >= 5;
 
@@ -65,7 +69,7 @@ const on = () => !WHITE && !S.week && S.step >= 5;
 function today() {
   if (S.jobs?.day === S.day) return S.jobs.list; const L = [], k = dueStory(), r = i => { const s = Math.sin(S.day * 91.7 + i * 47.3) * 43758.5; return s - Math.floor(s); };
   if (k) { const P = PLAN[k][storyState(k).n]; if (P) L.push({ id: 'st:' + k, at: P.at, from: P.h[0], to: P.h[1] }); }
-  const pool = Object.keys(SIDE); for (let i = 0; i < 2; i++) { const id = pool.splice(Math.floor(r(i) * pool.length), 1)[0], q = SIDE[id]; L.push({ id: 'sd:' + id, at: q.at, from: q.h[0], to: q.h[1] }); }
+  const pool = Object.keys(SIDE); for (let i = 0; i < 3; i++) { const id = pool.splice(Math.floor(r(i) * pool.length), 1)[0], q = SIDE[id]; L.push({ id: 'sd:' + id, n: L.filter(o => o.at === q.at && o.id[1] === 'd').length, at: q.at, from: q.h[0], to: q.h[1] }); }
   S.jobs = { day: S.day, list: L }; return L;
 }
 const info = m => { const k = m.id.slice(3); if (m.id[1] === 'd') return SIDE[k]; const st = STORIES[k], s = storyState(k), x = st.ch[s.n]?.find(c => !c.if || c.if(s)) || {}; return { who: x.who || st.name, look: x.look || st.look, title: st.title }; };
@@ -86,11 +90,11 @@ export function talkGiver(id) {
   const m = today().find(q => q.id === id), c = cast[id]; if (!m || S.job || !c || running()) return; const q = info(m), k = id.slice(3); if (me.ride) return;
   me.yaw = Math.atan2(me.x - c.x, me.z - c.z); me.pitch = -0.2; m.met = 1;
   if (id[1] === 't') { const P = PLAN[k][storyState(k).n]; return playStory(k, o => { m.done = 1; const st = storyState(k), d = typeof P.do === 'function' ? P.do(st) : P.do; if (d && (o.p || 0) > 0) begin({ src: id, who: q.who, look: q.look, do: d }, c); else save(); }); }
-  scene({ who: q.who, text: q.x, tag: t('ئەرک'), note: [q.pay ? `${t('کرێ')}: ${iqd(q.pay)}` : t('بۆ ڕەزامەندیی خوا'), S.open && !S.staff.cashier ? t('دووکانەکەت کراوەیە و کاشێرت نییە.') : ''].filter(Boolean).join(' · '), then: () => {}, opts: [[t('باشە، دەیکەم'), () => { m.done = 1; begin({ src: id, who: q.who, look: q.look, do: q.do, pay: q.pay, a: q.a, b: q.b }, c); }], [t('ئێستا ناتوانم'), () => {}]] });
+  scene({ who: q.who, text: q.x, tag: t('ئەرک'), note: [q.pay ? `${t('کرێ')}: ${iqd(q.pay)}` : t('بۆ ڕەزامەندیی خوا'), S.open && !S.staff.cashier ? t('دووکانەکەت کراوەیە و کاشێرت نییە.') : ''].filter(Boolean).join(' · '), then: () => {}, opts: [[t('باشە، دەیکەم'), () => { m.done = 1; begin({ src: id, who: q.who, look: q.look, do: q.do, pay: q.pay, rush: q.rush, a: q.a, b: q.b }, c); }], [t('ئێستا ناتوانم'), () => {}]] });
 }
 function begin(q, c) {
   let x = me.x, z = me.z, T = 40; const steps = q.do.map(([a, p, txt, w]) => { if (a === 'take') { const s = spot('shop'); T += 100; x = s.x; z = s.z; return { a, items: p, ...s }; } const s = spot(p); T += (Math.abs(s.x - x) + Math.abs(s.z - z)) / (a === 'lead' ? 2.1 : 2.5) + 6; x = s.x; z = s.z; return { a, txt, ...s, with: a === 'lead' ? w || q.look : w }; });
-  S.job = { src: q.src, who: q.who, look: q.look, steps, i: 0, left: Math.round(T * 1.2), day: S.day, pay: q.pay || 0, a: q.a ?? 3, b: q.b ?? 4, x: c.x, z: c.z }; S.mark = null; sfx.place(); banner(t('ئەرکی نوێ'), text(), ''); save();
+  S.job = { src: q.src, who: q.who, look: q.look, steps, i: 0, left: Math.round(T * 1.2 * (q.rush || 1)), day: S.day, pay: q.pay || 0, a: q.a ?? 3, b: q.b ?? 4, x: c.x, z: c.z }; S.mark = null; sfx.place(); banner(t('ئەرکی نوێ'), text(), ''); save();
 }
 const step = () => S.job?.steps[S.job.i], lack = s => s.items.filter(([id, n]) => onShelf(id) + S.boxes.reduce((a, b) => a + (b.id === id ? b.n : 0), 0) < n);
 const text = () => { const s = step(); if (!s) return ''; if (s.a !== 'take') return t(s.txt); const L = lack(s); return `${t(L.length ? 'کەمە، بیکڕە یان لە کۆگا بیهێنە' : 'لە دووکانەکەت هەڵیبگرە')}: ${s.items.map(([id, n]) => `${num(n)} ${t(byId[id].name)}`).join('، ')}`; };

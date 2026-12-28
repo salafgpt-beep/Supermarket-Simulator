@@ -1,4 +1,5 @@
 // ───────── کڕیارەکان: سڵاو، گەڕان، بڕیاری کڕین و سەرە ─────────
+import { guest, friend, bagOn } from './guests.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { STAGES, NAMES, byId, rand, pick } from './data.js';
 import { racks, S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday, isWhite, WHITE } from './state.js';
@@ -54,18 +55,19 @@ function go(c, to, then, fail) {
 // ───────── دروستبوون ─────────
 /** تەنها، باوک و منداڵ، بەتەمەن (جار جار لەگەڵ نەوەکەی)، خێزان، دایک و منداڵ */
 export function spawn(from) {
-  const r = Math.random(), g = r < 0.38 ? 'one' : r < 0.52 ? 'father' : r < 0.67 ? 'elder' : r < 0.85 ? 'family' : 'mother', kind = g === 'elder' ? 'elders' : g === 'mother' ? 'women' : 'men', o = person(kind), side = Math.random() < 0.5 ? -1 : 1, z = rand(3.3, 4);
+  const sp = from ? null : guest(), r = Math.random(), g = sp ? sp.g : r < 0.38 ? 'one' : r < 0.52 ? 'father' : r < 0.67 ? 'elder' : r < 0.85 ? 'family' : 'mother', kind = sp?.kind || (g === 'elder' ? 'elders' : g === 'mother' ? 'women' : 'men'), o = person(kind), side = Math.random() < 0.5 ? -1 : 1, z = rand(3.3, 4);
   const c = { o, kind, group: g, who: kind === 'elders' ? 'e' : kind === 'women' ? '' : Math.random() < 0.5 ? 'y' : 'm', x: side * rand(13, 15), z, rot: 0, items: [], want: [], speed: kind === 'elders' ? 0.95 : g === 'one' ? rand(1.25, 1.55) : rand(1.1, 1.25), state: 'coming', patience: 100, tail: [] };
   if (kind !== 'women' && Math.random() < 0.22) c.name = pick(NAMES);   // کڕیاری ناسراو
-  c.poor = !c.name && Math.random() < 0.07;
+  if (sp) { c.name = sp.name; c.line = sp.line; c.cap = sp.cap; c.bulk = sp.bulk; c.nb = sp.nb; if (kind === 'kids') c.who = ''; if (sp.k === 'student') bagOn(o); }
+  c.poor = !sp && !c.name && Math.random() < 0.07;
   if (from) { c.x = from.x; c.z = from.z; c.car = from.car; }
   // back: چەند هەنگاو لە دواوە، off: لاتەنیشت، grip: دەستی گرتووە
   const mate = (k, back, off, grip) => { const m = { o: person(k), kid: k === 'kids', x: c.x - side * back * 0.08, z: c.z + off, rot: 0, back, off, grip }; (c.mates ??= []).push(m); W.scene.add(m.o.g); };
-  if (g === 'father' || g === 'mother') { mate('kids', 0, -0.47, 1); if (Math.random() < 0.3) mate('kids', 9, 0.2); } else if (g === 'elder' && Math.random() < 0.18) mate('kids', 0, -0.47, 1); else if (g === 'family') { mate('women', 9, 0); if (Math.random() < 0.75) mate('kids', 10, -0.46); if (Math.random() < 0.4) mate('kids', 15, 0.3); }
+  if (sp?.k === 'student') { for (let i = 0; i < 1 + Math.floor(Math.random() * 2); i++) { mate('kids', 7 + i * 7, i ? 0.35 : -0.35); bagOn(c.mates.at(-1).o); } } else if (g === 'father' || g === 'mother') { mate('kids', 0, -0.47, 1); if (Math.random() < 0.3) mate('kids', 9, 0.2); } else if (g === 'elder' && Math.random() < 0.18) mate('kids', 0, -0.47, 1); else if (g === 'family') { mate('women', 9, 0); if (Math.random() < 0.75) mate('kids', 10, -0.46); if (Math.random() < 0.4) mate('kids', 15, 0.3); }
   const zones = new Set(racks().map(f => f.kind)), all = unlocked().filter(p => p.zones.some(k => zones.has(k))), n = 1 + Math.floor(Math.random() * Math.min(5, 1.6 + level() * 0.55 + (g === 'family' ? 1.5 : c.mates ? 0.6 : 0)));
   const have = new Set(W.slots.filter(s => s.slot.n).map(s => s.slot.id)), choose = list => { let k = Math.random() * list.reduce((a, p) => a + demand(p), 0); return (list.find(p => (k -= demand(p)) < 0) || list[0]).id; };
   const stocked = all.filter(p => have.has(p.id));
-  for (let i = 0; i < n; i++) c.want.push(choose(stocked.length && Math.random() < 0.85 ? stocked : all));
+  if (sp) c.want.push(...sp.want(stocked.length > 6 ? stocked : all)); else for (let i = 0; i < n; i++) c.want.push(choose(stocked.length && Math.random() < 0.85 ? stocked : all));
   o.g.position.set(c.x, 0, c.z); W.scene.add(o.g);
   if ((n >= 4 || (g === 'family' && n > 1)) && kind !== 'elders') c.cartGo = 1;      // زۆر دەکڕێت: عەرەبانەیەک دەبات
   const lead = from ? [[from.x, 3.1]] : [], into = [[-2, 1.4], [-2, 0.2], [-2, -0.9]]; customers.push(c); if (!c.cartGo) { c.path = [...lead, [-2 + rand(-0.4, 0.4), z], ...into]; c.then = enter; return; }
@@ -82,7 +84,7 @@ export function visitor(kind, { arrive, at = [1.1, -2.2], face = Math.PI / 2, qu
   c.path = [[-2, 3.6], [-2, 1.4], [-2, 0.2], [-2, -0.9]]; c.then = () => { if (hi) faceMe(c, 2.4, 9), voice({ id: hiV }, '', false, false, { show: d => say(c, hi, Math.max(2.6, d + 0.4)) }); else if (!quiet) salam(c, who); go(c, at, () => { c.face = face; c.wait = 0.4; c.then = () => arrive(c); }); }; return c;
 }
 function enter(c) {
-  salam(c); if (!c.cart && c.want.length > 1) c.o.basket.visible = true; c.wait = 0.9; c.face = Math.PI; c.then = nextWish;
+  salam(c); if (c.line) later(() => { if (c.state !== 'leaving') say(c, t(c.line), 4); }, 2100); if (!c.cart && c.want.length > 1) c.o.basket.visible = true; c.wait = 0.9; c.face = Math.PI; c.then = nextWish;
 }
 /** وەڵامدانەوەی سڵاو: خۆکار، ئەگەر لە دووکان بیت */
 const chatting = () => ['modal', 'talk', 'prayer'].some(k => !document.getElementById(k).hidden);
@@ -103,9 +105,9 @@ function nextWish(c) {
       const price = priceNow(id), ratio = price / (p.market * (S.rival?.id === id ? 0.85 : 1)), trust = (S.amana - 50) / 500, accept = ratio <= 1.06 + trust ? 1 : Math.max(0, 1 - (ratio - 1.06 - trust) / 0.45);
       if (s.slot.id !== id || !s.slot.n) { c.want.unshift(id); return nextWish(c); }
       if (Math.random() > accept) { Math.random() < 0.5 ? faceMe(c, 2.6, 9) && say(c, t('{x} گرانە!', { x: t(p.name) }), 2.6) : talk(c, 'pricey', 2.8, 9); amana(-0.8); c.wait = 1.4; c.then = nextWish; return; }
-      const q = Math.min(s.slot.n, p.kg ? 1 + Math.floor(Math.random() * 3) : Math.random() < 0.28 ? 2 : 1), kg = p.kg ? q - Math.floor(Math.random() * 3) * 0.25 : 0;
-      if (p.kg) c.items.push({ id, n: q, kg, price: Math.max(250, Math.round(price * kg / 250) * 250) }); else for (let i = 0; i < q && c.items.length < 8; i++) { c.items.push({ id, n: 1, price }); }
-      s.slot.n -= q; if (!s.slot.n) s.slot.id = null; if (!c.cart) c.o.basket.visible = true; later(() => c.gone || c.state === 'leaving' || carry(c, id), 700); c.reach = REACH; c.high = s.L.y + 0.12; c.got = id; later(sfx.place, 420); setTimeout(refreshGoods, 430); c.wait = 1.05; wish(c, s); later(() => c.gone || c.state !== 'shopping' || chat(c, id), 1000); c.then = c.items.length < 8 ? nextWish : joinQueue;
+      const cap = c.cap || 8, q = Math.min(s.slot.n, p.kg ? 1 + Math.floor(Math.random() * 3) : Math.min(cap - c.items.length, c.bulk ? 4 : Math.random() < 0.28 ? 2 : 1)), kg = p.kg ? q - Math.floor(Math.random() * 3) * 0.25 : 0;
+      if (p.kg) c.items.push({ id, n: q, kg, price: Math.max(250, Math.round(price * kg / 250) * 250) }); else for (let i = 0; i < q; i++) { c.items.push({ id, n: 1, price }); }
+      s.slot.n -= q; if (!s.slot.n) s.slot.id = null; if (!c.cart) c.o.basket.visible = true; later(() => c.gone || c.state === 'leaving' || carry(c, id), 700); c.reach = REACH; c.high = s.L.y + 0.12; c.got = id; later(sfx.place, 420); setTimeout(refreshGoods, 430); c.wait = 1.05; wish(c, s); later(() => c.gone || c.state !== 'shopping' || chat(c, id), 1000); c.then = c.items.length < cap ? nextWish : joinQueue;
     };
   }, () => nextWish(c));
 }
@@ -132,7 +134,7 @@ function alignQueue() {
 }
 export function leave(c, happy) {
   if (!happy) unload(c); { const j = lane2.indexOf(c); if (j >= 0) { lane2.splice(j, 1); alignLane(); } } const i = queue.indexOf(c); if (i >= 0) { queue.splice(i, 1); alignQueue(); }
-  c.state = 'leaving'; if (!happy) S.today.left++; const out = pick([-15, 15]), z = rand(3.3, 4);
+  c.state = 'leaving'; if (happy && c.nb) friend(c.nb, c.items); if (!happy) S.today.left++; const out = pick([-15, 15]), z = rand(3.3, 4);
   go(c, [-2, -0.7], () => { if (c.quiet) { if (c.bye) voice({ id: c.byeV }, '', false, false, { show: d => say(c, c.bye, Math.max(2.6, d + 0.4)) }); } else c.kind === 'elders' && happy && Math.random() < 0.6 ? talk(c, 'elderbye', 2.6) : salam(c); const end = () => { c.gone = true; if (c.car !== undefined) driveOut(c.car); }, way = c.car !== undefined ? exitTo(c.car) : [[out, z]]; if (!c.cart) { c.path = [[-2, 0.4], [-2, 1.6], [-2 + rand(-0.4, 0.4), z], ...way]; c.then = end; return; } c.path = [[-2, 0.4], [-2, 1.7], TAKE]; c.then = () => { giveCart(c); sfx.box(); c.path = [[TAKE[0], z], ...way]; c.then = end; }; });
 }
 export function returnItems(c) { for (const it of c.items) putBack(it.id, it.n); c.items = []; unload(c); refreshGoods(); refreshBoxes(); }
@@ -183,6 +185,7 @@ function follow(c, dt) {
 let mud = 0;
 function soil(c, step) {
   if (c.z > -0.6 || c.z < -W.D) return; mud += step * ({ rain: 2.1, snow: 1.8 }[S.weather] || 1);
+  if (S.weather === 'rain' && c.z > -3.4 && Math.abs(c.x + 2) < 1.6) mud += step * 3;
   if (mud > ((S.trash || 0) >= 10 ? 62 : 105) && S.dirt.length < 14) { mud = rand(0, 20); S.dirt.push({ x: c.x + rand(-0.2, 0.2), z: c.z + rand(-0.2, 0.2), r: rand(0, 6) }); refreshDirt(); }
 }
 export function clearCustomers() { resetTill(); clearLot(); clearCarts(customers); for (const c of customers) { W.scene.remove(c.o.g); c.mates?.forEach(m => W.scene.remove(m.o.g)); } customers.length = queue.length = 0; }

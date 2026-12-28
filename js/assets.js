@@ -8,7 +8,7 @@ import { kilim } from './textures.js';
 import { phone } from './look.js';
 
 export const FONT = "'Rudaw','Vazirmatn',sans-serif";
-const COLS = 6, ROWS = Math.ceil((PRODUCTS.length + 1) / 6), CW = 512, CH = 256, FINE = phone ? 0.75 : 1;
+const COLS = 8, ROWS = Math.ceil((PRODUCTS.length + 1) / 8), CW = 512, CH = 256, FINE = phone ? 0.68 : 1;
 const WHITE = 0;                                   // خانەی سپی بۆ بەشە بێ لەیبڵەکان
 
 export function canvas(w, h) {

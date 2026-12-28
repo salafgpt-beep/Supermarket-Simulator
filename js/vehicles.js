@@ -95,9 +95,9 @@ let shadeM; const shadeG = {};
 /** سێبەری نەرمی ژێر ئۆتۆمبێل */
 function shade(sh) { shadeM ??= (() => { const [cv, q] = canvas(128, 64); q.filter = 'blur(6px)'; q.fillStyle = '#000'; q.fillRect(14, 13, 100, 38); return new THREE.MeshBasicMaterial({ map: texture(cv), color: '#15131a', transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); })(); shadeG[sh] ??= new THREE.PlaneGeometry(CAR[sh].L * 1.2, 2.75).rotateX(-Math.PI / 2).translate(0, 0.02, 0); const o = new THREE.Mesh(shadeG[sh], shadeM); o.renderOrder = 1; return o; }
 /** key: pickup taxi sedan suv lorry old oldblue oldwhite */
-export function vehicle(key, tint) {
-  const sh = SHAPE[key] || key, id = key + (tint || ''); let g = GEO[id];
-  if (!g) { const base = GEO['_' + (key === 'taxi' ? key : sh === 'taxi' ? 'sedan' : sh)] ??= (() => { const m = maker(CAR[sh]); BUILD[sh](m, CAR[sh], key); return m.done(); })(); g = GEO[id] = base; if (tint) { g = GEO[id] = base.clone(); const c = new THREE.Color(tint), a = g.attributes.color; for (let i = 0; i < a.count; i++) { const l = a.getX(i); a.setXYZ(i, c.r * l, c.g * l, c.b * l); }; } }
+export function vehicle(key, tint, boost = 1) {
+  const sh = SHAPE[key] || key, id = key + (tint || '') + boost; let g = GEO[id];
+  if (!g) { const base = GEO['_' + (key === 'taxi' ? key : sh === 'taxi' ? 'sedan' : sh)] ??= (() => { const m = maker(CAR[sh]); BUILD[sh](m, CAR[sh], key); return m.done(); })(); g = GEO[id] = base; if (tint) { g = GEO[id] = base.clone(); const c = new THREE.Color(tint).multiplyScalar(boost), a = g.attributes.color; for (let i = 0; i < a.count; i++) { const l = a.getX(i); a.setXYZ(i, c.r * l, c.g * l, c.b * l); }; } }
   const o = new THREE.Mesh(g, MAT[key]); o.castShadow = o.receiveShadow = true; o.add(shade(sh)); return o;
 }
 /** شوێنی چراکان بۆ شەو: [x, y, z, سوور؟] */

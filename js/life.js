@@ -1,4 +1,5 @@
 // ───────── ژیان لە دەرەوەی دووکان: خێزان، ماڵ، ئاوەدانیی شار، دووکانی دووەم و پیکاب ─────────
+import { ME, startShift } from './shift.js';
 import { isWhite, whiteBuy, teamDay, WHITE_BUY, S, save, consume, addDayHook, priceNow, toPayday } from './state.js';
 import { PROJECTS, HOME_ITEMS, MANAGERS, PAY_DAYS, PAY_MAX, PAY_RAISE, SHOP2, TRUCK_COST, TRUCK_OFF, byId, OPEN_MIN, iqd, num, pick, rand, clamp, r250 } from './data.js';
 import { t } from './i18n.js';
@@ -133,11 +134,11 @@ export function openProject(k, next) {
 function spring() { if (fasting()) return ui.toast(t('بەڕۆژوویت')); S.water = 100; sfx.splash(); ui.sub('الحمد لله'); ui.hud(); }
 
 // ───────── دووکانی دووەم ─────────
-const B = () => S.shop2;
+const B = () => S.shop2, mgr = b => (b.mgr === 'me' ? ME : MANAGERS[b.mgr]);
 const FACE = k => `<img src="${FACES[k] || ''}" alt="">`;
 export function buyBranch() {
   if (S.money < SHOP2.cost || level() < SHOP2.level || B()) return; hooks.closePC();
-  scene({ who: 'کێ بەڕێوەی ببات؟', text: 'سێ کەس داوای کارەکەیان کردووە. هەریەکەیان ڕەوشتێکی هەیە، و تۆ بەرپرسیاری کارەکانیانیت.', then: free, pic: `<div class="cast three">${Object.entries(MANAGERS).map(([k, m]) => `<figure>${FACE(k)}<figcaption>${t(m.name)}</figcaption><p>${t(m.text)} ${t('مووچەی مانگانە')} ${iqd(m.wage)}.</p></figure>`).join('')}</div>`, opts: Object.entries(MANAGERS).map(([k, m]) => [m.name, () => {
+  scene({ who: 'کێ بەڕێوەی ببات؟', text: 'سێ کەس داوای کارەکەیان کردووە. هەریەکەیان ڕەوشتێکی هەیە، و تۆ بەرپرسیاری کارەکانیانیت.', then: free, pic: `<div class="cast three">${Object.entries(MANAGERS).map(([k, m]) => `<figure>${FACE(k)}<figcaption>${t(m.name)}</figcaption><p>${t(m.text)} ${t('مووچەی مانگانە')} ${iqd(m.wage)}.</p></figure>`).join('')}</div>`, opts: [...Object.entries(MANAGERS), ['me', ME]].map(([k, m]) => [m.name, () => {
     S.money -= SHOP2.cost; S.shop2 = { mgr: k, skill: m.skill, stock: 500000, issue: '', wait: 0, auto: 0, last: null, seen: S.day, wage: m.wage }; save(); ui.hud();
     return { text: 'مۆر لە گرێبەستەکە درا. با بچین و دەرگاکەی بکەینەوە!', then: () => { grand(); } };
   }]) });
@@ -150,9 +151,9 @@ function grand() {
 export const branchBase = () => 900000 * B().skill * (0.7 + S.amana / 250 + S.baraka / 400) * (1 + doneCount() * 0.05);
 addDayHook(d => {
   const h = H(); h.fam = Math.max(0, h.fam - (h.talk === S.day || h.pat === S.day ? 1 : 6)); if (h.guest) h.guest.on = 0; setGuest(null);
-  if (h.fam >= 70) baraka(1.5); const b = B(); if (!b) return; const T = b.team || {}, mg = SHOP2.margin * (isWhite() ? 0.85 : 1), m = MANAGERS[b.mgr], sales = r250(Math.min(branchBase() * rand(0.85, 1.15) * (b.issue ? 0.8 : 1) * (1 + (T.stocker || 0) * 0.07 + (T.cashier || 0) * 0.08 + (T.cleaner || 0) * 0.04 + (T.courier || 0) * 0.1) * (isWhite() ? 2.4 : 1), b.stock * mg)), cogs = Math.round(sales / mg); b.stock = Math.max(0, b.stock - cogs); b.due = (b.due || 0) + b.wage / PAY_DAYS + teamDay(b.team); const pay = toPayday() ? 0 : r250(b.due), cost = SHOP2.rent + pay; if (pay) b.due = 0;
+  if (h.fam >= 70) baraka(1.5); const b = B(); if (!b) return; const T = b.team || {}, mg = SHOP2.margin * (isWhite() ? 0.85 : 1), m = mgr(b), sales = r250(Math.min(branchBase() * (b.mgr === 'me' ? (b.shift === S.day ? b.boost : 0) : 1) * rand(0.85, 1.15) * (b.issue ? 0.8 : 1) * (1 + (T.stocker || 0) * 0.07 + (T.cashier || 0) * 0.08 + (T.cleaner || 0) * 0.04 + (T.courier || 0) * 0.1) * (isWhite() ? 2.4 : 1), b.stock * mg)), cogs = Math.round(sales / mg); b.stock = Math.max(0, b.stock - cogs); b.due = (b.due || 0) + b.wage / PAY_DAYS + teamDay(b.team); const pay = toPayday() ? 0 : r250(b.due), cost = SHOP2.rent + pay; if (pay) b.due = 0;
   S.money += sales - cost; S.total += sales; d.branch = sales - cogs - cost; b.last = { sales, profit: d.branch, day: S.day }; if (b.mgr === 'dana') b.skill = Math.min(1.3, b.skill + 0.03);
-  if (b.issue) { if (++b.wait > 3 && ['gouge', 'scale'].includes(b.issue)) amana(-4, 'لە دووکانی دووەم سکاڵا هەیە'); } else if (Math.random() < 0.34 - (T.cleaner || 0) * 0.04) { b.issue = pick(m.issues); b.wait = 0; }
+  if (b.issue) { if (++b.wait > 3 && ['gouge', 'scale'].includes(b.issue)) amana(-4, 'لە دووکانی دووەم سکاڵا هەیە'); } else if (b.mgr !== 'me' && Math.random() < 0.34 - (T.cleaner || 0) * 0.04) { b.issue = pick(m.issues); b.wait = 0; }
   if (b.auto) { const v = Math.max(0, Math.min(SHOP2.max - b.stock, (S.money - 60000) / 1.08)); if (v > 20000) { b.stock += v; S.money -= Math.round(v * 1.08); } }
 });
 const ISSUE = {
@@ -166,7 +167,8 @@ const ISSUE = {
 const FINE = { sarkawt: 'بەخێر بێیت گەورەم! دوێنێ خەڵک ڕیزیان بەستبوو.', sherko: 'هەموو شتێک لە جێی خۆیەتی. فەرموو، تەرازووەکە خۆت بپشکنە.', dana: 'کاکە! ئەمڕۆ بە تەنیا هەموو ڕەفەکانم پڕ کردەوە!' }, OKS = ['ئافەرین، بەردەوام بە', 'مووچەکەت زیاد دەکەم، شایستەیت'];
 for (const [k, m] of Object.entries(MANAGERS)) { speakLine(m.v, FINE[k]); for (const i of m.issues) { speakLine(m.v, ISSUE[i][0]); for (const o of ISSUE[i][1]) { speakLine('s', o.l); speakLine(m.v, o.say); } } } OKS.forEach(s => speakLine('s', s));
 function visitManager() {
-  const b = B(), m = MANAGERS[b.mgr], info = b.last ? t('دوێنێ: فرۆشتن {a}، قازانج {b}. کاڵای ماوە {c}.', { a: iqd(b.last.sales), b: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit), c: iqd(b.stock) }) : t('کاڵای ماوە {c}.', { c: iqd(b.stock) }), pic = `<p class="tell">${info}</p>`; b.seen = S.day; { const p = site('shop2'); look(p.x + 3.45, -2.4, 1.3); }
+  if (B().mgr === 'me') { B().seen = S.day; return startShift(hooks); }
+  const b = B(), m = mgr(b), info = b.last ? t('دوێنێ: فرۆشتن {a}، قازانج {b}. کاڵای ماوە {c}.', { a: iqd(b.last.sales), b: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit), c: iqd(b.stock) }) : t('کاڵای ماوە {c}.', { c: iqd(b.stock) }), pic = `<p class="tell">${info}</p>`; b.seen = S.day; { const p = site('shop2'); look(p.x + 3.45, -2.4, 1.3); }
   if (b.issue) { const [text, o] = ISSUE[b.issue]; return scene({ who: m.name, text, voice: m.v, pic, tag: t('دووکانی دووەم'), then: free, opts: o.map(q0 => [q0.l, () => { const q = excused(q0, o, y => (y.m || 0) >= 0 || S.money + y.m >= 0); b.issue = ''; b.wait = 0; b.skill = clamp(b.skill + (q.sk || 0), 0.6, 1.5); return { say: q.say, voice: m.v, q: q.q, d: fx(q.m || 0, q.a || 0, q.b || 0) }; }, (q0.m || 0) < 0 && S.money + q0.m < 0]) }); }
   scene({ who: m.name, text: FINE[b.mgr], voice: m.v, pic, tag: t('دووکانی دووەم'), then: free, opts: [[OKS[0], () => { const n = b.praise !== S.day; b.praise = S.day; if (n) b.skill = Math.min(1.5, b.skill + 0.01); }], ...(b.raise === S.day || b.wage >= PAY_MAX ? [] : [[OKS[1], () => { b.raise = S.day; b.wage = Math.min(PAY_MAX, b.wage + PAY_RAISE); b.skill = Math.min(1.5, b.skill + 0.05); return { text: t('لە سبەینێوە مووچەی مانگانەی {x} دەبێت، و بە دڵخۆشییەوە کار دەکات.', { x: iqd(b.wage) }), d: fx(0, 2, 3) }; }]])] });
 }
@@ -214,7 +216,7 @@ export const rides = () => hooks.rides();
 export const tickLife = dt => tickBake(dt);
 export function lifeMorning() {
   const out = [], h = H(), b = B(); if (h.items.coop && h.eggs) out.push(t('مریشکەکانت {x} هێلکەیان کردووە.', { x: num(h.eggs) })); if (h.items.garden && h.grow < 3) out.push(t('باخچەکەت ئاوی دەوێت.')); if (h.fam < 28) out.push(`<span class="minus">${t('منداڵەکان بیریان کردوویت. ئەمشەو کاتیان بۆ دابنێ.')}</span>`);
-  if (b?.last) { out.push(t('دووکانی دووەم: قازانجی دوێنێ {x}.', { x: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit) })); if (b.issue) out.push(`<span class="minus">${t('{x} دەیەوێت لە دووکانی دووەم بتبینێت.', { x: t(MANAGERS[b.mgr].name) })}</span>`); if (b.stock < 200000) out.push(`<span class="minus">${t('کاڵای دووکانی دووەم خەریکە تەواو دەبێت.')}</span>`); }
+  if (b?.last) { out.push(t('دووکانی دووەم: قازانجی دوێنێ {x}.', { x: (b.last.profit < 0 ? '-' : '') + iqd(b.last.profit) })); if (b.issue) out.push(`<span class="minus">${t('{x} دەیەوێت لە دووکانی دووەم بتبینێت.', { x: t(mgr(b).name) })}</span>`); if (b.stock < 200000) out.push(`<span class="minus">${t('کاڵای دووکانی دووەم خەریکە تەواو دەبێت.')}</span>`); }
   return out;
 }
 
@@ -229,11 +231,14 @@ export const PAGES = {
     const p = cityPics(), n = doneCount(); return `<p class="lead">${t('ئەم پڕۆژانە بە خێر دروست دەبن، نەک بە زەکات. لە شەقامەکەوە دەیانبینیت چۆن بەرز دەبنەوە.')} ${n ? t('{x} پڕۆژەت تەواو کردووە، بۆیە کڕیاری زیاتر دێن.', { x: num(n) }) : ''}</p><div class="city2">${PROJECTS.map(x => { const v = Math.min(x.cost, S.city[x.id] || 0), ok = built(x.id), left = x.cost - v; return `<article class="${ok ? 'done' : ''}"><img src="${p[x.id]}" alt=""><h3>${t(x.name)}</h3><p>${t(x.text)}</p><i class="big"><u style="width:${v / x.cost * 100}%"></u></i>${ok ? `<b>${t('تەواو بوو')}</b>` : `<small>${num(v)} ${t('لە')} ${iqd(x.cost)}</small><div>${[10000, 50000].filter(a => a < left).map(a => `<button class="pale" data-fund="${x.id}" data-v="${a}" ${a > S.money ? 'disabled' : ''}>+ ${num(a)}</button>`).join('')}<button class="go" data-fund="${x.id}" data-v="${left}" ${left > S.money ? 'disabled' : ''}>${t('تەواوکردن')}</button></div>`}</article>`; }).join('')}</div>`;
   },
   branch() {
-    const b = B(); if (!b) return ''; const m = MANAGERS[b.mgr], k = canDrive(), wb = whiteBuy() ? WHITE_BUY : 1;
-    return `<div class="two"><div><div class="fam"><div class="sons"><figure>${FACE(b.mgr)}<figcaption>${t(m.name)}</figcaption></figure></div><div><p>${t(m.text)}</p><p>${t('مووچەی مانگانە')} ${iqd(b.wage)} · ${t('توانا')} ٪${num(b.skill * 100)}</p></div></div>${b.issue ? `<p class="minus">${t('دەیەوێت بتبینێت. سەردانی بکە.')}</p>` : ''}<button class="go wide" data-visit="1">${t('سەردانی دووکانی دووەم')}</button>${b.last ? `<h3>${t('ڕۆژی')} ${num(b.last.day)}</h3><table class="sum"><tr><td>${t('فرۆشتن')}</td><td>${iqd(b.last.sales)}</td></tr><tr class="net"><td>${t(b.last.profit < 0 ? 'زیان' : 'قازانج')}</td><td>${iqd(b.last.profit)}</td></tr></table>` : ''}</div>
+    const b = B(); if (!b) return ''; const m = mgr(b), k = canDrive(), wb = whiteBuy() ? WHITE_BUY : 1;
+    return `<div class="two"><div><div class="fam"><div class="sons"><figure>${FACE(b.mgr)}<figcaption>${t(m.name)}</figcaption></figure></div><div><p>${t(m.text)}</p><p>${t('مووچەی مانگانە')} ${iqd(b.wage)} · ${t('توانا')} ٪${num(b.skill * 100)}</p></div></div>${b.mgr === 'me' ? `<p>${t(b.shift === S.day ? 'ئەمڕۆ لێرە کارت کرد. ئافەرین!' : 'ئەمڕۆ هێشتا نەچوویت. ئەو ڕۆژانەی ناچیت، دووکانەکە داخراوە.')}</p>` : ''}<div class="mgrs">${[...Object.entries(MANAGERS), ['me', ME]].map(([k, q]) => `<button class="pale" data-mgr="${k}" aria-pressed="${b.mgr === k}">${t(q.name)}${q.wage ? `<small>${iqd(q.wage)}</small>` : ''}</button>`).join('')}</div>${b.issue ? `<p class="minus">${t('دەیەوێت بتبینێت. سەردانی بکە.')}</p>` : ''}<button class="go wide" data-visit="1">${t('سەردانی دووکانی دووەم')}</button>${b.last ? `<h3>${t('ڕۆژی')} ${num(b.last.day)}</h3><table class="sum"><tr><td>${t('فرۆشتن')}</td><td>${iqd(b.last.sales)}</td></tr><tr class="net"><td>${t(b.last.profit < 0 ? 'زیان' : 'قازانج')}</td><td>${iqd(b.last.profit)}</td></tr></table>` : ''}</div>
     <div><h3>${t('کاڵای دووکانەکە')}</h3><i class="big"><u style="width:${b.stock / SHOP2.max * 100}%"></u></i><p>${iqd(b.stock)} ${t('لە')} ${num(SHOP2.max)}</p>${[150000, 500000].map(v => `<div class="ship"><b>${num(v)}</b><button class="pale" data-ship="by" data-v="${v}" ${b.stock >= SHOP2.max || v * 1.08 * wb > S.money ? 'disabled' : ''}>${t('دابینکەر')}<small>${iqd(v * 1.08 * wb)}</small></button><button class="go" data-ship="truck" data-v="${v}" ${b.stock >= SHOP2.max || !k || v * (1 - TRUCK_OFF) * wb > S.money ? 'disabled' : ''}>${t('پیکابی خۆم')}<small>${iqd(v * (1 - TRUCK_OFF) * wb)}</small></button></div>`).join('')}
     <button class="tick" data-auto aria-pressed="${!!b.auto}"><i></i>${t('هەموو شەوێک خۆی لە دابینکەرەوە پڕ بێتەوە')}</button>${S.truck && !k ? `<p>${t('بۆ لێخوڕین دووکانەکە دابخە یان کاشێرێک دابمەزرێنە.')}</p>` : ''}</div></div><div class="crews">${hooks.helpers('b')}</div>`;
   },
 };
 export function buyItem(id) { const x = HOME_ITEMS.find(q => q.id === id); if (!x || H().items[id] || S.money < x.cost || (x.need && !H().items[x.need])) return; S.money -= x.cost; H().items[id] = S.day; fam(x.fam); refreshWorld(); sfx.box(); save(); ui.hud(); ui.pc(); ui.toast(t(['coop', 'farm', 'cow'].includes(id) ? '{x} لە کێڵگەکەتە، لە دەرەوەی شار. نەخشەکە ببینە.' : '{x} لە ماڵەکەت زیاد کرا', { x: t(x.name) }), 'good'); }
 export function fund(id, v) { const was = PROJECTS.map(p => phase(p.id)).join(); if (!sendMoney(id, v)) return; sfx.drawer(); if (PROJECTS.map(p => phase(p.id)).join() !== was) refreshWorld(); ui.hud(); ui.pc(); ui.toast(t(built(id) ? 'پڕۆژەکە تەواو بوو! سبەینێ دەکرێتەوە.' : 'خوا قبووڵی بکات'), 'good'); }
+
+/** گۆڕینی بەڕێوەبەری دووکانی دووەم؛ me: خۆت کاری تێدا دەکەیت */
+export function setMgr(k) { const b = B(), m = k === 'me' ? ME : MANAGERS[k]; if (!b || !m || b.mgr === k) return; const d = r250(b.due || 0); if (d > S.money) return ui.toast(t('پارەت بەش ناکات'), 'bad'); S.money -= d; Object.assign(b, { mgr: k, skill: m.skill, wage: m.wage, due: 0, issue: '', wait: 0 }); save(); ui.hud(); ui.pc(); }
