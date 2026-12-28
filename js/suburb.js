@@ -9,6 +9,7 @@ import { sheep } from './drive.js';
 import { cowModel, henModel } from './farm.js';
 import { person, animate } from './people.js';
 import { me } from './player.js';
+import { gaps, tickCity, lift, bendAll, flats, kerb, endX, warp } from './city.js';
 import { rand } from './data.js';
 import { t } from './i18n.js';
 import { ui } from './ui.js';
@@ -17,7 +18,7 @@ const R = i => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5453; return v - Mat
 const pl = (w, h, x, y, z, f) => at(new THREE.PlaneGeometry(w, h).rotateY(f > 0 ? 0 : Math.PI), x, y, z);
 /** خانوویەکی سووک: fine = ئەوانەی لە نزیکەوە دەبینرێن */
 function home(P, x, z, w, h, f, i, fine) {
-  const q = (g, c) => P.push(part(g, c)), front = z + f * 3, c = STONE[i % 5], fr = FR[i % 4]; (P.walls ??= []).push(tint(at(box(w, h + 0.5, 6), x, (h + 0.5) / 2, z), c)); q(at(box(w + 0.3, 0.14, 6.3), x, h, z), TRIM); q(at(box(w + 0.16, 0.1, 6.16), x, h + 0.52, z), TRIM); if (h > 5) q(at(box(w + 0.12, 0.13, 0.2), x, 3.2, front), '#d9c79e');
+  const q = (g, c) => P.push(part(g, c)), front = z + f * 3, c = STONE[i % 5], fr = FR[i % 4]; (P.walls ??= []).push(lift(tint(at(box(w, h + 0.5, 6), x, (h + 0.5) / 2, z), c), 1.2)); q(at(box(w + 0.3, 0.14, 6.3), x, h, z), TRIM); q(at(box(w + 0.16, 0.1, 6.16), x, h + 0.52, z), TRIM); if (h > 5) q(at(box(w + 0.12, 0.13, 0.2), x, 3.2, front), '#d9c79e');
   const dx = x + (i % 2 ? 1 : -1) * w * 0.27; q(at(box(1.3, 2.3, 0.1), dx, 1.15, front), '#d8c497'); q(at(box(1.02, 2.1, 0.14), dx, 1.05, front), fr); const shop = i % 5 === 2, sx = x - (i % 2 ? 1 : -1) * w * 0.2;
   if (shop) { q(at(box(w * 0.46, 2.4, 0.1), sx, 1.2, front), '#6b421f'); q(pl(w * 0.42, 1.6, sx, 1.45, front + f * 0.07, f), '#7fb4cc'); q(at(box(w * 0.52, 0.06, 1.1).rotateX(f * 0.36), sx, 2.68, front + f * 0.5), fr); } else for (const k of [-0.8, 0.8]) { if (fine) q(at(box(1.05, 1.25, 0.08), sx + k, 1.75, front), fr); q(pl(0.85, 1.05, sx + k, 1.75, front + f * 0.06, f), '#8fc0d6'); }
   for (let y = 4.4; y < h - 0.6; y += 2.7) for (let k = -w / 2 + 1.2; k <= w / 2 - 1; k += 2.1) { if (fine) { q(at(box(1, 1.25, 0.08), x + k, y, front), fr); q(at(box(1.15, 0.08, 0.22), x + k, y - 0.67, front + f * 0.08), '#d9c79e'); } q(pl(0.8, 1.05, x + k, y, front + f * 0.06, f), '#8fc0d6'); }
@@ -30,18 +31,17 @@ const blob = (P, x, z, i) => { const s = 0.85 + R(i) * 0.4; P.push(part(at(cyl(0
 let G = null, flock = [], folk = [], plots = null;
 const flat = (x0, x1, z0, z1, y, m, c) => { const o = new THREE.Mesh(tint(at(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), (x0 + x1) / 2, y, (z0 + z1) / 2), c), m); o.receiveShadow = true; G.add(o); };
 /** شەقامێک بە هەردوو ڕیزی خانووەکانییەوە. n و s: لە کوێوە خانوو دەست پێدەکات */
-function street(a, dir, [p0, r0, r1, p1], n, s, seed) {
-  const P = [], e = dir * FAR, X = (u, v) => [Math.min(u, v), Math.max(u, v)], [x0, x1] = X(a, e); flat(x0, x1, r0, r1, -0.02, T.road, '#ffffff'); flat(x0, x1, p0, r0, 0.05, T.pave, '#e6dccb'); flat(x0, x1, r1, p1, 0.05, T.pave, '#e6dccb'); for (const z of [r0, r1]) P.push(part(at(box(x1 - x0, 0.14, 0.2), (x0 + x1) / 2, 0, z), '#b7a78c'));
-  for (let x = a + dir * 2; Math.abs(x) < 200; x += dir * 5) P.push(part(at(new THREE.PlaneGeometry(1.9, 0.14).rotateX(-Math.PI / 2), x, 0.005, (r0 + r1) / 2), '#f1ecdf'));
-  for (const [from, z, f, k] of [[n, p0 - 3, 1, 0], [s, p1 + 3, -1, 1]]) { let x = from, i = seed + k * 40; while (Math.abs(x) < FAR - 8) { const w = 7.2 + R(i) * 2.4, near = Math.abs(x) < 126, h = [3.7, 6.3, 6.3, 6.3, 9][Math.floor(R(i + 7) * 5)]; home(P, x + dir * w / 2, z, w, h, f, i, near); if (i % 3 === 0 && Math.abs(x) < 230) blob(P, x - dir * 0.4, f > 0 ? p0 + 0.7 : p1 - 0.7, i); x += dir * (w + 0.35 + (i % 4 === 1 ? 2.2 : 0)); i++; } }
-  G.add(cityWalls(P)); const m = mesh(merge(P), A.outMat, false); G.add(m);
+function street(a, dir, [p0, r0, r1, p1], n, s, seed, y0 = -0.02) {
+  let P = []; const flush = () => { if (!P.length) return; if (P.walls) G.add(bendAll(cityWalls(P))); G.add(bendAll(mesh(merge([...P]), A.outMat, false))); P = []; }; const e = dir * endX(y0 === -0.02 ? (r0 + r1) / 2 : 9.2, dir), Q = new THREE.Group(), X = (u, v) => [Math.min(u, v), Math.max(u, v)], [x0, x1] = X(a, e); for (let x = x0; x < x1 - 0.1; x += 40) flats(Q, [[x, Math.min(x1, x + 40), r0, r1]], y0, T.road, '#ffffff'); for (const [u, v, c] of [[p0, r0, r0], [r1, p1, r1]]) for (const [m, k] of gaps(x0 + (dir < 0 ? 7 : 0), x1 - (dir > 0 ? 7 : 0), u)) { for (let x = m; x < k - 0.1; x += 40) flats(Q, [[x, Math.min(k, x + 40), u, v]], 0.05, T.pave, '#e6dccb'); kerb(P, m, k, c, 0.14); }
+  if (y0 !== -0.02) { const rp = new THREE.Mesh(tint(new THREE.PlaneGeometry(5, r1 - r0).rotateX(-Math.PI / 2).rotateZ(dir * 0.0172).translate(a - dir * 1.5, -0.075, (r0 + r1) / 2), '#ffffff'), T.road); rp.receiveShadow = true; G.add(rp); } for (let x = a + dir * 2; Math.abs(x) < 300; x += dir * 5) P.push(part(at(new THREE.PlaneGeometry(1.9, 0.14).rotateX(-Math.PI / 2), x, y0 + 0.025, (r0 + r1) / 2), '#f1ecdf'));
+  for (const [from, z, f, k] of [[n, p0 - 3, 1, 0], [s, p1 + 3, -1, 1]]) { let x = from, i = seed + k * 40; while (Math.abs(x) < 297) { const w = 7.2 + R(i) * 2.4, near = tier() > 0 || Math.abs(x) < 126, h = [3.7, 6.3, 6.3, 6.3, 9][Math.floor(R(i + 7) * 5)]; { const o = x + dir * w / 2, q = gaps(o - w / 2 - 0.4, o + w / 2 + 0.4, f > 0 ? p0 : p1); if (q.length === 1 && q[0][1] - q[0][0] > w + 0.75) home(P, o, z, w, h + (i % 7 === 5 ? 3 : 0), f, i, near); } if (i % 6 === 5) flush(); if (i % 3 === 0 && Math.abs(x) < 300 && gaps(x - 1.2, x + 1.2, f > 0 ? p0 : p1)[0]?.[1] - gaps(x - 1.2, x + 1.2, f > 0 ? p0 : p1)[0]?.[0] > 2.3) blob(P, x - dir * 0.4, f > 0 ? p0 + 0.7 : p1 - 0.7, i); x += dir * (w + 0.35 + (i % 4 === 1 ? 2.2 : 0)); i++; } }
+  flush(); G.add(bendAll(Q));
 }
 /** دەروازەی سنوور */
 function sign(txt, w, h, x, y, z, ry, bg = '#1f5f5a') { const [c, g] = canvas(768, 192); g.fillStyle = bg; g.fillRect(0, 0, 768, 192); g.strokeStyle = '#f3dfb4'; g.lineWidth = 9; g.strokeRect(12, 12, 744, 168); g.fillStyle = '#fff3d6'; fitText(g, t(txt), 384, 100, 660, 120); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.8 })); m.position.set(x, y, z); m.rotation.y = ry; G.add(m); }
 function gates() {
   const P = [], b = (w, h, d, x, y, z, c) => P.push(part(at(box(w, h, d), x, y, z), c)), post = (x, z) => { P.push(part(at(cyl(0.09, 0.11, 0.95, 10), x, 0.47, z), '#f4efe2')); for (const y of [0.3, 0.72]) P.push(part(at(cyl(0.115, 0.115, 0.14, 10), x, y, z), '#c0392b')); };
-  for (const s of [-1, 1]) { const x = s * 71.6; for (const z of [4.3, 14.2]) { b(0.55, 5.6, 0.55, x, 2.8, z, '#d9c08e'); b(0.75, 0.4, 0.75, x, 0.2, z, '#b39a70'); b(0.7, 0.2, 0.7, x, 5.5, z, '#b39a70'); } b(0.5, 1, 10.5, x, 5.1, 9.25, '#d9c08e'); b(0.62, 0.14, 10.7, x, 5.66, 9.25, '#b39a70'); sign('سنووری شار', 5.6, 0.86, x - s * 0.27, 5.1, 9.25, -s * Math.PI / 2); for (let k = 0; k < 10; k++) b(0.5, 0.012, 0.79, x - s * 0.6, -0.105, 5.7 + k * 0.785, k % 2 ? '#f4efe2' : '#c0392b'); for (const z of [0.6, 1.7, 2.8, 15.3, 16.4, 17.5]) post(x, z); }
-  for (const [x, s, a, c, d, e] of [[56.8, 1, 37.6, 40, 48, 50.4], [56.8, 1, 70.6, 73, 81, 83.4], [-54.8, -1, 70.6, 73, 81, 83.4]]) { for (const z of [a + 0.4, a + 1.4, e - 1.4, e - 0.4]) post(x, z); for (const z of [c, d]) b(0.3, 1.3, 0.3, x, 0.65, z, '#5b6166'); for (const y of [0.6, 1.05]) for (let k = 0; k < 10; k++) b(0.1, 0.16, 0.8, x, y, c + 0.4 + k * 0.8, k % 2 ? '#f4efe2' : '#c0392b'); sign('سنووری شار', 3, 0.75, x - s * 0.1, 1.75, (c + d) / 2, -s * Math.PI / 2, '#a3242f'); b(0.06, 0.5, 0.06, x, 1.3, (c + d) / 2 - 1.2, '#5b6166'); b(0.06, 0.5, 0.06, x, 1.3, (c + d) / 2 + 1.2, '#5b6166'); }
+  for (const s of [-1, 1]) { const [x, dz] = [s * 303, warp(s * 303, 9.25)[1] - 9.25], n0 = P.length; for (const z of [4.3, 14.2]) { b(0.55, 5.6, 0.55, x, 2.8, z, '#d9c08e'); b(0.75, 0.4, 0.75, x, 0.2, z, '#b39a70'); b(0.7, 0.2, 0.7, x, 5.5, z, '#b39a70'); } b(0.5, 1, 10.5, x, 5.1, 9.25, '#d9c08e'); b(0.62, 0.14, 10.7, x, 5.66, 9.25, '#b39a70'); sign('بەخێر بێن بۆ شار', 5.6, 0.86, x - s * 0.27, 5.1, 9.25 + dz, -s * Math.PI / 2); for (let k = 0; k < 10; k++) b(0.5, 0.012, 0.79, x - s * 0.6, -0.02, 5.7 + k * 0.785, k % 2 ? '#f4efe2' : '#c0392b'); for (const z of [0.6, 1.7, 2.8, 15.3, 16.4, 17.5]) post(x, z); for (const g of P.slice(n0)) g.translate(0, 0, dz); }
   G.add(mesh(merge(P), A.outMat));
 }
 // ───── باخ و پەرژینی دراوسێکان ─────
@@ -71,15 +71,13 @@ function farms() {
 export function buildSuburb() {
   G = new THREE.Group(); W.scene.add(G); const g = '#6d9d45', M = A.outMat, gr = (x0, x1, z0, z1, y) => { const o = new THREE.Mesh(tint(at(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), (x0 + x1) / 2, y, (z0 + z1) / 2), g), M); G.add(o); };
   for (const [a, b] of [[-120, 0], [18, 37.6], [50.4, 70.6], [83.4, 120]]) gr(74.5, FAR + 30, a, b, -0.05); for (const [a, b] of [[-120, 0], [18, 70.6], [83.4, 120]]) gr(-FAR - 30, -154, a, b, -0.05); gr(-155, -84, -120, -74, -0.08); gr(-155, -74, 94, 120, -0.08); gr(84, 90, -120, -90, -0.08);
-  const main = [0, 5.2, 13.1, 18], mid = [37.6, 40, 48, 50.4], low = [70.6, 73, 81, 83.4]; street(75, 1, main, 52, 79, 3); street(-75, -1, main, -52, -80, 100); street(56, 1, mid, 60, 60, 200); street(56, 1, low, 60, 60, 300); street(-54, -1, low, -59, -59, 400);
+  const main = [0, 5.2, 13.1, 18], mid = [37.6, 40, 48, 50.4], low = [70.6, 73, 81, 83.4]; street(75, 1, main, 52, 79, 3, -0.035); street(-75, -1, main, -52, -80, 100, -0.035); street(56, 1, mid, 60, 60, 200); street(56, 1, low, 60, 60, 300); street(-54, -1, low, -59, -59, 400);
   gates(); farms();
 }
-let warned = 0;
 /** سنووری ڕۆیشتن: لەوێ ئاگادار دەکرێتەوە */
-export const edge = () => (me.z > 0 && me.z < 18 && Math.abs(me.x) > 69) || (me.z > 37 && me.z < 51 && me.x > 55.1) || (me.z > 70 && (me.x > 55.1 || me.x < -53.1));
+export const edge = () => false;
 export function tickSuburb(dt, play) {
-  if (!G) buildSuburb(); if ((warned -= dt) < 0 && play && edge()) { warned = 25; ui.toast(t('سنووری شار لێرە تەواو دەبێت')); }
-  const see = me.z > 0 && me.x < (tier() ? 0 : -20); plots.visible = see; if (!see || me.x > -36) { for (const a of flock) a.g.visible = false; for (const f of folk) f.o.g.visible = false; return; }
+  if (!G) buildSuburb(); tickCity(dt, me, play); const see = me.z > 0 && me.x < (tier() ? 0 : -20); plots.visible = see; if (!see || me.x > -36) { for (const a of flock) a.g.visible = false; for (const f of folk) f.o.g.visible = false; return; }
   for (const f of folk) { f.o.g.visible = true; const d = Math.hypot(me.x - f.x, me.z - f.z), r = d < 9 ? Math.atan2(me.x - f.x, me.z - f.z) : f.r; animate(f.o, dt, f.x, f.z, r, false, 1); }
   for (const a of flock) {
     a.g.visible = Math.hypot(me.x - a.x, me.z - a.z) < 62; if (!a.g.visible) continue; a.t = (a.t || a.r) + dt; if ((a.w -= dt) < 0) { a.go = a.go ? 0 : 1; a.w = a.go ? rand(2, 5) : rand(3, 9); if (a.go) a.tr = Math.atan2(rand(a.zone[0], a.zone[1]) - a.x, rand(a.zone[2], a.zone[3]) - a.z); }

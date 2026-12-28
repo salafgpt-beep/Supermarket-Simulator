@@ -14,15 +14,16 @@ import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture,
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
 import { TEXTS, WALLS } from './faith.js';
 import { buildNav } from './nav.js';
-import { mosqueShell } from './mosque.js';
+import { cityArea, cityCurb, warp } from './city.js';
+import { mosqueShell, mosqueYard, YARD } from './mosque.js';
 import { person, pray, barefoot } from './people.js';
 import { home } from './home.js';
-import { buildTown } from './town.js';
+import { buildTown, streetLevel } from './town.js';
 import { rahimShop, NB } from './rahim.js';
 import { details, shelfTop, tickInterior } from './interior.js';
 import { U, natural, tag, TAG, tier, lite, phone } from './look.js';
 import { glassDoors } from './cooler.js';
-import { villa } from './villa.js';
+import { villa, globe } from './villa.js';
 import { tree, pot, house, car, lampPosts, streetBits, nightShine, LAMPS, BITS } from './street.js';
 export { tree, pot, house };
 
@@ -89,22 +90,23 @@ export async function buildOutside() {
     const a = i / n * 6.283 + tw, far2 = Math.hypot(Math.cos(a) * r0 + 98, Math.sin(a) * r0 - 45) < 66 ? 78 : Math.sin(a) * r0 > 34 ? (r0 < 100 ? 74 : r0 < 120 ? 58 : 44) : 0, h = hh * (0.7 + ((i * 7) % 5) * 0.13), g = new THREE.ConeGeometry(27, h, 11, 6), p = g.attributes.position;
     for (let k = 0; k < p.count; k++) { const s = Math.sin(p.getX(k) * 1.7 + i * 3) * Math.cos(p.getZ(k) * 1.3 + i); p.setY(k, p.getY(k) + s * h * 0.07); const w = 1 + 0.16 * Math.sin(p.getY(k) * 0.9 + p.getX(k) * 0.6 + i * 2) * Math.cos(p.getZ(k) * 0.5 + i); if (Math.abs(p.getY(k)) < h * 0.49) { p.setX(k, p.getX(k) * w); p.setZ(k, p.getZ(k) * w); } }
     let hx = Math.cos(a) * (r0 + far2), hz = Math.sin(a) * (r0 + far2); if (Math.abs(hx) > 45 && hz > -44 && hz < 122) hz = hz < 34 ? -46 - (r0 - 96) * 0.8 - R2(i) * 14 : 126 + (r0 - 96) * 0.8 + R2(i) * 14;      // ڕێگای شەقامەکان بەتاڵ دەمێنێتەوە
-    g.computeVertexNormals(); P.push(part(at(g, hx, h / 2 - 2, hz), col));
-    if (hh > 30) P.push(part(at(new THREE.ConeGeometry(27 * 0.3, h * 0.3, 7), hx, h * 0.86 - 1.8, hz), '#f3f4f5'));
+    let big = 1; if (hz < -28) { hz -= 238; hx *= 1.6; big = 1.6; g.scale(1.6, 1.6, 1.6); } else if (hz > 90) { hz += 270; hx *= 1.8; } else if (Math.abs(hx) > 60 && hz > -40) hx += Math.sign(hx) * 280;
+    g.computeVertexNormals(); P.push(part(at(g, hx, h * big / 2 - 2, hz), col));
+    if (hh > 30) P.push(part(at(new THREE.ConeGeometry(27 * 0.3 * big, h * 0.3 * big, 7), hx, h * 0.86 * big - 1.8, hz), '#f3f4f5'));
   }
-  for (const [x, z] of [[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]]) tree(Z, x, z, Math.abs(x) > 24 || tier() === 0);
+  for (const [x, z] of [[-19.4, 4.4], [39.5, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]]) tree(Z, x, z, Math.abs(x) > 24 || tier() === 0);
   // گوڵدان، و ئاڵای ڕەنگاوڕەنگ بەسەر شەقامەکەدا
   for (const x of [-25.4, -9.2, 8.6, 12.8, 15.2]) pot(Z, x, 4.75); for (const x of [-19.4, -11.7, -3.9, 7.9, 13.6, 22.8]) pot(Z, x, 13.7);
   const FLAG = ['#e5484d', '#f5b83d', '#2f9e8f', '#fff4dc', '#3f7fd0']; for (const x0 of [-8.4, 9]) for (let i = 0; i <= 26; i++) { const v = i / 26, z = 1.2 + v * 13.6, y = 5.05 - Math.sin(v * Math.PI) * 0.85; if (i < 26) B(0.015, 0.015, 0.56, x0, y - 0.01, z + 0.26, '#6b5038'); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.17, 0, 0, 0.17, 0, -0.4, 0, 0.012, 0, 0.17, 0.012, 0, -0.17, 0.012, -0.4, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([-1, 0.4, 0, -1, 0.4, 0, -1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0, 1, 0.4, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)); P.push(part(at(g, x0, y, z), FLAG[i % 5])); }
   lampPosts(Z, scene); streetBits(Z, P);
   W.outside = mesh(merge(P), A.outMat, false); W.near = mesh(merge(Z), A.outMat); scene.add(W.outside, W.near);
-  cars = ['sedan', 'taxi', 'old', 'sedan', 'suv', 'oldblue'].map((c, i) => { const g = car(c); g.position.set(-110 + i * 40, -0.1, i % 2 ? 11 : 7.4); g.userData.v = i % 2 ? -7.5 : 6.5 + i; g.rotation.y = i % 2 ? Math.PI : 0; scene.add(g); return g; });
+  cars = ['sedan', 'taxi', 'old', 'sedan', 'suv', 'oldblue'].map((c, i) => { const g = car(c); g.position.set(-110 + i * 40, -0.1, i % 2 ? 7.4 : 11); g.userData.v = i % 2 ? -7.5 : 6.5 + i; g.rotation.y = i % 2 ? Math.PI : 0; scene.add(g); return g; }); W.cars = cars;
   const img = new Image(); img.src = 'img/shahada.png'; await img.decode().catch(() => {}); shahada = img;
 }
 /** جووڵەی ئۆتۆمبێل؛ نزیکترین دووری دەگەڕێنێتەوە بۆ دەنگەکە */
 export function updateCars(dt, x, z) {
   let near = 99;
-  for (const c of cars) { const v0 = c.userData.v, q = W.walker, gap = q && Math.abs(q.z - c.position.z) < 1.9 ? (q.x - c.position.x) * Math.sign(v0) : 99, ahead = Math.min(99, ...cars.filter(o => o !== c && o.userData.v * v0 > 0).map(o => (o.position.x - c.position.x) * Math.sign(v0)).filter(g => g > 0)), stop = ahead < 7.5 || (W.truckAt !== undefined && v0 > 0 && W.truckAt - c.position.x > 0 && W.truckAt - c.position.x < 13) || (gap > 0 && gap < 10) || (W.redX !== undefined && (W.redX - Math.sign(v0) * 3.6 - c.position.x) * Math.sign(v0) > 0 && (W.redX - Math.sign(v0) * 3.6 - c.position.x) * Math.sign(v0) < 7); if ((gap > 0 && gap < 3.6) || ahead < 5) c.userData.k = 0; c.userData.k = (c.userData.k ?? 1) + ((stop ? 0 : 1) - (c.userData.k ?? 1)) * Math.min(1, dt * 3); c.position.x += c.userData.v * c.userData.k * dt; if (Math.abs(c.position.x) > 124) c.position.x = -Math.sign(c.userData.v) * (118 + Math.random() * 6); c.visible = !W.cam || !W.walker || Math.hypot(c.position.x - W.cam.position.x, c.position.z - W.cam.position.z) > 3.6; near = Math.min(near, Math.hypot(c.position.x - x, c.position.z - z)); }
+  for (const c of cars) { const v0 = c.userData.v, q = W.walker, gap = q && Math.abs(q.z - c.position.z) < 1.9 ? (q.x - c.position.x) * Math.sign(v0) : 99, ahead = Math.min(99, ...cars.filter(o => o !== c && o.userData.v * v0 > 0).map(o => (o.position.x - c.position.x) * Math.sign(v0)).filter(g => g > 0)), stop = ahead < 7.5 || (W.truckAt !== undefined && v0 < 0 && c.position.x - W.truckAt > 0 && c.position.x - W.truckAt < 13) || (gap > 0 && gap < 10) || (W.redX !== undefined && (W.redX - Math.sign(v0) * 3.6 - c.position.x) * Math.sign(v0) > 0 && (W.redX - Math.sign(v0) * 3.6 - c.position.x) * Math.sign(v0) < 7); if ((gap > 0 && gap < 3.6) || ahead < 5) c.userData.k = 0; c.userData.k = (c.userData.k ?? 1) + ((stop ? 0 : 1) - (c.userData.k ?? 1)) * Math.min(1, dt * 3); c.position.x += c.userData.v * c.userData.k * dt; if (Math.abs(c.position.x) > 124) c.position.x = -Math.sign(c.userData.v) * (118 + Math.random() * 6); if (Math.abs(c.position.x) > 90) { c.userData.z0 ??= c.position.z; c.position.z = warp(c.position.x, c.userData.z0)[1]; } c.visible = !W.cam || !W.walker || Math.hypot(c.position.x - W.cam.position.x, c.position.z - W.cam.position.z) > 3.6; near = Math.min(near, Math.hypot(c.position.x - x, c.position.z - z)); }
   return near;
 }
 
@@ -300,27 +302,30 @@ export function updateDoors(dt, movers, p) {
   }
 }
 // ───────── شەقام: یاریزان دەتوانێت بپەڕێتەوە بۆ ئەوبەر ─────────
-const STREET = [...[[-19.4, 4.4], [19.6, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-25.4, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
+const STREET = [...[[-19.4, 4.4], [39.5, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-25.4, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
 /** دار، گوڵدان، ستوونی گڵۆپ، ئۆتۆمبێل و بارهەڵگر */
 export function streetHit(x, z, r) {
   if (z < 3.5) return false; if (STREET.some(([a, b, k]) => Math.hypot(x - a, z - b) < k + r)) return true; if (W.truckAt !== undefined && Math.abs(x - W.truckAt) < 3.1 + r && Math.abs(z - 6.95) < 1.1 + r) return true;
   return cars.some(c => Math.abs(x - c.position.x) < 2.05 + r && Math.abs(z - c.position.z) < 0.9 + r);
 }
 let curb2 = null; export const setCurb = f => { curb2 = f; };
-export const curb = (z, x) => (z > 5.3 && z < 13.1 ? -0.12 : z > 13 && curb2 ? curb2(z, x) : 0);
+export const curb = (z, x) => (Math.abs(x) > 76 || z > 86 || z < -28 ? (x < -76 && z < 76 && !cityArea(x, z) ? curb2?.(z, x) || 0 : cityCurb(x, z)) : z > 5.3 && z < 13.1 ? (Math.abs(x) < 71 ? -0.12 : -0.12 + (Math.abs(x) - 71) * 0.018) : z > 13 && curb2 ? curb2(z, x) : 0);
 export const doorShut = (x, z, r) => W.doors.some(d => d.open < 0.55 && x > d.col.x0 - r && x < d.col.x1 + r && z > d.col.z0 - r && z < d.col.z1 + r);
 export const lampMat = () => lamps;
 export function lampAt(add, x, y, z) { add(new THREE.Mesh(ball(0.09, 12, 9), lamps), x, y, z); add(mesh(merge([part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.02, 0.18]], 14), 0, 0), '#b77c33'), part(at(cyl(0.01, 0.01, 0.45, 5), 0, 0.4), '#5b3f22')]), A.mat, false), x, y, z); }
 /** مزگەوتی گەڕەک: سادە و بێ ڕازاندنەوە */
 const CROWD = []; let crowd, mine;
-function mosque(add, hw, P) {
-  const cx = hw + 6.2 + SIDE, w = 11.6, d = 9; W.mosque = { x: cx, door: { x: cx, z: 0.7 }, spot: { x: cx, z: -4.6 }, w, d }; W.zones.push([cx - w / 2, cx + w / 2, -d - 1, 0]);
-  mosqueShell({ add, mesh, kit, wall }, cx, w, d);
+/** ren نوێکراوەتەوە (پڕۆژەی شار)، big گەورەکراوە (کارەکانم)، work کرێکار لەسەرییەتی */
+export const mosqueState = () => { const L = S.emp?.mosque || [], p = (S.city?.mizgawt || 0) / 900000; return { ren: p >= 1, big: L.some(d => S.day >= d), work: (p > 0.02 && p < 1) || L.some(d => S.day < d) }; };
+export const mosqueKey = () => Object.values(mosqueState()).join() + streetLevel();
+function mosque(add0, hw, P) {
+  const st = mosqueState(), { big } = st, zo = -YARD - 0.1, cx = hw + 6.2 + SIDE, w = big ? 19.1 : 11.6, d = big ? 13.4 : 9, add = (o, x = 0, y = 0, z = 0) => add0(o, x, y, z + zo); W.mosque = { x: cx, z: zo, door: { x: cx, z: zo + 0.7 }, gate: { x: cx, z: 1.2 }, spot: { x: cx, z: zo - d + 4.4 }, w, d, key: mosqueKey() }; W.zones.push([cx - 5.7, cx + 5.7, zo - 0.5, 0], [cx - w / 2, cx + w / 2, zo - d - 1, zo]);
+  mosqueYard({ add: add0, mesh, wall, tree, globe, P }, cx, st); board(add0, 'مزگەوتی گەڕەک', cx, 3.42, -0.1, 1.9); shift(zo); mosqueShell({ add, mesh, kit, wall }, cx, w, d, { big, zo });
   doorAt(add, { key: 'mosque', x: cx, z: -0.14, w: 1.8, double: true, color: '#2c6b4a' });
-  board(add, 'مزگەوت', cx, 3.27, 2.1, 1.25); hit(box(1.6, 1.2, 1.6), cx, 0.5, W.mosque.spot.z, { type: 'mat' });
+  board(add, 'مزگەوت', cx, 3.27, 2.1, 1.25); hit(box(1.6, 1.2, 1.6), cx, 0.5, 4.4 - d, { type: 'mat' }); hit(box(0.5, 1.7, 2.4), cx + w / 2 - 0.4, 0.85, -4.7, { type: 'waqf' }); shift(0);
   // نوێژخوێنان
-  crowd = new THREE.Group(); crowd.userData.keep = true; store.add(crowd); CROWD.length = 0;
-  const one = (kind, x, z) => { const o = barefoot(person(kind)); o.g.position.set(x, 0, z); o.g.rotation.y = Math.PI; crowd.add(o.g); CROWD.push(o); return o; }; one('imam', cx, -d + 1.5); for (let r2 = 0; r2 < 2; r2++) for (let i = -3; i <= 3; i++) { if (r2 && !i) continue; one('men', cx + i * 0.72, -d + 3.2 + r2 * 1.2); } mine = one('me', cx, -d + 4.4); crowd.visible = false; W.mosque.spot.z = -d + 4.4; const im = CROWD[0].g; W.imamOnMinbar = on => { if (on) { im.position.set(cx + 1.75, 0.72, -d + 0.45); im.rotation.y = 0; } else { im.position.set(cx, 0, -d + 1.5); im.rotation.y = Math.PI; } };
+  crowd = new THREE.Group(); crowd.userData.keep = true; store.add(crowd); CROWD.length = 0; const bz = zo - d, half = big && tier() ? 5 : 3;
+  const one = (kind, x, z) => { const o = barefoot(person(kind)); o.g.position.set(x, 0, z); o.g.rotation.y = Math.PI; crowd.add(o.g); CROWD.push(o); return o; }; one('imam', cx, bz + 1.5); for (let r2 = 0; r2 < 2; r2++) for (let i = -half; i <= half; i++) { if (r2 && !i) continue; one('men', cx + i * 0.72, bz + 3.2 + r2 * 1.2); } mine = one('me', cx, bz + 4.4); crowd.visible = false; const im = CROWD[0].g; W.imamOnMinbar = on => { if (on) { im.position.set(cx + 1.75, 0.72, bz + 0.45); im.rotation.y = 0; } else { im.position.set(cx, 0, bz + 1.5); im.rotation.y = Math.PI; } };
 }
 /** دەرخستنی نوێژخوێنان؛ لە کاتی وتاردا ئیمام بەپێوەیە */
 export function congregation(show, pose, dt, self = false) { if (!crowd) return; crowd.visible = show; if (mine) mine.g.visible = self; if (show) CROWD.forEach((o, i) => pray(o, !i && o.g.position.y ? 'stand' : pose, dt)); }

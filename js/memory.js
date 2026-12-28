@@ -88,20 +88,22 @@ const L = () => (S.mem ??= seed()), live = () => !WEEK && !WHITE && !S.week;
 /** لە faith.changeـەوە بانگ دەکرێت */
 let who = ''; export const deedBy = n => { who = n; };
 setMemory((d, why) => {
-  const q = KIND[why]; if (!q || !live()) return; const [k, w] = q, o = L().find(m => m.why === why && m.d === S.day); if (o) { o.n = (o.n || 1) + 1; return; }
+  const q = KIND[why]; if (!q || !live()) return; const [k, w] = q; TAP.forEach(f => f(k, w)); const o = L().find(m => m.why === why && m.d === S.day); if (o) { o.n = (o.n || 1) + 1; return; }
   if (['greed', 'short', 'loan', 'honest'].includes(k) && L().some(m => m.k === k && !m.done && !m.said)) { L().unshift({ d: S.day, k, w: w / 2, why, who, said: 1 }); } else L().unshift({ d: S.day, k, w, why, who, due: S.day + 2 + Math.floor(Math.random() * 3) }); who = ''; S.mem.length = Math.min(S.mem.length, 40);
 });
 const ready = () => L().filter(m => m.due && m.due <= S.day && !m.done);
 /** چەند دەنگدانەوە بۆ ئەمڕۆ ئامادەیە (زۆرترین ٢) */
 export const echoes = () => (live() && S.step >= 5 ? Math.min(2, ready().length) : 0);
+const TAP = [], TAPE = []; export const onDeed = f => TAP.push(f), onEcho = f => TAPE.push(f), addKinds = (k, e, g) => { Object.assign(KIND, k); Object.assign(ECHO, e); Object.assign(TALK, g); };
 export function playEcho() {
   const m = ready().at(-1); if (!m) return; const E = pick(ECHO[m.next || m.k] || []); if (!E) { m.done = 1; return; } const d = Math.max(1, S.day - m.d), v = { d: num(d), who: t(m.who || 'کڕیارێک') };
-  visit('echo', E.k, () => scene({ who: t(E.who, v), tag: t('گەڕەک لەبیری ماوە'), note: `${t('ڕۆژی')} ${num(m.d)} · ${t(m.why)}`, text: t(E.text, v), opts: E.o.map(([l, f, c]) => [c ? `${t(l)} (${iqd(cost(c))})` : l, () => { const r = f(); r.run?.(); m.end = r.text; if (r.heal) m.heal = 1; if (r.next) { m.next = r.next; m.due = S.day + 3 + Math.floor(Math.random() * 3); } else m.done = 1; save(); return { text: r.text, d: r.d }; }, c && S.money < cost(c)]) }));
+  visit('echo', E.k, () => scene({ who: t(E.who, v), tag: t('گەڕەک لەبیری ماوە'), note: `${t('ڕۆژی')} ${num(m.d)} · ${t(m.why)}`, text: t(E.text, v), opts: E.o.map(([l, f, c]) => [c ? `${t(l)} (${iqd(cost(c))})` : l, () => { const r = f(); r.run?.(); m.end = r.text; TAPE.forEach(f => f(m, r.text)); if (r.heal) m.heal = 1; if (r.next) { m.next = r.next; m.due = S.day + 3 + Math.floor(Math.random() * 3); } else m.done = 1; save(); return { text: r.text, d: r.d }; }, c && S.money < cost(c)]) }));
 }
 /** قسەی کڕیارەکان: کارێکی نوێ */
 export function gossip() { if (!live() || S.step < 5) return ''; const M = L().filter(m => !m.heal && S.day - m.d <= 6 && S.day > m.d); if (!M.length || Math.random() > 0.16) return ''; const m = pick(M); return pick(TALK[m.k] || ['']); }
 const MOOD = [[-99, 'خەڵک متمانەیان پێت نەماوە', '#a3202e'], [-4, 'خەڵک بە گومانەوە سەیرت دەکەن', '#c8702a'], [-1, 'گەڕەکەکە هێشتا خەریکە دەتناسێت', '#8a7a4a'], [2, 'خەڵک بە باشی باست دەکەن', '#3f8a5a'], [5, 'هەموو گەڕەک متمانەی پێتە', '#1f6f6b']];
+let extra = () => '', top = () => ''; export const setMemoExtra = (a, b) => { top = a; extra = b; };
 export function page() {
   const m = mood(), [, txt, col] = MOOD.filter(q => m >= q[0]).at(-1) || MOOD[0], row = q => `<li class="${q.w > 0 ? 'good' : q.heal ? 'heal' : 'bad'}"><b>${t('ڕۆژی')} ${num(q.d)}</b><div><h4>${t(q.why)}${q.n ? ` ×${num(q.n)}` : ''}</h4>${q.end ? `<p>${t(q.end)}</p>` : q.due && !q.done ? `<p class="wait">${t('هێشتا نازانیت چی لێ دەکەوێتەوە...')}</p>` : ''}${q.heal ? `<small>${t('چاکت کردەوە')}</small>` : ''}</div></li>`;
-  return `<div class="memo"><div class="moodb" style="--c:${col}"><b>${t(txt)}</b><i><u style="inset-inline-start:${50 + clamp(m, -8, 8) * 6}%"></u></i><small>${t(m >= 1 ? 'کڕیار زیاتر دێن' : m <= -1 ? 'کڕیار کەمتر دێن' : 'هاتنی کڕیار ئاساییە')}</small></div><p>${t('هەر کارێکت دەمێنێتەوە و ڕۆژێک کەسێک پێی دێتەوە. ئەو چاکەیەی بە نهێنی دەیکەیت لێرە نانووسرێت؛ خوا دەیزانێت.')}</p>${L().length ? `<ul>${L().slice(0, 24).map(row).join('')}</ul>` : `<p class="wait">${t('هێشتا لاپەڕەکە سپییە. هەر بڕیارێک دێڕێکی لێ دەنووسێت.')}</p>`}<h3>${t('دراوسێ هەمیشەییەکانت')}</h3><p>${t('ئەم پێنج کەسە هەمیشە دەگەڕێنەوە. کاڵای دڵخوازیان ئامادە بکە و ببە بە هاوڕێیان.')}</p>${neighboursCard()}</div>`;
+  return `<div class="memo"><div class="moodb" style="--c:${col}"><b>${t(txt)}</b><i><u style="inset-inline-start:${50 + clamp(m, -8, 8) * 6}%"></u></i><small>${t(m >= 1 ? 'کڕیار زیاتر دێن' : m <= -1 ? 'کڕیار کەمتر دێن' : 'هاتنی کڕیار ئاساییە')}</small></div>${top()}<p>${t('هەر کارێکت دەمێنێتەوە و ڕۆژێک کەسێک پێی دێتەوە. ئەو چاکەیەی بە نهێنی دەیکەیت لێرە نانووسرێت؛ خوا دەیزانێت.')}</p>${L().length ? `<ul>${L().slice(0, 24).map(row).join('')}</ul>` : `<p class="wait">${t('هێشتا لاپەڕەکە سپییە. هەر بڕیارێک دێڕێکی لێ دەنووسێت.')}</p>`}${extra()}<h3>${t('دراوسێ هەمیشەییەکانت')}</h3><p>${t('ئەم پێنج کەسە هەمیشە دەگەڕێنەوە. کاڵای دڵخوازیان ئامادە بکە و ببە بە هاوڕێیان.')}</p>${neighboursCard()}</div>`;
 }

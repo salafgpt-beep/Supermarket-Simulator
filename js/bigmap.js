@@ -16,9 +16,9 @@ import { walkTo } from './walk.js';
 import { find } from './ride.js';
 import { ui } from './ui.js';
 
-const $ = id => document.getElementById(id), K = 9; let base = null, el = null, cv = null, g = null, V = { x: 0, z: 0, s: 8 }, P = new Map(), pinch = 0, moved = 0, shut = null;
+const $ = id => document.getElementById(id), K = 3; let base = null, el = null, cv = null, g = null, V = { x: 0, z: 0, s: 8 }, P = new Map(), pinch = 0, moved = 0, shut = null;
 /** شوێنە گرنگەکانی شار */
-const places = () => [[0, -W.D / 2, '#a3242f', 'دووکانەکەت'], [W.home.x, -2.5, '#dd8a2c', 'ماڵەکەت'], [W.mosque.x, -4, '#1f7a72', 'مزگەوت'], [W.friend?.in ?? 0, -2, '#7a5aa0', 'دووکانی مام ڕەحیم'], [STOP.x, STOP.z, '#2f66a8', 'گەڕان'], [1.95, 19.5, '#33567f', RIVAL], ...(S.shop2 ? [[site('shop2').x, -3, '#a3242f', 'دووکانی دووەم']] : []), [-3, 54, '#2f4f8a', 'قوتابخانە'], [13, 54, '#8a5a30', 'کتێبخانە'], [-30, 56, '#3f8f3a', 'پارکی گەڕەک'], [-62, 19, '#e0a21c', 'بەنزینخانە'], [-98, 45, '#7a4c26', 'کێڵگە'], ...[...NEWH, ...MAIN].filter(h => h.shop).map(h => [h.x, h.g + h.f * 1.2, SHOPS[h.shop].a, SHOPS[h.shop].n, 1])];
+const places = () => [[0, -W.D / 2, '#a3242f', 'دووکانەکەت'], [W.home.x, -2.5, '#dd8a2c', 'ماڵەکەت'], [W.mosque.x, W.mosque.z - 4, '#1f7a72', 'مزگەوت'], [W.friend?.in ?? 0, -2, '#7a5aa0', 'دووکانی مام ڕەحیم'], [STOP.x, STOP.z, '#2f66a8', 'گەڕان'], [1.95, 19.5, '#33567f', RIVAL], ...(S.shop2 ? [[site('shop2').x, -3, '#a3242f', 'دووکانی دووەم']] : []), [-3, 54, '#2f4f8a', 'قوتابخانە'], [13, 54, '#8a5a30', 'کتێبخانە'], [-30, 56, '#3f8f3a', 'پارکی گەڕەک'], [-62, 19, '#e0a21c', 'بەنزینخانە'], [-98, 45, '#7a4c26', 'کێڵگە'], ...[...NEWH, ...MAIN].filter(h => h.shop).map(h => [h.x, h.g + h.f * 1.2, SHOPS[h.shop].a, SHOPS[h.shop].n, 1])];
 /** هەموو داواکارییە کراوەکان: کێ داوای کردووە، چی، و لە کوێیە */
 export function orders() {
   const L = [], add = (o, st) => o && !L.some(q => q.o === o) && L.push({ o, st, ...homeAt(o.name) }); const mo = find('moto')?.order; if (mo) add(mo, 'لەگەڵتدایە'); for (const b of S.boxes) if (b.parcel) add(b.order, b.held ? 'لە دەستتدایە' : 'پاکەتەکە ئامادەیە'); if (call.order) add(call.order, 'لەسەر تەلەفۆنە'); for (const s of sent) add(s.o, 'گەیێنەر دەیبات'); return L;

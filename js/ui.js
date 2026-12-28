@@ -223,6 +223,7 @@ export const ui = {
 };
 
 const HANDLERS = {
+  book: v => hooks.book(v), night: () => hooks.night(),
   deco: v => hooks.deco(v), decobuy: v => hooks.decoBuy(v), decoedit: (v, d) => hooks.decoEdit(v, +d.i),
   pal: (v, d) => (v === '' ? hooks.deskUp() : hooks.palMenu(+v, d.id)), parcel: v => hooks.parcel(v), pickview: v => { S.view = +v; ui.closeModal(); hooks.viewDone?.(); },
   map: () => { S.map = S.map === 0 ? 1 : 0; save(); ui.menu(); }, tapwalk: () => { S.tap = S.tap === 0 ? 1 : 0; save(); ui.menu(); },

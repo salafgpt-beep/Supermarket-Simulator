@@ -5,7 +5,7 @@ import { S } from './state.js';
 
 const v = x => ({ value: x }), C = (r, g, b) => v(new THREE.Color(r, g, b));
 /** night شەو، wet تەڕی، snow بەفر، rain بارانی ئێستا، shop ڕووناکیی دووکان، day ڕەنگی ڕۆژ */
-export const U = { uNight: v(0), uWet: v(0), uSnow: v(0), uRain: v(0), uTm: v(0), uHW: v(5), uD: v(9), uShop: v(1), uDay: C(1, 1, 1), uTop: C(0.2, 0.5, 0.9), uLow: C(0.7, 0.85, 0.95), uRooms: v([0, 1, 2, 3, 4].map(() => new THREE.Vector4())) };
+export const U = { uNight: v(0), uWet: v(0), uSnow: v(0), uRain: v(0), uTm: v(0), uHW: v(5), uD: v(9), uShop: v(1), uDay: C(1, 1, 1), uTop: C(0.2, 0.5, 0.9), uLow: C(0.7, 0.85, 0.95), uRooms: v([0, 1, 2, 3, 4].map(() => new THREE.Vector4())), uFr: v([0, 0, 0, 0, 0]) };
 /** نیشانەی بەشەکانی دەرەوە (لە ناو uv ـدا) */
 export const TAG = { win: 5, leaf: 6, glow: 7, block: 8, wall: 9 };
 
@@ -64,7 +64,7 @@ nQ=instanceMatrix*nQ;nM=mat3(instanceMatrix)*nM;
 nW=(modelMatrix*nQ).xyz;nN=mat3(modelMatrix)*nM;
 #include <project_vertex>`;
 const FRAG_HEAD = `varying vec3 nW,nN,nP;varying vec2 nT;
-uniform float uNight,uWet,uSnow,uRain,uTm,uHW,uD,uShop;uniform vec3 uDay,uTop,uLow;uniform vec4 uRooms[5];
+uniform float uNight,uWet,uSnow,uRain,uTm,uHW,uD,uShop;uniform vec3 uDay,uTop,uLow;uniform vec4 uRooms[5];uniform float uFr[5];
 float nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.3);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+1.),f.x),f.y);}
 vec3 nLamp(vec3 p){if(uNight<.01)return vec3(0.);float x=mod(p.x+8.5,17.)-8.5,a=1.+(x*x+(p.z-4.2)*(p.z-4.2))*.085,b=1.+(x*x+(p.z-14.4)*(p.z-14.4))*.085;float h=smoothstep(6.4,3.2,p.y);
@@ -136,10 +136,10 @@ vec3 nG=normalize(nN);vec3 nE=vec3(0.);float nR=0.;
   diffuseColor.rgb*=(.66+.34*smoothstep(0.,.95,ax))*(.66+.34*smoothstep(0.,.95,az))*(.74+.26*smoothstep(0.,.85,ay));
   float x=mod(nW.x+uHW-2.2+1.4,2.8)-1.4,z=mod(-nW.z-2.+1.3,2.6)-1.3,y=nW.y-2.8,d=x*x+z*z+y*y;
   diffuseColor.rgb*=mix(vec3(.94),vec3(1.24,1.1,.88),(1./(1.+d*.55)+exp(-(x*x+z*z)*.8)*.32*step(.5,nG.y))*(.75+.6*uNight)*uShop); }
- else if(nW.z<-.05)for(int i=0;i<5;i++){ vec4 q=uRooms[i];if(nW.x>q.x-.12&&nW.x<q.y+.12&&nW.z>q.z-.45&&nW.y<q.w+.1){
-  float ax=mix(min(nW.x-q.x,q.y-nW.x)-.1,9.,step(.5,abs(nG.x))),az=mix(min(nW.z-q.z,-.2-nW.z),9.,step(.5,abs(nG.z))),ay=mix(min(nW.y,q.w-nW.y),9.,step(.5,abs(nG.y)));
+ else if(nW.z<-.05)for(int i=0;i<5;i++){ vec4 q=uRooms[i];float fr=uFr[i];if(nW.x>q.x-.12&&nW.x<q.y+.12&&nW.z>q.z-.45&&nW.z<fr+.05&&nW.y<q.w+.1){
+  float ax=mix(min(nW.x-q.x,q.y-nW.x)-.1,9.,step(.5,abs(nG.x))),az=mix(min(nW.z-q.z,fr-.2-nW.z),9.,step(.5,abs(nG.z))),ay=mix(min(nW.y,q.w-nW.y),9.,step(.5,abs(nG.y)));
   diffuseColor.rgb*=(.6+.4*smoothstep(-.05,1.2,ax))*(.6+.4*smoothstep(-.05,1.2,az))*(.7+.3*smoothstep(0.,.9,ay));
-  vec2 c=vec2((q.x+q.y)*.5,q.z*.5),h=vec2((q.y-q.x)*.25,q.z*-.22),k=abs(nW.xz-c)-h;float d=dot(k,k)+(nW.y-q.w+.7)*(nW.y-q.w+.7);diffuseColor.rgb*=mix(vec3(.96),vec3(1.3,1.13,.88),1./(1.+d*.42)*(.8+.5*uNight)); } }
+  vec2 c=vec2((q.x+q.y)*.5,(q.z+fr)*.5),h=vec2((q.y-q.x)*.25,(q.z-fr)*-.22),k=abs(nW.xz-c)-h;float d=dot(k,k)+(nW.y-q.w+.7)*(nW.y-q.w+.7);diffuseColor.rgb*=mix(vec3(.96),vec3(1.3,1.13,.88),1./(1.+d*.42)*(.8+.5*uNight)); } }
 #endif
 #ifdef CLOTH
  { float nk=nT.x;if(nk>9.5){ vec3 p=nP;float a=atan(p.x,p.z);

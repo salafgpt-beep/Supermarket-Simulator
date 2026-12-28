@@ -112,7 +112,7 @@ export function move(dt) {
 export const can = (x, z) => free(x, z, true);
 function free(x, z, anyDoor) {
   if (me.fl) return ext.up(x, z); if (ext.block(x, z, 0.26) && !ext.block(me.x, me.z, 0.26)) return false;
-  if ((x < -70 && !ext.area(x, z)) || x > 70 || (z > 14.85 && !ext.area(x, z)) || (streetHit(x, z, 0.24) && !streetHit(me.x, me.z, 0.24))) return false; if (z < -0.35 && !W.zones.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3])) return false;
+  if ((x < -70 && !ext.area(x, z)) || (x > 70 && !ext.area(x, z)) || (z > 14.85 && !ext.area(x, z)) || (streetHit(x, z, 0.24) && !streetHit(me.x, me.z, 0.24))) return false; if (z < -0.35 && !ext.area(x, z) && !W.zones.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3])) return false;
   return !W.colliders.some(c => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R) && (anyDoor || !doorShut(x, z, 0.2));
 }
 
@@ -144,7 +144,7 @@ export function placeCamera(dt, mode, t) {
   }
   if (mode === 'edit') { const k = Math.tan(camera.fov * Math.PI / 360), h = Math.max(W.hw / k, W.D / 2 / k / camera.aspect) * 1.42; camera.position.set(h * 0.075, h, -W.D / 2); camera.up.set(-1, 0, 0); camera.lookAt(h * 0.075, 0, -W.D / 2); camera.up.set(0, 1, 0); blend = 0; return; }
   if (mode === 'pray' && me.cine) {                                      // لە نوێژدا: لە تەنیشتەوە و پێشەوە، بە هێواشی
-    const x = W.mosque.x, a = Math.sin(t * 0.09) * 0.7; tp.set(x - 4.75, 1.75 + a * 0.12, -7.1 + a); mt.lookAt(tp, e2.set(x + 0.5, 0.72, -5.15), up); tq.setFromRotationMatrix(mt); if (blend === 0 && camera.position.distanceTo(tp) > 2.5) { camera.position.copy(tp); camera.quaternion.copy(tq); } camera.position.lerp(tp, Math.min(1, dt * 3)); camera.quaternion.slerp(tq, Math.min(1, dt * 3)); blend = 0; return;
+    const x = W.mosque.x, a = Math.sin(t * 0.09) * 0.7, z0 = W.mosque.spot.z; tp.set(x - 4.75, 1.75 + a * 0.12, z0 - 2.5 + a); mt.lookAt(tp, e2.set(x + 0.5, 0.72, z0 - 0.55), up); tq.setFromRotationMatrix(mt); if (blend === 0 && camera.position.distanceTo(tp) > 2.5) { camera.position.copy(tp); camera.quaternion.copy(tq); } camera.position.lerp(tp, Math.min(1, dt * 3)); camera.quaternion.slerp(tq, Math.min(1, dt * 3)); blend = 0; return;
   }
   if (mode === 'pray') { const p = W.mosque.spot, [h, tilt] = me.pose || [EYE, 0]; tp.set(p.x, h, p.z - tilt * 0.35); e.set(-0.12 - tilt * 0.8, 0, 0); tq.setFromEuler(e); camera.position.lerp(tp, Math.min(1, dt * 5)); camera.quaternion.slerp(tq, Math.min(1, dt * 5)); blend = 0; return; }
   if (mode === 'cashier') { tp.copy(CASH.from); tq.setFromRotationMatrix(mt.lookAt(CASH.from, CASH.to, up)); }

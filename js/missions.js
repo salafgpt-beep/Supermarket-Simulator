@@ -11,13 +11,14 @@ import { sfx, voice } from './audio.js';
 import { ui } from './ui.js';
 import { STOP } from './town.js';
 import { homeAt } from './district.js';
+import { warp } from './city.js';
 import { STORIES, storyState, dueStory, playStory } from './stories.js';
 import { scene, fx, running } from './events.js';
 import { setJobs } from './bigmap.js';
 import { setPins } from './hud.js';
 
 const AT = {
-  shop: () => [-2, -1.6], front: () => [-0.2, 2.6], mosque: () => [W.mosque.x, 1.9], rahim: () => [(W.friend?.in ?? 0) + 0.9, 1.9], bakery: () => [-7.5, 13.9], veg: () => [10.25, 13.9], repair: () => [17.7, 13.9], park: () => [-30, 51.7], school: () => [-3, 50.4], lib: () => [13, 50.4], stop: () => [STOP.x + 1.6, STOP.z - 0.4], fuel: () => [-62, 14.6], farm: () => [-81, 44],
+  shop: () => [-2, -1.6], front: () => [-0.2, 2.6], mosque: () => [W.mosque.x, 1.9], rahim: () => [(W.friend?.in ?? 0) + 0.9, 1.9], bakery: () => [-7.5, 13.9], veg: () => [10.25, 13.9], repair: () => [17.7, 13.9], park: () => [-30, 51.7], school: () => [-3, 50.4], lib: () => [13, 50.4], stop: () => [STOP.x + 1.6, STOP.z - 0.4], fuel: () => [-62, 14.6], farm: () => [-81, 44], flats: () => warp(96, 125.9), wide: () => warp(158.2, 178), gard: () => warp(-30, 194.1), east: () => warp(223.8, 262),
 };
 /** شوێنێک بە ناوی؛ «@ناو» ماڵی ئەو کەسەیە */
 function spot(k, off = 0) { let [x, z] = k[0] === '@' ? (h => [h.x, h.z])(homeAt(k.slice(1))) : AT[k](); x += off; if (k === 'shop' || can(x, z)) return { x, z }; for (let r = 0.5; r < 9; r += 0.5) for (let a = 0; a < 12; a++) { const p = x + Math.cos(a * 0.5236) * r, q = z + Math.sin(a * 0.5236) * r; if (can(p, q)) return { x: p, z: q }; } return { x, z }; }
@@ -59,9 +60,12 @@ const SIDE = {
   wedding: { who: 'خاوەن ئاهەنگ', look: 'elders', at: 'front', h: H(8.5, 12), pay: 90000, a: 3, b: 4, x: 'ئەمڕۆ زەماوەندی کوڕەکەمە و میوان زۆرن! شەربەت و برنج و ماستم زوو دەوێت. دەتوانیت بیگەیەنیتە ماڵەوە؟', do: [['take', [['sherbet', 10], ['rice', 5], ['yogurt', 8], ['bread', 10]]], ['go', '@حاجی مەحموود', 'داواکاریی زەماوەندەکە بگەیەنە ماڵەکەیان']] },
   repair: { who: 'چاکساز', look: 'courier', at: 'repair', h: H(10, 13), pay: 20000, a: 2, b: 1, x: 'ئۆتۆمبێلێک لە بەنزینخانە وەستاوە و ئەم پارچەیەی دەوێت. زوو دەیگەیەنیت؟', do: [['go', 'fuel', 'پارچەکە بگەیەنە بەنزینخانە']] },
   teacher: { who: 'مامۆستا', look: 'men', at: 'school', h: H(9, 12), pay: 8000, a: 2, b: 2, x: 'کتێبی قوتابییەکان لە کتێبخانەیە. دەتوانیت بۆم بهێنیت پێش وانەکە؟', do: [['go', 'lib', 'بڕۆ بۆ کتێبخانە و کتێبەکان هەڵبگرە'], ['go', 'school', 'کتێبەکان بهێنە بۆ مامۆستا']] },
+  flats: { who: 'خاوەن شوقەیەک', look: 'men', at: 'front', h: H(9, 13), pay: 45000, a: 2, b: 1, x: 'لە شەقامی ئەبووبەکری سدیق دەژیم، دوورە و ئۆتۆمبێلم نییە. ئەم پێداویستییانە دەگەیەنیتە ماڵەوە؟', do: [['take', [['rice', 2], ['tea', 1], ['sugar', 1]]], ['go', 'flats', 'پێداویستییەکان ببە بۆ شەقامی ئەبووبەکری سدیق']] },
+  tour: { who: 'شۆفێرێک', look: 'courier', at: 'repair', h: H(10, 15), pay: 60000, a: 2, b: 1, x: 'سێ پاکەتم هەیە بۆ سێ لای شارەکە و ئۆتۆمبێلەکەم وەستاوە. جادەکان درێژن، بەڵام کرێیەکەی باشە.', do: [['go', 'wide', 'پاکەتی یەکەم: جادەی شەست مەتری'], ['go', 'east', 'پاکەتی دووەم: جادەی باخەکان'], ['go', 'flats', 'پاکەتی سێیەم: شەقامی ئەبووبەکری سدیق']] },
+  widow: { who: 'ئیمامی مزگەوت', look: 'imam', at: 'mosque', h: H(13, 15.3), pay: 0, a: 4, b: 11, x: 'دایکی هەتیوێک لەوسەری شار، لە شەقامی عوسمانی کوڕی عەففان، تەنهایە و کەس سەری لێ نادات. دەتوانیت شتێکی بۆ ببەیت؟', do: [['take', [['rice', 1], ['bread', 3], ['milk', 2]]], ['go', 'gard', 'خواردنەکە ببە بۆ شەقامی عوسمانی کوڕی عەففان']] },
   farmer: { who: 'جووتیار', look: 'elders', at: 'front', h: H(8.2, 11), pay: 22000, a: 2, b: 2, x: 'بەرهەمەکەم لە کێڵگەیە و پیکابەکەم خراپ بووە. دەچیت بۆم بیهێنیت بۆ مزگەوت؟ بەشی هەژارانە.', do: [['go', 'farm', 'بڕۆ بۆ کێڵگەکە و بەرهەمەکە هەڵبگرە'], ['go', 'mosque', 'بەرهەمەکە ببە بۆ مزگەوت']] },
 };
-const PLACE = { front: 'بەردەم دووکانەکەت', mosque: 'مزگەوت', rahim: 'بەردەم دووکانی مام ڕەحیم', bakery: 'نانەواخانە', veg: 'میوەفرۆش', repair: 'چاکسازی', park: 'پارکی گەڕەک', school: 'قوتابخانە', lib: 'کتێبخانە', stop: 'وێستگەی پاس' }, placeName = k => t(k[0] === '@' ? 'گەڕەکی نوێ' : PLACE[k] || 'شار');
+const PLACE = { front: 'بەردەم دووکانەکەت', mosque: 'مزگەوت', rahim: 'بەردەم دووکانی مام ڕەحیم', bakery: 'نانەواخانە', veg: 'میوەفرۆش', repair: 'چاکسازی', park: 'پارکی گەڕەک', school: 'قوتابخانە', lib: 'کتێبخانە', stop: 'وێستگەی پاس', flats: 'شەقامی ئەبووبەکری سدیق', wide: 'جادەی شەست مەتری', gard: 'شەقامی عوسمانی کوڕی عەففان', east: 'جادەی باخەکان' }, placeName = k => t(k[0] === '@' ? 'گەڕەکی نوێ' : PLACE[k] || 'شار');
 export const clock = m => `${num(Math.floor(m / 60))}:${m % 60 < 10 ? num(0) : ''}${num(Math.floor(m % 60))}`;
 const on = () => !WHITE && !S.week && S.step >= 5;
 

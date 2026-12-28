@@ -96,11 +96,17 @@ function makePlan() {
   const n = S.day === 1 ? 2 : S.day < 4 ? 4 : 6;
   while (want.length < n) {
     const c = Object.entries(POOL).filter(([k, p]) => p.w && !want.includes(k) && S.day - (e.last[k] ?? -99) >= Math.ceil(p.cool / 3) && (!p.ok || p.ok())); if (!c.length) break;
-    let r = Math.random() * c.reduce((a, [, p]) => a + p.w, 0); want.push((c.find(([, p]) => (r -= p.w) < 0) || c[0])[0]);
+    let r = Math.random() * c.reduce((a, [q, p]) => a + weight(q, p.w), 0); want.push((c.find(([q, p]) => (r -= weight(q, p.w)) < 0) || c[0])[0]);
   }
   want.filter(k => !POOL[k].ok || POOL[k].ok()).forEach(put); e.plan.sort((a, b) => a[0] - b[0]);
 }
-const later = (k, days) => { E().due[k] = S.day + days; };
+export const later = (k, days) => { E().due[k] = S.day + days; };
+export const addEvents = o => { Object.assign(POOL, o); };
+/** کەسێک کە لەناو دووکانەکەدایە چاوەڕێت دەکات تا نزیک دەبیتەوە */
+export const wait = (key, c, f) => { if (!c) return f(); act = { key, wait: 60, c, ready: f }; };
+/** چیرۆکی هەر یاریزانێک جیاوازە: کارەکانی دیاری دەکەن کێ زیاتر دێت */
+const BIAS = { honest: { trader: 2.4, wallet: 1.6, tourist: 1.5 }, mercy: { hajji: 2, repent: 1.6 }, cheat: { fake: 2, official: 2.2, lender: 1.8 }, greed: { lender: 2, thief: 1.8, official: 1.5 }, bribe: { official: 2.6 }, help: { wedding: 1.8 }, tourist: { tourist: 2 }, harsh: { thief: 0.5 }, stand: { trader: 1.6, wedding: 1.6 }, peace: { elder: 1.8 } };
+const weight = (k, w) => (S.mem || []).filter(m => S.day - m.d < 12 && !(m.heal && m.w < 0)).reduce((a, m) => a * Math.min(1.5, BIAS[m.k]?.[k] || 1), w);
 
 /** لە هەموو چرکەیەکدا بانگ دەکرێت. free: کات بۆ ڕووداو گونجاوە */
 export function updateEvents(dt, free) {

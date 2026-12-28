@@ -6,15 +6,18 @@ import { t } from './i18n.js';
 import { PROJECTS, PRODUCTS, byId, num, rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint } from './textures.js';
+import { cityWalls } from './street.js';
 import { SIDE, doorAt, W, kit, mesh, wall, hit, roomShell, lampAt, board, tree, pot, house } from './world.js';
 import { person, animate } from './people.js';
 import { lower, spans, leaf } from './front.js';
 import { NB, tickRahim } from './rahim.js';
+import { mood } from './faith.js';
+import { MAIN } from './district.js';
 import { U, tag, TAG, tier } from './look.js';
 
 const WIN = '#8fc6dc';
 /** شوێنەکان: near لای خۆمان، far ئەوبەری شەقام */
-export const site = k => ({ aw: { x: -W.hw - 25.2 - NB, near: 1, w: 11 }, qutabi: { x: -W.hw - 39 - NB, near: 1, w: 14 }, naxosh: { x: W.hw + 26.6 + SIDE, near: 1, w: 10 }, shop2: { x: W.hw + 38 + SIDE, near: 1, w: 9.6 }, faqir: { x: -43, w: 19 }, yatim: { x: 46, w: 11 }, mizgawt: { x: 61, w: 17 } })[k];
+export const site = k => ({ aw: { x: -W.hw - 25.2 - NB, near: 1, w: 11 }, qutabi: { x: -W.hw - 39 - NB, near: 1, w: 14 }, naxosh: { x: W.hw + 26.6 + SIDE, near: 1, w: 10 }, shop2: { x: W.hw + 38 + SIDE, near: 1, w: 9.6 }, faqir: { x: -43, w: 19 }, yatim: { x: 46, w: 11 }, mizgawt: { x: W.hw + 6.2 + SIDE, near: 1, w: 11.6 } })[k];
 export const share = k => { const p = PROJECTS.find(q => q.id === k); return Math.min(1, (S.city[k] || 0) / p.cost); };
 export const built = k => share(k) >= 1;
 export const doneCount = () => PROJECTS.filter(p => built(p.id)).length;
@@ -74,22 +77,47 @@ function yardWork(m, w, ph, k) {
   for (let x = -W0 / 2; x <= W0 / 2 + 0.1; x += W0 / 5) { q(at(cyl(0.04, 0.04, h + 1.6, 6), x, (h + 1.6) / 2, z0 + 0.75), '#c9a066'); } for (let y = 1.3; y < h + 1; y += 1.3) { b(W0, 0.05, 0.05, 0, y, z0 + 0.75, '#c9a066'); b(W0, 0.05, 0.5, 0, y + 0.05, z0 + 0.5, '#a87848'); }
   q(at(new THREE.ConeGeometry(0.9, 0.75, 16), -W0 / 2 + 1, 0.37, -0.35 - 0.3), '#e3c88f'); for (let i = 0; i < 12; i++) b(0.38, 0.17, 0.2, W0 / 2 - 1 + (i % 4) * 0.4 - 0.6, 0.1 + Math.floor(i / 4) * 0.18, -0.55, i % 2 ? c : '#bf7748'); for (let i = 0; i < 3; i++) q(at(soft(0.55, 0.18, 0.36, 0.06), W0 / 2 - 2.6, 0.1 + i * 0.17, -0.55), '#cfc9ba');
 }
+// ───── شەقامەکە بە ڕەوشتی تۆ ئاوەدان یان چۆڵ دەبێت ─────
+/** −2 چۆڵ، ٠ ئاسایی، ٢ ئاوەدان */
+export const streetLevel = () => { const m = mood(); return m <= -5 ? -2 : m <= -2.5 ? -1 : m >= 5 ? 2 : m >= 2.5 ? 1 : 0; };
+function stall(P, x, z, c, i, r = 0) { const L = [], q = (g, k) => L.push(part(g, k)), b = (w, h, d, X, y, Z, k) => q(at(box(w, h, d), X, y, Z), k); b(1.8, 0.72, 0.8, 0, 0.5, 0, '#b5793f'); b(1.9, 0.06, 0.9, 0, 0.88, 0, '#e0b67c'); for (const s of [-0.82, 0.82]) for (const k of [-0.34, 0.34]) b(0.06, 2.1, 0.06, s, 1.05, k, '#6b421f'); for (let k = 0; k < 6; k++) q(at(box(0.36, 0.05, 1.3).rotateX(0.16), -0.9 + k * 0.36, 2.14, 0), k % 2 ? '#fbf0d6' : c); for (let k = 0; k < 15; k++) q(at(ball(0.1, 7, 5), -0.66 + (k % 5) * 0.33, 0.98, -0.24 + Math.floor(k / 5) * 0.24), [['#d9402f', '#e8792b', '#8fb84a'], ['#f0b43c', '#7a4a9a', '#c8323c'], ['#e9d9b0', '#c98d55', '#b06a3a']][i % 3][Math.floor(k / 5)]); for (const g of L) P.push(r ? g.rotateY(r).translate(x, 0, z) : g.translate(x, 0, z)); wall(x - (r ? 0.5 : 0.95), x + (r ? 0.5 : 0.95), z - (r ? 0.95 : 0.5), z + (r ? 0.95 : 0.5)); }
+function streetLife(lv) {
+  const P = [], K = mk(P), RGB = ['#e5484d', '#f5b83d', '#2f9e8f', '#fff4dc', '#3f7fd0']; W.shut = new Set(lv <= -2 ? ['veg', 'repair', 'barber'] : lv < 0 ? ['repair'] : []); sat = [];
+  for (const h of MAIN) if (W.shut.has(h.shop)) { const x = h.x - (h.solo ? 0 : (h.i % 2 ? -1 : 1) * 0.775), z = h.g - 0.04; for (let i = 0; i < 17; i++) K.b(5.62, 0.15, 0.05 + (i % 2) * 0.02, x, 0.08 + i * 0.148, z, i % 2 ? '#8b9196' : '#9ba1a6'); K.b(5.7, 0.1, 0.12, x, 0.05, z, '#6b7176'); board((g, X, y, Z) => { g.position.set(X, y, Z); g.rotation.y = Math.PI; G.add(g); }, lv <= -2 ? 'بۆ کرێ' : 'داخراوە', x, 1.5, z - 0.09, 2.2); wall(x - 2.85, x + 2.85, z - 0.1, z + 0.12); }
+  if (lv < 0) for (let i = 0; i < (lv < -1 ? 26 : 12); i++) { const x = -22 + (i * 7.3) % 44, z = [3.9, 14.3, 13.5, 4.6][i % 4] + ((i * 3) % 5) * 0.12; P.push(part(at(box(0.22, 0.008, 0.16).rotateY(i), x, 0.012, z), ['#e9e4d6', '#c9b48a', '#b9c4c9'][i % 3])); if (i % 5 === 0) P.push(part(at(cyl(0.04, 0.04, 0.13, 7).rotateZ(1.57).rotateY(i), x + 0.3, 0.05, z), '#a8443a')); }
+  if (lv > 0) {
+    for (const x0 of [-19, -11.6, 14.2, 20.6]) for (let i = 0; i <= 22; i++) { const v = i / 22, z = 5 + v * 9, y = 5.3 - Math.sin(v * Math.PI) * 0.8; P.push(tag(part(at(ball(0.06, 7, 5), x0, y, z), ['#ffd97a', '#ffb06a', '#fff0c0'][i % 3]), TAG.glow)); if (i < 22) P.push(part(at(box(0.015, 0.015, 0.42), x0, y + 0.06, z + 0.2), '#4a4038')); }
+    stall(P, -14.8, 4.35, '#2f9e8f', 0); for (const [x, z] of [[-17.2, 14.1], [-9.6, 14.1], [7.0, 14.35], [19.6, 14.1], [24, 14.1]]) flowers(K, x, z, 7, 0.34);
+    const B2 = (x, z) => { bench(K, x, z); wall(x - 0.8, x + 0.8, z - 0.25, z + 0.25); sat.push([x - 0.36, z, 'elders'], [x + 0.36, z, 'men']); }; B2(-21.7, 14.55);
+  }
+  if (lv > 1) { stall(P, 24.6, 13.95, '#e5484d', 1); stall(P, -27.2, 4.3, '#f5b83d', 2); for (let i = 0; i <= 40; i++) { const v = i / 40, x = -24 + v * 50; K.q(at(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI), x, 4.7 - Math.sin((v * 6 % 1) * Math.PI) * 0.35, 14.9), RGB[i % 5]); } }
+  if (S.app?.done === 'good') { stall(P, 14.7, 13.95, '#1f6f6b', 0); board((g, X, y, Z) => { g.position.set(X, y, Z); G.add(g); }, 'دووکانی دیار', 14.7, 2.5, 14.55, 1.7); sat.push([14.7, 14.75, 'men', 1]); }
+  if (P.length) G.add(mesh(merge(P), A.outMat));
+}
+let sat = [], sitters = [], runners = [];
+/** ئەوانەی لەسەر کورسییەکان دانیشتوون، و منداڵانی یاریکەر */
+function tickLife(dt, me) {
+  const near = Math.abs(me.z - 10) < 40, want = near ? sat : []; while (sitters.length > want.length) W.scene.remove(sitters.pop().o.g); want.forEach((s, i) => { let q = sitters[i]; if (!q || q.k !== s[2]) { if (q) W.scene.remove(q.o.g); const o = person(s[2]); o.umbrella = false; W.scene.add(o.g); q = sitters[i] = { o, k: s[2] }; } q.T = (q.T || i * 3) + dt; const on = Math.abs(s[0] - me.x) < 40; q.o.g.visible = on; if (!on) return; animate(q.o, dt, s[0], s[1], (s[3] ? Math.PI : Math.PI) + Math.sin(q.T * 0.4) * 0.25, false, 1, s[3] ? { reach: Math.max(0, Math.sin(q.T * 0.8)) * 0.6 } : {}); if (!s[3]) { q.o.g.position.y = -0.4 * q.o.k; for (const e of ['L', 'R']) { q.o.bones['leg' + e].rotation.x = -1.45; q.o.bones['shin' + e].rotation.x = 1.4; } } });
+  const n = near && streetLevel() > 1 && S.time < 19.5 * 60 ? (tier() ? 3 : 2) : 0; while (runners.length > n) W.scene.remove(runners.pop().o.g); while (runners.length < n) { const o = person('kids'); o.umbrella = false; W.scene.add(o.g); runners.push({ o, a: runners.length * 0.7 }); }
+  for (const q of runners) { q.a += dt * 0.62; const x = -33.4 + Math.cos(q.a) * 3, z = 3 + Math.sin(q.a) * 1.1, r = Math.atan2(-Math.sin(q.a) * 3, Math.cos(q.a) * 1.1); q.o.g.visible = Math.abs(x - me.x) < 40; if (q.o.g.visible) animate(q.o, dt, x, z, r, true, 2.2); }
+}
 let G = null, last = '', cache = { c: [], h: [], z: [] }, folk = [], crew = [], goods = null;
 const addTo = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); G.add(o); return o; };
 /** لە کۆتایی buildStoreـەوە بانگ دەکرێت؛ تەنها کاتێک شتێک گۆڕابێت سەرلەنوێ دروستی دەکاتەوە */
 export function buildTown() {
-  const key = [W.hw, ...PROJECTS.map(p => phase(p.id)), S.shop2 ? 1 : 0, S.truck, S.lang, S.name].join();
+  const key = [W.hw, ...PROJECTS.map(p => phase(p.id)), S.shop2 ? 1 : 0, S.truck, S.lang, S.name, streetLevel(), S.app?.done === 'good'].join();
   if (key !== last) {
     last = key; if (G) { W.scene.remove(G); G.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); } G = new THREE.Group(); W.scene.add(G);
     const c0 = W.colliders.length, h0 = W.hits.length, z0 = W.zones.length, d0 = W.doors.length; crew = [];
+    { const P = []; house(P, 54.9, 18.5, 6.6, 6.6, '#ecd9b0', -1, 3); G.add(cityWalls(P), mesh(merge(P), A.outMat, false)); }
     for (const p of PROJECTS) {
-      const s = site(p.id), ph = phase(p.id), P = [], m = mk(P); ph === 4 ? GEN[p.id](m, P) : yardWork(m, s.w, ph, p.id);
+      const s = site(p.id), ph = phase(p.id), P = [], m = mk(P); if (p.id === 'mizgawt') { if (ph < 4) { const o = new THREE.Group(); o.position.set(s.x + 3.9, 0, 0.12); sign(o, p, s, ph); G.add(o); hit(box(2.2, 2.4, 0.6), s.x + 3.9, 1.3, 0.15, { type: 'plot', ref: p.id }, G); wall(s.x + 2.95, s.x + 4.85, -0.1, 0.3); } continue; } ph === 4 ? GEN[p.id](m, P) : yardWork(m, s.w, ph, p.id);
       const o = new THREE.Group(); o.add(mesh(merge(P), A.outMat, !!s.near)); o.position.set(s.x, 0, s.near ? -0.1 : 15.4); if (!s.near) o.rotation.y = Math.PI; G.add(o);
       if (ph < 4) sign(o, p, s, ph); else if (!['faqir'].includes(p.id)) { const y = { aw: 2.45, qutabi: 3.42, naxosh: 2.95, yatim: 3, mizgawt: 5.1 }[p.id], z = { aw: -8.2, qutabi: -2.32, naxosh: -0.07, yatim: -3.9, mizgawt: -1.85 }[p.id]; board((g, x, yy, zz) => { g.position.set(x, yy, zz); o.add(g); }, p.name, 0, y, z, { mizgawt: 3.6, qutabi: 3 }[p.id] || 2.6); }
       if (!s.near && ph < 4) hit(box(4, 3.2, 0.7), s.x, 1.7, 15.3, { type: 'plot', ref: p.id }, G);
       if (s.near) { const e = s.w / 2 - 0.4; if (p.id === 'aw' && ph === 4) { W.zones.push([s.x - 5.2, s.x + 5.2, -8, 0]); wall(s.x - 5.4, s.x - 1.4, -0.4, -0.2); wall(s.x + 1.4, s.x + 5.4, -0.4, -0.2); wall(s.x - 1.8, s.x + 1.8, -6.4, -2.8); wall(s.x - 5.4, s.x + 5.4, -9.4, -7.9); for (const [x, z] of [[-4.2, -2.1], [4.2, -2.1], [-4.2, -7.5], [4.2, -7.5]]) wall(s.x + x - 0.2, s.x + x + 0.2, z - 0.2, z + 0.2); hit(box(3.4, 1.8, 1.4), s.x, 1, -8, { type: 'spring' }, G); } else { wall(s.x - e, s.x + e, -7, -0.35); if (ph < 4) hit(box(2.2, 2.4, 0.6), s.x, 1.3, -0.2, { type: 'plot', ref: p.id }, G); } }
     }
-    secondShop(); tourStop();
+    secondShop(); tourStop(); streetLife(streetLevel());
     cache = { c: W.colliders.slice(c0), h: W.hits.slice(h0), z: W.zones.slice(z0), d: W.doors.slice(d0) };
   } else { W.colliders.push(...cache.c); W.hits.push(...cache.h); W.zones.push(...cache.z); W.doors.push(...cache.d); }
   stockShelves(); makeFolk();
@@ -148,11 +176,11 @@ function tourStop() {
 
 // ───── ڕێبواران: لەگەڵ گەشەی شاردا زیاد دەبن ─────
 function makeFolk() {
-  const n = tier() === 0 ? 3 : Math.min(8, 3 + doneCount()); while (folk.length > n) W.scene.remove(folk.pop().o.g);
+  const lv = streetLevel(), n = tier() === 0 ? Math.max(1, 3 + lv) : Math.max(2, Math.min(11, 3 + doneCount() + lv * 2)); while (folk.length > n) W.scene.remove(folk.pop().o.g);
   while (folk.length < n) { const i = folk.length, kind = ['men', 'women', 'elders', 'men', 'kids', 'women', 'men', 'kids'][i], o = person(kind), v = i % 2 ? -1 : 1; if (i % 3 === 0) o.bag.visible = true; W.scene.add(o.g); folk.push({ o, x: rand(-40, 40), z: 14.35 + (i % 3) * 0.22, v, s: kind === 'elders' ? 0.85 : rand(1.05, 1.4), stop: 0 }); }
 }
 export function updateTown(dt, me, on) {
-  if (!on) return; tickRahim(dt, me); const L = 58; for (const f of folk) { let mv = true; if (f.stop > 0) { f.stop -= dt; mv = false; } else { f.x += f.v * f.s * dt; if (Math.random() < dt * 0.03) f.stop = rand(2, 5); if (Math.abs(f.x) > L) f.v = -Math.sign(f.x); } const near = Math.abs(f.x - me.x) < 45; f.o.g.visible = near; if (near) animate(f.o, dt, f.x, f.z, mv ? f.v * Math.PI / 2 : Math.PI, mv, f.s); }
+  tickLife(dt, me); if (!on) return; tickRahim(dt, me); const L = 58; for (const f of folk) { let mv = true; if (f.stop > 0) { f.stop -= dt; mv = false; } else { f.x += f.v * f.s * dt; if (Math.random() < dt * 0.03) f.stop = rand(2, 5); if (Math.abs(f.x) > L) f.v = -Math.sign(f.x); } const near = Math.abs(f.x - me.x) < 45; f.o.g.visible = near; if (near) animate(f.o, dt, f.x, f.z, mv ? f.v * Math.PI / 2 : Math.PI, mv, f.s); }
   const s = site('shop2'); if (S.shop2 && Math.abs(me.x - s.x) < 18) for (const c of crew) animate(c.o, dt, c.x, c.z, c.r, false, 1, { reach: c.shopper ? Math.max(0, Math.sin(c.o.idle * 0.7)) * 0.7 : 0 });
 }
 

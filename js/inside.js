@@ -107,6 +107,8 @@ export function mallBuy(v) {
   else if (k === 'box') { const p = byId[id], c = Math.round(costNow(p) * p.box * 0.9 / 250) * 250; if (!p || S.money < c || !shelfOk(p)) return; order(id, 1, 0.1, 1); sfx.box(); say = t('کارتۆنێک {x} چوو بۆ دووکانەکەت', { x: t(p.name) }); }
   save(); ui.hud(); shopMenu(R.shop, say);
 }
+/** ڕەفی قورئان لە مزگەوتی گەڕەک */
+export function waqfShelf() { if (S.money < 10000) return ui.toast(t('پارەت بەش ناکات'), 'bad'); if ((S.insp ??= {}).waqf === S.day) return ui.toast(t('ئەمڕۆ دانێکت دانا. خوا قبووڵی بکات')); S.insp.waqf = S.day; fx(-10000, 0, 4); save(); ui.hud(); ui.toast(t('قورئانێکت کرد بە وەقف. هەر کەسێک بیخوێنێتەوە، خێرەکەی بۆ تۆشە'), 'good'); }
 function waqf() { if (S.money < 10000) return message(t('پارەت بەش ناکات'), 1500); if ((S.insp ??= {}).waqf === S.day) return message(t('ئەمڕۆ دانێکت دانا. خوا قبووڵی بکات'), 2200); S.insp.waqf = S.day; fx(-10000, 0, 4); save(); message(t('قورئانێکت کرد بە وەقف. هەر کەسێک بیخوێنێتەوە، خێرەکەی بۆ تۆشە'), 3400); }
 
 // ───── کارگەکان: هێڵی بەرهەمهێنان ─────
@@ -179,13 +181,6 @@ function hospital() {
 }
 
 // ───── مزگەوت ─────
-function mosque() {
-  const H = R.H = 5.2, K = duo(), X = 9, Z = 8, c = '#f3e9d3'; ground(-X, X, -Z, Z, '#8f2f35', T.wood); for (let i = 0; i < 11; i++) { K.q(X * 2, 0.02, 1.32, 0, 0.012, -Z + 0.9 + i * 1.42, i % 2 ? '#9b2d33' : '#8a2830'); K.q(X * 2, 0.022, 0.07, 0, 0.014, -Z + 0.2 + i * 1.42, '#d8bd84'); } wall(-X, -Z, X, -Z, H, c); wall(-X, -Z, -X, Z, H, c); wall(X, -Z, X, Z, H, c); wall(-X, Z, X, Z, H, c); ceiling(-X, X, -Z, Z, H); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) R.glow.push(part(at(box(0.05, 2, 1.1), s * (X - 0.1), 2.5, -5.4 + i * 3.6), '#bfe3f0'));
-  K.p(at(cyl(1.15, 1.15, 2.6, 28, 1, false, PI / 2, PI).scale(1, 1, 0.35), 0, 1.3, -Z + 0.42), '#1f6f6b'); K.p(at(ball(1.15, 28, 14).scale(1, 0.9, 0.35), 0, 2.6, -Z + 0.42), '#1f6f6b'); for (const e of [-1.35, 1.35]) K.p(at(cyl(0.14, 0.16, 2.9, 16), e, 1.45, -Z + 0.35), '#d9a438'); block(-1.6, 1.6, -Z, -Z + 0.8); for (let i = 0; i < 3; i++) K.w(1.1, 0.28 * (i + 1), 0.45, 3.2, 0.14 * (i + 1), -Z + 1.6 - i * 0.45, '#8a5230'); K.w(1.1, 0.08, 0.08, 3.2, 1.5, -Z + 0.5, '#8a5230'); block(2.6, 3.8, -Z, -Z + 1.9); for (const x of [-4.6, 4.6]) for (const z of [-3, 2.4]) { K.p(at(cyl(0.3, 0.34, H, 20), x, H / 2, z), '#f7f0df'); K.p(at(cyl(0.44, 0.36, 0.3, 20), x, H - 0.3, z), '#d9a438'); block(x - 0.36, x + 0.36, z - 0.36, z + 0.36); }
-  for (const s of [-1, 1]) { K.w(0.4, 1.5, 2.6, s * (X - 0.3), 0.75, 5.4, '#8a5230'); block(s * (X - 0.5), s * X, 4.1, 6.7); rows('mushaf', [0, 1, 2, 3, 4, 5].map(i => [s * (X - 0.42), 1.52, 4.4 + i * 0.38, -s * PI / 2])); } F.chandelier(add, K, 0, H - 0.05, -1); F.chandelier(add, K, 0, H - 0.05, 4); for (const [k, x, z] of [['elders', -2, -5.4], ['men', 0, -4], ['imam', 1.4, -5.6], ['men', -6.4, 0]]) folk(k, x, z, { r: PI, sit: 2 });
-  spot(7.6, 5.4, 'قورئانێک بۆ نوێژگەکە دابنێ', waqf); K.into(put(new THREE.Group())); R.bounds = [-X + 0.2, X - 0.2, -Z + 0.2, Z - 0.2]; return [0, 7, 0];
-}
-
 // ───── خانووی خێزانێک و عەمباری کێڵگە ─────
 function home() {
   const H = R.H = 2.9, K = duo(), X = 4.6, Z = 3.8; ground(-X, X, -Z, Z, '#c9a878', T.wood); for (const a of [[-X, -Z, X, -Z], [-X, -Z, -X, Z], [X, -Z, X, Z], [-X, Z, X, Z]]) wall(...a, H, '#f4e8cf'); ceiling(-X, X, -Z, Z, H); F.carpet(add, 4.2, 2.8, -1.4, -0.8, 0); F.lowSofa(K, -1.6, -3.25, 4.4, 0); block(-3.9, 0.7, -3.7, -2.8); F.lowSofa(K, -4.05, 0, 3.6, PI / 2); block(-4.6, -3.6, -1.8, 1.8); F.kitchen(add, K, 4.5, 2.2, -1.6); block(3.7, 4.6, -2.6, 2.6); F.ceilLamp(add, K, -1, H - 0.03, -0.6); F.painting(K, q => at(q, -1.6, 1.9, -3.7), 1.1, 0.8); folk('elders', -2.4, -3.1, { r: 0, sit: 1, y: 0.02 }); folk('kids', 1, 1, { path: [[1.4, 1.6], [1.4, -1.6], [-0.4, 1.8]] }); folk('kids', -1, -0.4, { r: 0.4, sit: 2 });
@@ -198,7 +193,7 @@ function barn(k) {
   spot(0.2, 0.6, 'سندووقێک بۆ دووکانەکەم بنێرە', () => { if (today(k)) return message(t('ئەمڕۆ بەشی دووکانەکەت نارد'), 1800); inspect(k, 'سندووقی تەماتە و خەیار بەڕێکەوت بۆ دووکانەکەت.'); freebie(['tomato', 'cucumber']); }, { reach: 2.6 }); K.into(put(new THREE.Group())); R.bounds = [-X + 0.2, X - 0.2, -Z + 0.2, Z - 0.2]; return [0, 5, 0];
 }
 
-const MAKE = { fab: factory, tank: factory, silo: factory, field: barn, shop: market, mall, villa, hospital, mosque, houses: home };
+const MAKE = { fab: factory, tank: factory, silo: factory, field: barn, shop: market, mall, villa, hospital, houses: home };
 export const hasInside = w => !!MAKE[w.k];
 /** چوونە ژوورەوە: bye بانگ دەکرێت کاتێک دەیەوێت بڕوات */
 export function goInside(k, w, bye) {
