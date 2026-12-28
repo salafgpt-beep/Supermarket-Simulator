@@ -103,7 +103,7 @@ export const jobTarget = () => { const s = step(); return s ? { x: s.x, z: s.z, 
 export const jobHint = () => { const s = step(); return s ? { x: text(), at: { x: s.x, z: s.z, y: 2.2 } } : null; };
 function finish(ok) {
   const j = S.job; S.job = null; drop('with'); if (j.src[1] === 't') storyState(j.src.slice(3)).p += ok ? 1 : -1;
-  if (ok) { fx(j.pay, j.a, j.b); sfx.cash?.(); banner(t('ئەرکەکە تەواو بوو'), [t('سوپاس، خوا پاداشتت بداتەوە'), j.pay ? `+ ${iqd(j.pay)}` : ''].filter(Boolean).join(' · '), 'good'); } else { fx(0, -3, 0); sfx.no(); banner(t('ئەرکەکە سەرنەکەوت'), t('کاتەکە تەواو بوو و {x} دڵگران بوو', { x: t(j.who) }), 'bad'); }
+  if (ok) { fx(j.pay, j.a, j.b, j.src[1] === 'd' ? 'ئەرکی گەڕەکت بەجێ هێنا' : ''); sfx.cash?.(); banner(t('ئەرکەکە تەواو بوو'), [t('سوپاس، خوا پاداشتت بداتەوە'), j.pay ? `+ ${iqd(j.pay)}` : ''].filter(Boolean).join(' · '), 'good'); } else { fx(0, -3, 0); sfx.no(); banner(t('ئەرکەکە سەرنەکەوت'), t('کاتەکە تەواو بوو و {x} دڵگران بوو', { x: t(j.who) }), 'bad'); }
   ui.hud(); save();
 }
 export function quitJob() { if (S.job) { S.job.left = 0; if (step().a === 'take') finish(false); } }

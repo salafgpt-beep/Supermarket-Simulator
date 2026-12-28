@@ -1,4 +1,5 @@
 // ───────── کاشێر: سکانی خۆکار، تەرازوو، کاش و کارت، مامەڵە و قەرزی حەسەن ─────────
+import { deedBy } from './memory.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { NOTES, NAMES, byId, iqd, pick, rand, clamp, r250 } from './data.js';
 import { S, crewOf, level, avgCost, save } from './state.js';
@@ -108,7 +109,7 @@ function payment() {
   pos.t = 1.2; ui.checkout();
 }
 export function answer(a) {
-  if (pos.stage !== 'ask') return; const { kind, cut } = pos.ask, c = pos.customer, name = c.name || t('کڕیارێکی کەمدەرامەت');
+  if (pos.stage !== 'ask') return; const { kind, cut } = pos.ask, c = pos.customer, name = c.name || t('کڕیارێکی کەمدەرامەت'); deedBy(c.name || '');
   reply({ haggle: a === 'yes' ? 'haggle_yes' : 'haggle_no', debt: a === 'yes' ? 'debt_yes' : 'debt_no', poor: a === 'no' ? 'debt_no' : 'poor_yes' }[kind]);
   if (kind === 'haggle') { if (a === 'yes') { pos.cut = cut; amana(1, 'لە مامەڵەدا ئاسانکاریت کرد'); } else if (Math.random() < 0.18) { say(c, t('باشە، سوپاس')); returnItems(c); return done(false); } return payment(); }
   if (a === 'yes' || a === 'qard') { owe(name, bill()); amana(1.5, 'قەرزی حەسەنت دا'); baraka(2); return finish(0, true); }

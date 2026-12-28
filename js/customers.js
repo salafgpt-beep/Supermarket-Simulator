@@ -1,5 +1,6 @@
 // ───────── کڕیارەکان: سڵاو، گەڕان، بڕیاری کڕین و سەرە ─────────
 import { guest, friend, bagOn } from './guests.js';
+import { gossip } from './memory.js';
 import { openGlass } from './cooler.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { STAGES, NAMES, byId, rand, pick } from './data.js';
@@ -59,6 +60,7 @@ export function spawn(from) {
   const sp = from ? null : guest(), r = Math.random(), g = sp ? sp.g : r < 0.38 ? 'one' : r < 0.52 ? 'father' : r < 0.67 ? 'elder' : r < 0.85 ? 'family' : 'mother', kind = sp?.kind || (g === 'elder' ? 'elders' : g === 'mother' ? 'women' : 'men'), o = person(kind), side = Math.random() < 0.5 ? -1 : 1, z = rand(3.3, 4);
   const c = { o, kind, group: g, who: kind === 'elders' ? 'e' : kind === 'women' ? '' : Math.random() < 0.5 ? 'y' : 'm', x: side * rand(13, 15), z, rot: 0, items: [], want: [], speed: kind === 'elders' ? 0.95 : g === 'one' ? rand(1.25, 1.55) : rand(1.1, 1.25), state: 'coming', patience: 100, tail: [] };
   if (kind !== 'women' && Math.random() < 0.22) c.name = pick(NAMES);   // کڕیاری ناسراو
+  if (!sp) c.line = gossip();
   if (sp) { c.name = sp.name; c.line = sp.line; c.cap = sp.cap; c.bulk = sp.bulk; c.nb = sp.nb; if (kind === 'kids') c.who = ''; if (sp.k === 'student') bagOn(o); }
   c.poor = !sp && !c.name && Math.random() < 0.07;
   if (from) { c.x = from.x; c.z = from.z; c.car = from.car; }

@@ -60,14 +60,18 @@ export const IQAMA = ['الله أكبر الله أكبر', 'أشهد أن لا
 export const ADHAN_FAJR = [...ADHAN.slice(0, 5), 'الصلاة خير من النوم', ...ADHAN.slice(5)];
 
 // ───────── پێوەرەکان (تەنها بۆ یارییەکەن) ─────────
+let note = null; export const setMemory = f => { note = f; };
+/** باسی خەڵک: کارە باش و خراپەکانی دوازدە ڕۆژی ڕابردوو */
+export const mood = () => clamp((S.mem || []).filter(m => S.day - m.d < 12 && !(m.heal && m.w < 0)).reduce((a, m) => a + m.w * (1 - (S.day - m.d) / 14), 0), -8, 8);
 function change(key, d, why) {
+  if (why) note?.(d, why);
   const before = S[key]; S[key] = clamp(S[key] + d, 0, 100);
   if (why && Math.abs(d) >= 1 && S[key] !== before) { S.log.unshift({ k: key, d: Math.round(d), why, day: S.day }); S.log.length = Math.min(S.log.length, 14); }
 }
 export const amana = (d, why) => change('amana', d, why);
 export const baraka = (d, why) => change('baraka', d, why);
 /** کڕیاری زیاتر لەگەڵ ئەمانەت و بەرەکەتدا */
-export const flow = () => (0.55 + S.amana / 160 + S.baraka / 160) * (S.ev.hype >= S.day ? 1.35 : 1) * (1 + PROJECTS.filter(p => (S.city[p.id] || 0) >= p.cost).length * 0.05);
+export const flow = () => (0.55 + S.amana / 160 + S.baraka / 160) * (1 + mood() * 0.025) * (S.ev.hype >= S.day ? 1.35 : 1) * (1 + PROJECTS.filter(p => (S.city[p.id] || 0) >= p.cost).length * 0.05);
 
 // ───────── زەکات ─────────
 export const monthEnded = () => S.day > 1 && cal().i === 0;

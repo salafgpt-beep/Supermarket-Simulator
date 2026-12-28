@@ -16,6 +16,7 @@ import { sfx, voice, hushVoice } from './audio.js';
 import { voiceOf, partOf, SAID, VO } from './evoices.js';
 import { ui } from './ui.js';
 import { dueStory, playStory, STORIES } from './stories.js';
+import { echoes, playEcho } from './memory.js';
 
 const RIBA = { sum: 200000, back: 260000, days: 10 };
 export const CAMERA_COST = 60000;
@@ -44,7 +45,7 @@ let chained = false, turn = 0;      // chained: دەنگی پێشوو هێشتا
 const speak = (id, end) => !!id && voice({ id }, '', !chained, false, { wait: 9, end });
 const once = f => { let k = 0; return (...a) => (k++ ? undefined : f(...a)); };
 /** بەشی وتراو لەناو گێڕانەوەکەدا دیار دەکرێت، تا دەنگ و نووسین یەک بن */
-const spokenIn = text => { const p = S.lang === 'kmr' ? '' : partOf(origin(text)); return p && t(text).includes(p) ? t(text).replace(p, `<mark>${p}</mark>`) : t(text); };
+const spokenIn = text => { const p = partOf(origin(text)); return p && t(text).includes(p) ? t(text).replace(p, `<mark>${p}</mark>`) : t(text); };
 /** کە قسەکە تەواو بوو و کاتی خوێندنەوەی ئەوەی ماوە بەسەرچوو، خۆی دەچێتە سەر قسەی دواتر. دەستلێدان ڕایدەگرێت */
 function auto(ms) {
   const mine = turn, b = $('modal').querySelector('.box.ev > .go, .box.ev .opts .go, .box.ev > .pale'); if (!b || $('modal').hidden) return; b.classList.add('auto'); b.style.setProperty('--t', ms + 'ms');
@@ -90,6 +91,7 @@ function makePlan() {
   const e = E(); e.planned = S.day; e.plan = []; const free = [...SLOTS], put = k => { if (!free.length) return; const [a, b] = free.splice(Math.floor(Math.random() * free.length), 1)[0]; e.plan.push([Math.round(rand(a, b)), k]); };
   for (const k in e.due) if (e.due[k] <= S.day) { delete e.due[k]; put(k); }
   for (const [x, k] of [['wallet', 'owner'], ['riba', 'repent'], ['fake', 'complaint']]) if (e[x] && !(k in e.due) && !e.plan.some(p => p[1] === k)) put(k);      // ئەگەر یارییەکە داخرابوو پێش ئەوەی کۆتایی بێت
+  for (let i = echoes(); i > 0; i--) put('echo');
   const FIRST = { 1: ['cat'], 2: ['wallet', 'odd'], 3: ['forged', 'hajji'], 4: ['power', 'thief'], 5: ['trader', 'tourist'] }, want = FIRST[S.day] ? [...FIRST[S.day]] : [];
   const n = S.day === 1 ? 2 : S.day < 4 ? 4 : 6;
   while (want.length < n) {
@@ -438,6 +440,7 @@ function odd() {
 
 // ───────── لیستی ڕووداوەکان: w کێش، cool چەند ڕۆژ جارێک ─────────
 const POOL = {
+  echo: { go: () => playEcho() },
   staffer: { w: 3, cool: 3, ok: () => STAFFERS.some(k => S.staff[k]) && S.day > 3, go: staffer },
   cat: { w: 2, cool: 2, ok: () => !E().pet, go: catVisit }, wallet: { w: 3, cool: 5, ok: () => !E().wallet, go: wallet }, owner: { go: owner },
   lender: { w: 2, cool: 8, ok: () => !E().riba, go: lender }, repent: { go: repent }, bribe: { w: 2, cool: 7, go: bribe }, trader: { w: 3, cool: 5, ok: () => !E().fake && brands().length, go: trader }, complaint: { go: complaint },
