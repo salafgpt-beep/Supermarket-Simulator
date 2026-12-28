@@ -40,7 +40,7 @@ export function rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, me
   for (let i = 0; i < 9; i++) { const X = cx - 1.9 + i * 0.48, y = 2.5; q(at(cyl(0.004, 0.004, 0.28, 4), X, y + 0.24, -1.35), '#8a6a44'); for (let k = 0; k < 7; k++) q(new THREE.ConeGeometry(0.022, 0.26, 5).rotateX(PI).rotateZ((k - 3) * 0.11).rotateY(k * 1.3).translate(X, y, -1.35), i % 3 === 0 ? '#a83a2a' : i % 3 === 1 ? '#7d9048' : '#c9a85c'); } K.wg(at(cyl(0.025, 0.025, 4.3, 8).rotateZ(PI / 2), cx, 2.88, -1.35), '#6b421f'); C.push(...move(M.tray(0.24), cx - NB / 2 + 0.28, 1.95, -2.1, PI / 2), ...move(M.tray(0.17), cx - NB / 2 + 0.28, 1.8, -2.75, PI / 2), ...move(M.tray(0.2), cx - NB / 2 + 0.28, 2.0, -3.3, PI / 2));
   lampAt(add, cx - 1, 2.35, -2.9); lampAt(add, cx + 1.2, 2.35, -2.9); { const g = new THREE.Group(); K.into(g); add(g); } const a = new THREE.Mesh(merge(P), A.mat), b = new THREE.Mesh(merge(C), metal()), c = new THREE.Mesh(merge(G), A.outMat); for (const o of [a, b]) { o.castShadow = o.receiveShadow = true; } add(a); add(b); add(c);
   // مام ڕەحیم؛ دوای ئاشتبوونەوە خدری براشی لای ئەوە
-  men = []; const stand = (k, x, zz, r) => { const o = person(k); add(o.g, x, 0, zz); men.push({ o, x, z: zz, r }); return o; }, m = stand('rahim', cx - 0.1, z - 0.62, 0); if (S.ev.st?.rahim?.end === 'good') stand('khidir', cx + 1.55, z + 0.15, -0.75);
+  men = []; const stand = (k, x, zz, r) => { const o = person(k); o.indoor = 1; add(o.g, x, 0, zz); men.push({ o, x, z: zz, r }); return o; }, m = stand('rahim', cx - 0.1, z - 0.62, 0); if (S.ev.st?.rahim?.end === 'good') stand('khidir', cx + 1.55, z + 0.15, -0.75);
   W.friend = { x: cx - 0.1, z: -1.3, o: m, in: cx }; hit(box(2.7, 2.1, 1.7), cx - 0.15, 1.05, z - 0.25, { type: 'friend' });
 }
 let glass = null;

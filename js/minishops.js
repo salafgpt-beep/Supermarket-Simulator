@@ -8,7 +8,7 @@ import { T, tint } from './textures.js';
 import { tag, TAG } from './look.js';
 import { W } from './world.js';
 import { doorFace } from './villa.js';
-import { person, animate, lookAt } from './people.js';
+import { person, animate, lookAt, W2 } from './people.js';
 import { giveCharity } from './faith.js';
 import { giveFamily } from './life.js';
 let goBarber = () => {}, goTailor = () => {}; export const setBarber = (f, g) => { goBarber = f; goTailor = g; };
@@ -129,8 +129,8 @@ export function shopInside(h) {
   if (!h.solo) { const c = '#6b432e', fd = -0.25; doorFace((a, b, d, x, y, z, q) => O.b(a, b, d, 3.82 + x, y, fd + z, q), 0.98, 2.3); O.b(1.02, 2.3, 0.05, 3.82, 1.15, fd - 0.01, c); O.b(1.16, 0.06, 0.4, 3.82, 0.05, -0.12, CON); O.b(0.1, 0.16, 0.04, 3.03, 1.35, 0.02, '#33383d'); }
   add(merge(pn), M.plain, 1); add(merge(wd), M.wood, 1); add(merge(lt), M.lit);
   // خاوەن دووکان
-  const o = person(h.shop === 'barber' ? 'barber' : ['bread', 'sweet', 'scent', 'book', 'veg'].includes(h.shop) ? 'elders' : 'men'); if (o.basket) o.basket.visible = false; W.scene.add(o.g); const kx = X(h, -0.75), kz = Z(h, -2.45), r = h.f > 0 ? 0 : PI; const hit = new THREE.Mesh(box(2.3, 2.2, 1.6), M.none); hit.position.set(kx, 1.1, Z(h, -2.0)); hit.userData = { type: 'mshop', ref: h.shop }; g.add(hit); own.push(hit); W.things.push(hit); if (h.shop === 'barber') for (const u of [-1.35, -0.1]) { const c = new THREE.Mesh(box(0.75, 1.4, 0.8), M.none); c.position.set(X(h, u), 0.75, Z(h, -1.75)); c.userData = { type: 'mshop', ref: 'chair' }; g.add(c); own.push(c); W.things.push(c); }
-  return { g, tick(dt, me) { for (const q of own) if (!W.things.includes(q)) W.things.push(q); const d = Math.hypot(me.x - kx, me.z - kz); o.g.visible = d < 30; if (!o.g.visible) return; let y = Math.atan2(me.x - kx, me.z - kz) - r; y = Math.atan2(Math.sin(y), Math.cos(y)); lookAt(o, clamp(y, -1, 1), 0.02, d < 5); animate(o, dt, kx, kz, r, false, 1, {}); o.g.position.y += 0.05; }, end() { W.scene.remove(o.g); for (const q of own) { const i = W.things.indexOf(q); if (i >= 0) W.things.splice(i, 1); } } };
+  const o = person(h.shop === 'barber' ? 'barber' : ['bread', 'sweet', 'scent', 'book', 'veg'].includes(h.shop) ? 'elders' : 'men'); o.indoor = 1; if (o.basket) o.basket.visible = false; W.scene.add(o.g); const roof = [Math.min(X(h, -3.2), X(h, 3.2)), Math.max(X(h, -3.2), X(h, 3.2)), Math.min(Z(h, 0), Z(h, -6)), Math.max(Z(h, 0), Z(h, -6))]; W2.push(roof); const kx = X(h, -0.75), kz = Z(h, -2.45), r = h.f > 0 ? 0 : PI; const hit = new THREE.Mesh(box(2.3, 2.2, 1.6), M.none); hit.position.set(kx, 1.1, Z(h, -2.0)); hit.userData = { type: 'mshop', ref: h.shop }; g.add(hit); own.push(hit); W.things.push(hit); if (h.shop === 'barber') for (const u of [-1.35, -0.1]) { const c = new THREE.Mesh(box(0.75, 1.4, 0.8), M.none); c.position.set(X(h, u), 0.75, Z(h, -1.75)); c.userData = { type: 'mshop', ref: 'chair' }; g.add(c); own.push(c); W.things.push(c); }
+  return { g, tick(dt, me) { for (const q of own) if (!W.things.includes(q)) W.things.push(q); const d = Math.hypot(me.x - kx, me.z - kz); o.g.visible = d < 30; if (!o.g.visible) return; let y = Math.atan2(me.x - kx, me.z - kz) - r; y = Math.atan2(Math.sin(y), Math.cos(y)); lookAt(o, clamp(y, -1, 1), 0.02, d < 5); animate(o, dt, kx, kz, r, false, 1, {}); o.g.position.y += 0.05; }, end() { W2.splice(W2.indexOf(roof), 1); W.scene.remove(o.g); for (const q of own) { const i = W.things.indexOf(q); if (i >= 0) W.things.splice(i, 1); } } };
 }
 export const mshopLabel = u => u.ref === 'chair' ? t('دانیشتن بۆ سەرتاشین') : `${t('قسەکردن لەگەڵ {x}', { x: t(SHOPS[u.ref].k) })}`;
 /** کڕین بۆ خۆت و ماڵەوە، یان بەخشین بە هەژاران */

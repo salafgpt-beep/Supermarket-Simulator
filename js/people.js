@@ -138,6 +138,8 @@ export function person(kind) {
   if (['elders', 'karim'].includes(kind)) { caneGeo ??= merge([part(at(cyl(0.011, 0.013, 0.84, 8), 0, -0.42), '#5b3a20'), part(at(new THREE.TorusGeometry(0.036, 0.013, 6, 10, PI).rotateY(PI / 2), 0, 0, 0.036), '#5b3a20'), part(at(cyl(0.015, 0.015, 0.03, 8), 0, -0.83), '#2a2a2e')]); o.caneM = new THREE.Mesh(caneGeo, A.mat); o.caneM.castShadow = true; o.caneM.userData.keep = true; o.handL.add(o.caneM); o.cane = 1; }
   const k = kind === 'son0' ? 0.74 : kind === 'son1' ? 0.62 : child ? rand(0.62, 0.72) : look.robe ? rand(0.95, 1) : rand(0.97, 1.05); g.scale.setScalar(k); o.k = k; o.gait = 1 / k; animate(o, 0.5, 0, 0, 0, false, 1); return o;
 }
+/** ناوچە سەرگیراوەکان: لێرەدا کەس چەتر ناگرێت */
+export const W2 = [];
 // ───── چەتر ─────
 const UMB = ['#23262e', '#7a2433', '#24405e', '#2f5d46', '#5a4a78', '#8a5a24'], umbs = [];
 function umbrella(o) {
@@ -176,7 +178,7 @@ export function animate(o, dt, x, z, rot, moving, speed, { reach = 0, hold = fal
   B.chest.rotation.set(lean + breath * 0.008, -s * 0.2 * a, c * 0.05 * a - shift * 0.018); B.chest.position.y = 0.14 + breath * 0.0022;
   const LK = o.look, w = Math.sin(T * 0.45) * Math.max(0, Math.sin(T * 0.17)) * 0.6, hx = (LK.on ? LK.x : moving ? 0 : Math.sin(T * 0.8) * 0.03) - lean * 0.75 + gr * 0.16 + tk * Math.sin(T * 5.2) * 0.05 + Math.sin(f * 2 - 0.8) * 0.028 * a, hy = (LK.on ? LK.y : moving ? 0 : w) + s * 0.08 * a, hk = Math.min(1, dt * 6), R = B.head.rotation; R.x += (hx - R.x) * hk; R.y += (hy - R.y) * hk; R.z = c * -0.03 * a + Math.sin(T * 0.6) * 0.022 * idle + tk * Math.sin(T * 3.1) * 0.035;
   // دەستەکان
-  const wet = o.umbrella && !o.bag2 && U.uRain.value > 0.5 && z > 0.45 && !hold && !(reach > 0.05), carry = o.basket.visible || o.bag.visible, s2 = Math.sin(f - 0.35), up = 1.0 / o.k;
+  const wet = o.umbrella && !o.indoor && !W2.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3]) && !o.bag2 && U.uRain.value > 0.5 && z > 0.45 && !hold && !(reach > 0.05), carry = o.basket.visible || o.bag.visible, s2 = Math.sin(f - 0.35), up = 1.0 / o.k;
   let aL = s2 * 0.5 * a + breath * 0.012, aR = -s2 * 0.5 * a * (carry ? 0.3 : 1) - breath * 0.012, eL = 0.24 + 0.42 * a * Math.max(0, -Math.sin(f - 0.7)) + 0.1 * a, eR = carry ? 0.16 : 0.24 + 0.42 * a * Math.max(0, Math.sin(f - 0.7)) + 0.1 * a, kL = 0, kR = 0; const zL = -0.13 - 0.04 * a, zR = 0.13 + 0.04 * a; pL.set(-0.6, -0.6, -0.5); pR.set(0.6, -0.6, -0.5);
   if (o.cane) { aL = -0.3 - 0.3 * Math.max(0, -s) * a; eL = 0.42; }
   if (!moving && !carry && !hold && o.style === 2 && !o.robe && o.L.man && !o.L.kid) { tR.set(0.115, -0.1, 0.135); kR = idle * 0.9; pR.set(1, -0.1, -0.4); }      // دەست لەسەر پشتێن

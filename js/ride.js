@@ -72,6 +72,8 @@ const ok = (x, z, r) => (x > -72 || area(x, z)) && x < 72 && z > 0.75 + r && (z 
 export function mount(k, order) {
   const v = find(k); if (!v || me.ride) return false; me.ride = v; v.v = 0; v.last = 0; me.x = v.x; me.z = v.z; me.yaw = v.r + Math.PI; me.pitch = -0.12; me.path = null; cut(); k === 'cycle' ? sfx.tap() : sfx.truck(); if (order) { v.order = order; v.t0 = clk; v.to = homeAt(order.name); meet(order.name, v.to); ui.toast(`${t('پاکەتەکە بگەیەنە {x}', { x: t(order.name) })} · ${homeName(order.name)}`, 'good'); } return true;
 }
+/** سەیارە یان ماتۆڕی خۆت ئەگەر لە تەنیشتیدا بیت: پێویست ناکات ڕێک سەیری بکەیت */
+export function nearRide() { if (me.ride || me.fl) return null; let b = null, bd = 9; for (const v of list) { const s = Math.sin(v.r), c = Math.cos(v.r), dx = me.x - v.x, dz = me.z - v.z, L = KIND[v.kind].len, a = Math.max(-L, Math.min(L, dx * s + dz * c)), d = Math.hypot(dx - a * s, dz - a * c) - KIND[v.kind].r; if (d < 1.35 && d < bd) { b = v; bd = d; } } return b?.hit.userData || null; }
 export function dismount(force) {
   const v = me.ride; if (!v) return; const s = Math.cos(v.r), c = -Math.sin(v.r), D = v.kind === 'car' ? 1.7 : v.kind === 'truck' ? 1.75 : v.kind === 'moto' ? 1.35 : 0.95; me.ride = null; let at = null; for (const [a, b] of [[s, c], [-s, -c], [-Math.sin(v.r) * 1.8, -Math.cos(v.r) * 1.8]]) if (!at && can(v.x + a * D, v.z + b * D)) at = [v.x + a * D, v.z + b * D]; if (!at && !force) { me.ride = v; return ui.toast(t('لێرە جێگەی دابەزین نییە'), 'bad'); } [me.x, me.z] = at || [-2, 2.4]; v.v = 0; me.yaw = v.r + Math.PI; me.pitch = -0.05; cut(); sfx.box(); if (v.order && force) cancel(v); save();
 }

@@ -8,6 +8,7 @@ import { A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitTe
 import { T, tint } from './textures.js';
 import { SIDE, doorAt, W, kit, mesh, wall, hit, roomShell, lampAt, board, tree, pot, house } from './world.js';
 import { person, animate } from './people.js';
+import { lower, spans, leaf } from './front.js';
 import { NB, tickRahim } from './rahim.js';
 import { U, tag, TAG, tier } from './look.js';
 
@@ -99,16 +100,25 @@ function sign(o, p, s, ph) {
 }
 // ───── دووکانی دووەم ─────
 const SHELF = [];
+/** ڕووکاری مۆدێرن: شووشەی گەورە، دەرگای شووشە و تابلۆی ڕووناک */
+const G2 = { frame: '#2b3238', stone: '#e9e6df' };
+function glassFront(x, hw) {
+  const K = kit(), add = (o, a = 0, b = 0, c = 0) => addTo(o, x + a, b, c), SP = spans(hw), h = SP.y1 - SP.y0, cy = (SP.y0 + SP.y1) / 2; lower({ add, mesh }, hw, G2, K, '#fff8ea', T.city);
+  const glass = new THREE.MeshStandardMaterial({ color: '#c4dde3', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }); for (const [a, b] of [...SP.panes, [-0.96, -0.72]]) add(new THREE.Mesh(new THREE.PlaneGeometry(b - a, h), glass), (a + b) / 2, cy, 0); add(new THREE.Mesh(new THREE.PlaneGeometry(2.02, SP.y1 - SP.rail), glass), -2, (SP.y1 + SP.rail) / 2, 0);
+  K.q(0.04, SP.y1 - SP.rail, 0.06, -2, (SP.y1 + SP.rail) / 2, 0, G2.frame); K.w(2.4, 0.02, 1.1, -2, 0.02, 0.75, '#2f6f4f'); { const g = new THREE.Group(); K.into(g); add(g); }
+  doorAt(addTo, { key: 'shop2', x: x - 2, z: 0.02, w: 1.98, double: true, leaf: s => leaf(s, G2, kit, glass) }); wall(x - hw - 0.3, x - 3.02, -0.2, 0.18); wall(x - 0.98, x + hw + 0.3, -0.2, 0.18);
+  const [c, g] = canvas(1536, 224); g.fillStyle = '#c8202c'; g.fillRect(0, 0, 1536, 224); g.fillStyle = '#ffffff'; g.fillRect(0, 200, 1536, 24); g.fillStyle = '#fff'; fitText(g, `${S.name} ٢`, 768, 108, 1380, 150); const tx = texture(c); add(new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.5, 1.12, 0.16), new THREE.MeshStandardMaterial({ color: '#8f1620', roughness: 0.6 })), 0, 3.78, 0.32); add(new THREE.Mesh(new THREE.PlaneGeometry(hw * 2 + 0.4, 1.0), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: 0.3 })), 0, 3.78, 0.41);
+}
 function secondShop() {
   const { x, w } = site('shop2'), d = 7.4, own = !!S.shop2; goods = null; SHELF.length = 0;
   if (!own) { const P = [], m = mk(P); m.b(9.2, 4.2, 6.6, 0, 2.1, -3.5, '#d9c49a'); m.b(9.5, 0.2, 6.9, 0, 4.25, -3.5, '#a98d62'); m.b(3.4, 2.5, 0.1, 0, 1.25, -0.16, '#8d9296'); for (let i = 0; i < 9; i++) m.b(3.4, 0.03, 0.13, 0, 0.2 + i * 0.27, -0.15, '#6f757a'); for (const s of [-1, 1]) win(m, s * 3.1, 1.6, -0.17, 1.2, 1.3, '#7d7466'); addTo(mesh(merge(P), A.outMat), x, 0, 0); board(addTo, 'دووکانێک بۆ فرۆشتن', x, 3.3, -0.06, 3.2); wall(x - 4.7, x + 4.7, -7, -0.1); hit(box(3.6, 2.8, 0.8), x, 1.3, -0.1, { type: 'plot', ref: 'shop2' }, G); return; }
-  roomShell(addTo, { cx: x, w, d, h: 3.2, door: 0.95, outer: '#ffffff', inner: '#fff8ea', top: 4.6, slot: 3, mat: T.city }); W.zones.push([x - w / 2, x + w / 2, -d - 1, 0]); doorAt(addTo, { key: 'shop2', x, z: -0.14, w: 1.8, double: true, color: '#1f6f6b' });
+  roomShell(addTo, { cx: x, w, d, h: 3.2, door: 0.95, outer: '#ffffff', inner: '#fff8ea', top: 4.6, slot: 3, mat: T.city, front: 1, plain: true }); W.zones.push([x - w / 2, x + w / 2, -d - 1, 0]); glassFront(x, w / 2);
   addTo(mesh(tint(new THREE.PlaneGeometry(w - 0.3, d).rotateX(-Math.PI / 2), '#e2d6c2'), T.floor, false), x, 0.005, -d / 2 - 0.25);
   const K = kit(); for (const [sx, sz, r] of [[-4.2, -2.6, 1], [-4.2, -5.2, 1], [-2.1, -7.2, 0], [0.6, -7.2, 0], [4.2, -5.6, 3]]) {
     const g = new THREE.Group(), q = kit(); q.w(2.3, 2, 0.05, 0, 1, -0.27, '#a87040'); for (const s of [-1.13, 1.13]) q.w(0.05, 2, 0.55, s, 1, 0, '#8a5a30'); for (const y of [0.2, 0.82, 1.44]) { q.w(2.26, 0.04, 0.55, 0, y - 0.02, 0, '#cf9a64'); q.w(2.26, 0.12, 0.03, 0, y - 0.08, 0.28, '#1f6f6b'); } q.w(2.4, 0.07, 0.64, 0, 2.03, 0, '#7a4c26'); q.into(g); addTo(g, x + sx, 0, sz); g.rotation.y = r * Math.PI / 2; g.updateMatrix(); SHELF.push(g.matrix.clone()); r % 2 ? wall(x + sx - 0.32, x + sx + 0.32, sz - 1.2, sz + 1.2) : wall(x + sx - 1.2, x + sx + 1.2, sz - 0.35, sz + 0.35);
   }
   K.w(0.8, 0.86, 1.9, x + 2.5, 0.43, -2.4, '#9a6234'); K.w(0.92, 0.07, 2, x + 2.5, 0.89, -2.4, '#c98d55'); K.q(0.34, 0.09, 0.4, x + 2.55, 0.97, -2.9, '#2b2d33'); K.p(at(box(0.035, 0.27, 0.4).rotateZ(-0.18), x + 2.55, 1.2, -2.9), '#22242a'); K.p(at(cyl(0.17, 0.15, 0.03, 20), x + 2.5, 0.96, -1.8), '#d5d9db'); wall(x + 2.05, x + 2.95, -3.4, -1.4); { const g = new THREE.Group(); K.into(g); addTo(g); }
-  lampAt(addTo, x - 1.6, 2.45, -2.6); lampAt(addTo, x + 1.6, 2.45, -5.2); board(addTo, `${S.name} ٢`, x, 3.75, 0.05, 5);
+  lampAt(addTo, x - 1.6, 2.45, -2.6); lampAt(addTo, x + 1.6, 2.45, -5.2); 
   const o = person(S.shop2.mgr); o.g.traverse(q => { q.userData.keep = true; }); addTo(o.g, x + 3.45, 0, -2.4); o.g.rotation.y = -Math.PI / 2; crew.push({ o, x: x + 3.45, z: -2.4, r: -Math.PI / 2 }); hit(box(1.9, 2, 2.1), x + 3, 1, -2.4, { type: 'manager' }, G);
   { const at = { stocker: [[-3.3, -4], [-3.3, -6.2], [-0.8, -6.1], [1.5, -6.1], [3.1, -6]], cashier: [[3.45, -1.5], [3.45, -3.3], [4.1, -1.9], [4.1, -2.9], [4.1, -3.7]], cleaner: [[-0.6, -4], [1, -3.6], [-1.6, -5], [0.4, -5], [1.8, -4.8]], courier: [[-1.9, -0.9], [-2.7, -0.9], [-3.5, -0.9], [1.6, -0.8], [-4.2, -0.9]] }; for (const [k, P] of Object.entries(at)) for (let i = 0; i < Math.min(5, S.shop2.team?.[k] || 0); i++) { const c = person(k), [a, b] = P[i], r = k === 'cashier' ? -Math.PI / 2 : k === 'stocker' ? (a < -3 ? -Math.PI / 2 : a > 3 ? Math.PI / 2 : Math.PI) : 0.3 - i * 0.5; c.g.traverse(q => { q.userData.keep = true; }); addTo(c.g, x + a, 0, b); crew.push({ o: c, x: x + a, z: b, r }); } }
   for (const [k, a, b, r] of [['men', -2.9, -2.9, -Math.PI / 2], ['elders', 0.5, -6, Math.PI]]) { const c = person(k); c.g.traverse(q => { q.userData.keep = true; }); c.basket.visible = true; addTo(c.g, x + a, 0, b); crew.push({ o: c, x: x + a, z: b, r, shopper: 1 }); }

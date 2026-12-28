@@ -9,7 +9,7 @@ import { W, kit, mesh, slotPos } from './world.js';
 import { lower, upper } from './front.js';
 import { shadeLift } from './street.js';
 import * as FIT from './shopfit.js';
-import { person, animate } from './people.js';
+import { person, animate, W2 } from './people.js';
 import { sfx } from './audio.js';
 import { amana } from './faith.js';
 import { ui } from './ui.js';
@@ -17,6 +17,7 @@ import { ui } from './ui.js';
 const CX = 1.95, Z0 = 15.2, HW = 4.6, D = 8.6, PI = Math.PI, RX = [CX - HW, CX + HW]; let G = null, inn = null, box3 = [], own = [], leaves = [], open = 0, tagC = null, tagT = null, tagKey = '', L = [], folk = [], said = 0;
 /** شوێنی ناو دووکان → شوێنی جیهان (ڕووی لە باکوورە) */
 const wx = x => CX - x, wz = z => Z0 - z, wall = (a, b, c, d) => box3.push([Math.min(wx(a), wx(b)), Math.max(wx(a), wx(b)), Math.min(wz(c), wz(d)), Math.max(wz(c), wz(d))]);
+W2.push([RX[0], RX[1], Z0, Z0 + D]);
 export const inRival = (x, z) => x > RX[0] + 0.1 && x < RX[1] - 0.1 && z > Z0 + 0.1 && z < Z0 + D;
 export const rivalArea = (x, z) => z > 14.7 && x > RX[0] - 0.3 && x < RX[1] + 0.3 && z < Z0 + D;
 export const rivalHit = (x, z, r) => z > 14 && z < 25 && box3.some(b => x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r);
@@ -46,7 +47,7 @@ export function buildRival() {
   }
   for (const id in got) { const m = new THREE.InstancedMesh(A.product[id].geo, plain, got[id].length); got[id].forEach((q, i) => m.setMatrixAt(i, q)); inn.add(m); } L = cells; [tagC] = canvas(1024, 1152); tagT = texture(tagC); tagKey = ''; ai(new THREE.Mesh(merge(tags), new THREE.MeshBasicMaterial({ map: tagT })));
   wall(-HW - 0.3, -3.02, -0.3, 0.2); wall(-0.98, HW + 0.3, -0.3, 0.2); wall(-HW - 0.3, -HW + 0.05, -D - 0.3, 0); wall(HW - 0.05, HW + 0.3, -D - 0.3, 0); wall(-HW - 0.3, HW + 0.3, -D - 0.4, -D + 0.05);
-  const man = (k, x, z, r, tp) => { const o = person(k); if (o.basket) o.basket.visible = k !== 'keeper' && !tp; W.scene.add(o.g); const f = { o, x: wx(x), z: wz(z), r: r + PI, tp }; folk.push(f); if (tp) { const h = new THREE.Mesh(box(1.0, 1.9, 0.9), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(x, 0.95, z); h.userData = { type: tp }; inn.add(h); own.push(h); wall(x - 0.3, x + 0.3, z - 0.3, z + 0.3); } }; man('elders', 3.95, -1.9, -PI / 2, 'rkeeper'); man('men', -3.35, -4.6, -PI / 2); man('men', 1.5, -7.2, PI);
+  const man = (k, x, z, r, tp) => { const o = person(k); if (o.basket) o.basket.visible = k !== 'keeper' && !tp; W.scene.add(o.g); o.indoor = 1; const f = { o, x: wx(x), z: wz(z), r: r + PI, tp }; folk.push(f); if (tp) { const h = new THREE.Mesh(box(1.0, 1.9, 0.9), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(x, 0.95, z); h.userData = { type: tp }; inn.add(h); own.push(h); wall(x - 0.3, x + 0.3, z - 0.3, z + 0.3); } }; man('elders', 3.95, -1.9, -PI / 2, 'rkeeper'); man('men', -3.35, -4.6, -PI / 2); man('men', 1.5, -7.2, PI);
   for (const h of own) W.things.push(h);
 }
 function drawTags() { const k = [S.day, S.lang, S.rival?.id].join(); if (k === tagKey) return; tagKey = k; const g = tagC.getContext('2d'); L.forEach((id, i) => { const x = (i % 4) * 256, y = Math.floor(i / 4) * 96, off = S.rival?.id === id; g.fillStyle = '#fffdf4'; g.fillRect(x, y, 256, 96); g.fillStyle = off ? '#d8402f' : '#33567f'; g.fillRect(x, y + 42, 256, 54); g.fillStyle = '#1c2230'; fitText(g, t(byId[id].name), x + 128, y + 23, 236, 32); g.fillStyle = '#ffffff'; fitText(g, num(rivalPrice(id)), x + 128, y + 71, 220, 46); }); tagT.needsUpdate = true; }
