@@ -14,6 +14,7 @@ import { teamBoost, tickManager } from './manager.js';
 import { part, merge, at, box, cyl } from './assets.js';
 import { lookAt } from './people.js';
 import { ui } from './ui.js';
+import { openGlass } from './cooler.js';
 import { flyGoods, trash } from './tools.js';
 import { soldNow } from './goals.js';
 import { till2Home, tillFix, depotTake, depotRoom, depotGive, lowStand, fillStand } from './upgrade.js';
@@ -82,7 +83,7 @@ function loader(c, dt) {
   if (!S.staff.stocker) { c.shelf = 1; return stocker(c); } const [x, z, r] = spotOf('loader', c.nth); if (Math.hypot(c.x - x, c.z - z) > 0.4 && go(c, [x, z], () => { c.face = r; })) return; c.busy = 1.2;
 }
 function fill(c, s) {
-  const b = c.carry; if (!b || canPlace(s.kind, s.slot, b.id)) return; addTo(s.slot, b.id, b.exp); b.n--; flyGoods(s, b.id, new THREE.Vector3(c.x, 1.05, c.z)); sfx.place();
+  const b = c.carry; if (!b || canPlace(s.kind, s.slot, b.id)) return; openGlass(s, 1); addTo(s.slot, b.id, b.exp); b.n--; flyGoods(s, b.id, new THREE.Vector3(c.x, 1.05, c.z)); sfx.place();
   if (!b.n) { trash(0.5); S.boxes.splice(S.boxes.indexOf(b), 1); c.carry = null; c.box.visible = false; c.busy = 0.4; } else { c.busy = 0.24; c.path = [[c.x, c.z]]; c.then = () => fill(c, s); }
 }
 /** بەڕێوەبەر: لەنێوان مێزی کۆمپیوتەر و ڕەفەکاندا دەگەڕێت و دەنووسێت */

@@ -21,6 +21,7 @@ import { buildTown } from './town.js';
 import { rahimShop, NB } from './rahim.js';
 import { details, shelfTop, tickInterior } from './interior.js';
 import { U, natural, tag, TAG, tier, lite, phone } from './look.js';
+import { glassDoors } from './cooler.js';
 import { villa } from './villa.js';
 import { tree, pot, house, car, lampPosts, streetBits, nightShine, LAMPS, BITS } from './street.js';
 export { tree, pot, house };
@@ -422,7 +423,7 @@ export function hit(geo, x, y, z, data, to = store) { const m = new THREE.Mesh(g
 // ───────── ڕەفەکان ─────────
 const BODY = {
   till: K => tillBody(K),
-  shelf: K => FIT.shelf(K), bakery: K => FIT.bakery(K), fridge: K => FIT.fridge(K), produce: K => FIT.produce(K),
+  shelf: K => FIT.shelf(K), bakery: K => FIT.bakery(K), fridge: K => FIT.fridge(K, 1), produce: K => FIT.produce(K),
   oven(K) {                                                             // تەنووری گڵ و مێزی نان
     for (const [y, z, d] of [[0.62, 0.3, 0.44], [1.02, 0, 0.44]]) { K.w(1.16, 0.04, d, -0.6, y - 0.02, z, '#c98d55'); K.w(1.16, 0.1, 0.03, -0.6, y - 0.07, z + d / 2, '#8a5426'); } for (const s of [-1.17, -0.03]) { K.w(0.05, 1, 0.98, s, 0.5, 0.02, '#7a4c26'); } K.w(1.16, 0.1, 0.94, -0.6, 0.05, 0.02, '#6b421f'); K.w(1.14, 0.9, 0.04, -0.6, 0.5, -0.45, '#a87040');
     const x = 0.6; K.q(1.14, 0.62, 1.04, x, 0.31, 0, '#c9a877'); for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) K.p(at(soft(0.27, 0.135, 0.03, 0.012), x - 0.43 + i * 0.285 + (r % 2) * 0.03 - 0.015, 0.085 + r * 0.15, 0.525), ['#b98a58', '#c79a66', '#ad7f50'][(r * 3 + i) % 3]); K.p(at(lathe([[0.46, 0], [0.5, 0.08], [0.47, 0.34], [0.36, 0.56], [0.25, 0.64], [0.23, 0.62], [0.33, 0.52], [0.42, 0.3], [0.42, 0]], 30), x, 0.62, -0.02), '#b5683c'); K.p(at(new THREE.TorusGeometry(0.245, 0.035, 8, 28).rotateX(Math.PI / 2), x, 1.26, -0.02), '#8a4a2a'); for (let i = 0; i < 12; i++) K.p(at(box(0.05, 0.05, 0.012).rotateZ(Math.PI / 4), 0, 0.86, 0.488).rotateY(i * 0.5236).translate(x, 0, -0.02), i % 2 ? '#f1e2c2' : '#2d7a72');
@@ -450,17 +451,17 @@ function frontSlots() {
 function placeFixture(f) {
   let lit = null; const F = FIXTURES[f.kind], g = new THREE.Group(), K = kit(); BODY[f.kind](K); K.into(g); if (f.kind === 'shelf') shelfTop(g, S.fixtures.indexOf(f)); if (f.kind === 'oven') { const fm = new THREE.Mesh(at(cyl(0.225, 0.19, 0.05, 22), 0.6, 1.12, -0.02), W.fire ??= new THREE.MeshBasicMaterial({ color: '#ff7a1c' })); g.add(fm); hit(box(1.1, 1.5, 1.1), 0.6, 0.75, 0, { type: 'oven', ref: f }, g); } if (f.kind === 'wear') { const b = new THREE.Mesh(box(2.2, 0.26, 0.04), A.mat); b.geometry = merge([part(box(2.2, 0.26, 0.04), '#6b421f')]); b.position.set(0, 2.31, 0.27); g.add(b); }
   if (f.kind === 'fridge' || f.kind === 'meat') {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.32, f.kind === 'meat' ? 0.78 : 1.9), new THREE.MeshStandardMaterial({ color: '#d9f2f7', transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false })); m.position.set(0, f.kind === 'meat' ? 0.82 : 1.08, f.kind === 'meat' ? 0.44 : 0.315); g.add(m);
+    if (f.kind === 'meat') { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.32, f.kind === 'meat' ? 0.78 : 1.9), new THREE.MeshStandardMaterial({ color: '#d9f2f7', transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false })); m.position.set(0, f.kind === 'meat' ? 0.82 : 1.08, f.kind === 'meat' ? 0.44 : 0.315); g.add(m); }
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.05), new THREE.MeshBasicMaterial({ color: '#f4fdff' })); gl.position.set(0, f.kind === 'meat' ? 1.18 : 2.02, 0.232); g.add(gl); const pd = new THREE.Mesh(new THREE.CircleGeometry(0.55, 26).rotateX(-Math.PI / 2).scale(1.5, 1, 0.75), new THREE.MeshStandardMaterial({ color: '#8fc3d6', transparent: true, opacity: 0.55, roughness: 0.04, metalness: 0.1, depthWrite: false })), wr = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color: '#ff5a3c' })); pd.position.set(-0.35, 0.02, F.d / 2 + 0.28); wr.position.set(0, F.h + 0.32, 0.1); g.add(pd, wr); lit = b => { gl.material.color.set(b ? '#3a4448' : '#f4fdff'); pd.visible = wr.visible = b; }; lit(!!f.broken);
   }
   if (!['shelf', 'till'].includes(f.kind)) { const dark = f.kind === 'produce'; const [c, x] = canvas(1024, 104); x.fillStyle = { bakery: '#7a4c26', meat: '#7d1f28', oven: '#8a4a2a', wear: '#6b421f', paper: '#2d6f94', toys: '#c23a3a', tech: '#26323c', libr: '#123f3b', scent: '#6b3d1c' }[f.kind] || '#2f6f6b'; x.fillRect(0, 0, 1024, 104); x.fillStyle = '#fbf0d6'; fitText(x, t({ fridge: 'ساردەمەنی', bakery: 'نانەواخانە', meat: 'گۆشتی حەڵاڵ', produce: 'میوە و سەوزە', oven: 'نانی گەرم', wear: 'جلی کوردی', paper: 'قورتاسییە', toys: 'یاریی منداڵان' , tech: 'مۆبایل و کارەبا', libr: 'کتێبخانەی ئیسلامی', scent: 'عەتر و بخوور' }[f.kind]), 512, 54, 900, 70); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.213), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.7 })); m.position.set(0, { fridge: 2.19, bakery: 2.2, meat: 0.19, produce: 0.3, oven: 1.72, wear: 2.31, paper: 2.2, toys: 2.2 }[f.kind], { fridge: 0.322, bakery: 0.228, meat: 0.432, produce: 0.428, oven: -0.43, wear: 0.3, paper: 0.228, toys: 0.228 }[f.kind]); g.add(m); }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(F.w + 0.6, F.d + 0.6).rotateX(-Math.PI / 2), blobMat()); sh.position.y = 0.009; g.add(sh);
   g.position.set(f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; store.add(g); g.updateMatrixWorld();
   const [hx, hz] = f.r % 2 ? [F.d / 2, F.w / 2] : [F.w / 2, F.d / 2]; wall(f.x - hx, f.x + hx, f.z - hz, f.z + hz);
-  const rec = { f, g, hx, hz, slots: [], lit }; W.fix.push(rec);
+  const rec = { f, g, hx, hz, slots: [], lit }; W.fix.push(rec); if (f.kind === 'fridge') glassDoors(g, rec);
   LAYOUT[f.kind].forEach((L, i) => {
     const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(L.x, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
-    const s = { slot: f.slots[i], kind: f.kind, L, matrix: g.matrixWorld.clone(), hit: h, front: g.localToWorld(new THREE.Vector3(L.x, 0, F.d / 2 + 0.6)), face: f.r * Math.PI / 2 };
+    const s = { slot: f.slots[i], kind: f.kind, L, matrix: g.matrixWorld.clone(), hit: h, front: g.localToWorld(new THREE.Vector3(L.x, 0, F.d / 2 + 0.6)), face: f.r * Math.PI / 2, rec };
     h.userData = { type: 'slot', ref: s }; W.hits.push(h); W.slots.push(s); rec.slots.push(s);
   });
 }

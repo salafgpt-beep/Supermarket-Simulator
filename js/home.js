@@ -1,4 +1,5 @@
 // ───────── ماڵ: ژوورەکان، حەوشە، باخچە، مریشک و منداڵەکان (تەنها بەشی بینین) ─────────
+import { homeFridge } from './cooler.js';
 import { NB } from './rahim.js';
 import * as F from './homefit.js';
 import { villa, potted, bush, globe, ironGate } from './villa.js';
@@ -56,8 +57,8 @@ export function home(add0, hw) {
   // ── ژووری نووستن ──
   F.bed(K, bed.x, bed.z, 1.55, 2.15); F.nightstand(add, K, bed.x + 1.08, bed.z - 0.8); wall(bed.x - 0.78, bed.x + 1.4, bed.z - 1.1, bed.z + 1.05); F.wardrobe(K, Rr - 0.27, -1.6); wall(Rr - 0.6, Rr + 0.1, -2.35, -0.85); F.carpet(add, 1.0, 1.7, cx + 1.85, -4.0, 1); F.inWin(K, X(cx + 2.95, 1.62, -0.29, Math.PI)); F.ceilLamp(add, K, cx + 2.8, h, -2.9); F.painting(K, X(bed.x, 2.05, -5.54), 0.95, 0.7); F.wallRehal(K, X(Rr, 1.55, -3.0, -RX));
   // ── مەتبەق و نانخواردن ──
-  if (has('kitchen')) { F.kitchen(add, K, cx + 4.26, -6.0, -9.0); wall(cx + 3.88, Rr + 0.1, -9.0, -6.0); }
-  else { const x = cx + 4.28, z = -7.2; K.w(0.56, 0.82, 1.9, x, 0.41, z, '#a5683c'); K.q(0.6, 0.04, 1.94, x, 0.84, z, '#8d9296'); K.q(0.42, 0.06, 0.55, x, 0.89, z - 0.4, '#3a3f45'); for (const e of [-0.14, 0.14]) K.p(at(cyl(0.08, 0.08, 0.02, 14), x, 0.93, z - 0.4 + e), '#1c1d20'); K.p(at(lathe([[0, 0], [0.12, 0], [0.13, 0.14], [0, 0.15]], 16), x, 0.94, z - 0.54), '#c3cacd'); K.q(0.36, 0.012, 0.44, x, 0.865, z + 0.45, '#6f767a'); wall(cx + 3.95, Rr + 0.1, z - 1, z + 1); F.ceilLamp(add, K, cx + 2.6, h, -7.6); }
+  if (has('kitchen')) { F.kitchen(add, K, cx + 4.26, -6.0, -9.0); wall(cx + 3.88, Rr + 0.1, -9.0, -6.0); hit(box(0.8, 1.8, 0.8), cx + 4.24, 0.92, -6.36, { type: 'cooler' }); }
+  else { homeFridge(K, add, cx + 4.24, -8.75); wall(cx + 3.88, Rr + 0.1, -9.1, -8.4); hit(box(0.8, 1.8, 0.8), cx + 4.24, 0.92, -8.75, { type: 'cooler' }); const x = cx + 4.28, z = -7.2; K.w(0.56, 0.82, 1.9, x, 0.41, z, '#a5683c'); K.q(0.6, 0.04, 1.94, x, 0.84, z, '#8d9296'); K.q(0.42, 0.06, 0.55, x, 0.89, z - 0.4, '#3a3f45'); for (const e of [-0.14, 0.14]) K.p(at(cyl(0.08, 0.08, 0.02, 14), x, 0.93, z - 0.4 + e), '#1c1d20'); K.p(at(lathe([[0, 0], [0.12, 0], [0.13, 0.14], [0, 0.15]], 16), x, 0.94, z - 0.54), '#c3cacd'); K.q(0.36, 0.012, 0.44, x, 0.865, z + 0.45, '#6f767a'); wall(cx + 3.95, Rr + 0.1, z - 1, z + 1); F.ceilLamp(add, K, cx + 2.6, h, -7.6); }
   F.carpet(add, 2.3, 2.3, table.x, table.z); F.ceilLamp(add, K, table.x + 0.2, h, table.z); F.painting(K, X(Rr, 1.75, -10.6, -RX), 0.9, 0.65);
   K.p(at(cyl(0.72, 0.72, 0.02, 28), table.x, 0.03, table.z), '#f1e2c2'); K.p(at(lathe([[0, 0], [0.24, 0], [0.3, 0.05], [0.28, 0.05], [0.22, 0.02], [0, 0.02]], 22), table.x, 0.045, table.z), '#c98a35'); K.p(at(ball(0.22, 16, 8).scale(1, 0.42, 1), table.x, 0.07, table.z), '#fbf5e6');      // قاپی برنج
   for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.5, x = table.x + Math.cos(a) * 0.5, z = table.z + Math.sin(a) * 0.5; K.p(at(lathe([[0, 0], [0.07, 0], [0.12, 0.05], [0.11, 0.05], [0.06, 0.012], [0, 0.012]], 14), x, 0.042, z), '#fff6e6'); K.p(at(cyl(0.09, 0.09, 0.012, 14), x, 0.075, z), ['#b3401f', '#f8f4ea', '#6b8f3a', '#b3401f'][i]); } for (let i = 0; i < 3; i++) K.p(at(cyl(0.14, 0.14, 0.012, 16), table.x + 0.36, 0.05 + i * 0.013, table.z - 0.34), '#d9a864');

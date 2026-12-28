@@ -1,5 +1,6 @@
 // ───────── کڕیارەکان: سڵاو، گەڕان، بڕیاری کڕین و سەرە ─────────
 import { guest, friend, bagOn } from './guests.js';
+import { openGlass } from './cooler.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { STAGES, NAMES, byId, rand, pick } from './data.js';
 import { racks, S, crewOf, unlocked, level, demand, priceNow, putBack, feast, isFriday, isWhite, WHITE } from './state.js';
@@ -100,14 +101,14 @@ function nextWish(c) {
   }
   const s = pick(spots);
   go(c, [s.front.x, s.front.z], () => {
-    c.face = s.face + Math.PI; c.wait = 0.9;
+    c.face = s.face + Math.PI; c.wait = 0.9; openGlass(s, 1.4);
     c.then = () => {
       const price = priceNow(id), ratio = price / (p.market * (S.rival?.id === id ? 0.85 : 1)), trust = (S.amana - 50) / 500, accept = ratio <= 1.06 + trust ? 1 : Math.max(0, 1 - (ratio - 1.06 - trust) / 0.45);
       if (s.slot.id !== id || !s.slot.n) { c.want.unshift(id); return nextWish(c); }
       if (Math.random() > accept) { Math.random() < 0.5 ? faceMe(c, 2.6, 9) && say(c, t('{x} گرانە!', { x: t(p.name) }), 2.6) : talk(c, 'pricey', 2.8, 9); amana(-0.8); c.wait = 1.4; c.then = nextWish; return; }
       const cap = c.cap || 8, q = Math.min(s.slot.n, p.kg ? 1 + Math.floor(Math.random() * 3) : Math.min(cap - c.items.length, c.bulk ? 4 : Math.random() < 0.28 ? 2 : 1)), kg = p.kg ? q - Math.floor(Math.random() * 3) * 0.25 : 0;
       if (p.kg) c.items.push({ id, n: q, kg, price: Math.max(250, Math.round(price * kg / 250) * 250) }); else for (let i = 0; i < q; i++) { c.items.push({ id, n: 1, price }); }
-      s.slot.n -= q; if (!s.slot.n) s.slot.id = null; if (!c.cart) c.o.basket.visible = true; later(() => c.gone || c.state === 'leaving' || carry(c, id), 700); c.reach = REACH; c.high = s.L.y + 0.12; c.got = id; later(sfx.place, 420); setTimeout(refreshGoods, 430); c.wait = 1.05; wish(c, s); later(() => c.gone || c.state !== 'shopping' || chat(c, id), 1000); c.then = c.items.length < cap ? nextWish : joinQueue;
+      s.slot.n -= q; if (!s.slot.n) s.slot.id = null; if (!c.cart) c.o.basket.visible = true; later(() => c.gone || c.state === 'leaving' || carry(c, id), 700); c.reach = REACH; openGlass(s, 1.3); c.high = s.L.y + 0.12; c.got = id; later(sfx.place, 420); setTimeout(refreshGoods, 430); c.wait = 1.05; wish(c, s); later(() => c.gone || c.state !== 'shopping' || chat(c, id), 1000); c.then = c.items.length < cap ? nextWish : joinQueue;
     };
   }, () => nextWish(c));
 }

@@ -1,4 +1,5 @@
 // ───────── ناوەوەی ماڵ بەپێی وێنەکانی یاریسازەکە: دانیشتن، ژووری نووستن، چێشتخانە و حەوشە ─────────
+import { homeFridge } from './cooler.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { part, merge, at, box, cyl, ball, lathe, soft, canvas, texture } from './assets.js';
 import { tag, TAG } from './look.js';
@@ -53,7 +54,7 @@ export function wallRehal(K, T) { const p = (g, c) => K.p(T(g), c); p(at(box(0.6
 export function kitchen(add, K, x, z0, z1) {
   const f = x - 0.31, door = (y, h, z, w, c = '#b5713f') => { K.w(0.022, h, w - 0.03, f - 0.01, y, z, c); K.w(0.026, h - 0.1, w - 0.14, f - 0.012, y, z, '#a8652f'); K.q(0.03, 0.12, 0.014, f - 0.035, y + (h > 0.4 ? h * 0.3 : 0), z + (h > 0.4 ? w * 0.34 : 0), '#c9cdd0'); };
   // ساردکەرەوە
-  const fz = z0 - 0.36; K.p(at(soft(0.66, 1.78, 0.68, 0.03), x - 0.02, 0.91, fz), '#c2cacd'); K.q(0.01, 0.012, 0.66, f - 0.045, 1.28, fz, '#6f767a'); for (const [y, h] of [[0.98, 0.42], [1.48, 0.28]]) K.q(0.03, h, 0.025, f - 0.07, y, fz + 0.26, '#8d9599'); K.q(0.005, 0.05, 0.12, f - 0.046, 1.62, fz - 0.2, '#e9eef0');
+  const fz = z0 - 0.36, cool = homeFridge(K, add, x - 0.02, fz);
   const a = z0 - 0.74, L = a - z1, mid = (a + z1) / 2, cz = a - 0.92; K.q(0.5, 0.1, L, x + 0.03, 0.05, mid, '#5b4a3a'); K.w(0.6, 0.76, L, x, 0.47, mid, WOOD); K.q(0.66, 0.045, L + 0.02, x - 0.015, 0.875, mid, '#6b7074'); K.q(0.012, 0.02, L, f - 0.035, 0.885, mid, '#9aa0a4');
   for (let i = 0; i < 4; i++) door(0.2 + i * 0.178, 0.165, a - 0.3, 0.56);
   // کاشیی دیوار
@@ -67,7 +68,7 @@ export function kitchen(add, K, x, z0, z1) {
   K.p(at(cyl(0.05, 0.045, 0.13, 12), x + 0.18, 0.96, a - 0.2), '#d8c49a'); for (let i = 0; i < 4; i++) K.p(at(cyl(0.007, 0.007, 0.2, 5).rotateZ((i - 1.5) * 0.12), x + 0.17 + i * 0.012, 1.1, a - 0.22 + i * 0.02), WD2); K.p(at(soft(0.03, 0.26, 0.18, 0.012), x + 0.27, 1.03, a - 0.45), '#c98d55'); K.p(at(cyl(0.012, 0.012, 0.6, 6).rotateX(PI / 2), x + 0.3, 1.42, s - 0.36), '#c9cdd0'); for (let i = 0; i < 5; i++) { K.p(at(cyl(0.005, 0.005, 0.18, 5), x + 0.29, 1.32, s - 0.13 - i * 0.115), '#b4babd'); K.p(at(ball(0.035, 8, 6).scale(0.4, 1.1, 1), x + 0.29, 1.21, s - 0.13 - i * 0.115), '#c9cdd0'); }
   // کەوانتەری سەرەوە
   const up = (z, w) => { K.w(0.34, 0.66, w, x + 0.15, 1.98, z, WOOD); const n = Math.max(1, Math.round(w / 0.42)); for (let i = 0; i < n; i++) { const Z = z - w / 2 + w * (i + 0.5) / n; K.w(0.02, 0.62, w / n - 0.03, x - 0.03, 1.98, Z, '#b5713f'); K.w(0.024, 0.48, w / n - 0.13, x - 0.032, 1.98, Z, '#a8652f'); K.q(0.03, 0.1, 0.014, x - 0.05, 1.76, Z + (i % 2 ? -1 : 1) * w / n * 0.34, '#c9cdd0'); } }; up(a - 0.3, 0.58); up((s + z1) / 2, sl); K.w(0.4, 0.05, z0 - z1 - 0.7, x + 0.13, 2.33, (a + z1) / 2, WD2); K.w(0.5, 0.4, 0.68, x + 0.07, 2.08, fz, WOOD); K.w(0.02, 0.34, 0.3, x - 0.19, 2.08, fz - 0.16, '#b5713f'); K.w(0.02, 0.34, 0.3, x - 0.19, 2.08, fz + 0.16, '#b5713f');
-  K.q(1.4, 0.05, 0.16, x - 1.9, 2.93, mid, '#eef0ec'); bulbs(add, [[x - 1.9, 2.9, mid, 0.05], [x - 2.3, 2.9, mid, 0.05], [x - 1.5, 2.9, mid, 0.05]]);
+  K.q(1.4, 0.05, 0.16, x - 1.9, 2.93, mid, '#eef0ec'); bulbs(add, [[x - 1.9, 2.9, mid, 0.05], [x - 2.3, 2.9, mid, 0.05], [x - 1.5, 2.9, mid, 0.05]]); return cool;
 }
 /** حەوشە: دیوار و پایە، دەرگای ئاسن، دەستشۆر، شیلان و گوڵ. x ناوەند، y لای ماڵ، Y درێژی */
 export function yardFit(O, cx, bx, y, YD, garden, wall) {
