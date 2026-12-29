@@ -1,5 +1,5 @@
 // ───────── دۆخی یاری، پاشەکەوتکردن و حیسابات ─────────
-import { FRONT, TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, CLOSE_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
+import { isTill, UP_DEPT, FRONT, TOOLS, PRODUCTS, FIXTURES, EAT, PRAYERS, YEAR_DAYS, START_MONEY, OPEN_MIN, CLOSE_MIN, FAJR_MIN, LEVELS, STAGES, STAFF, OFFER_CUT, CITY, MONTHS, MONTH_LEN, FIRST_MONTH, SEASON_DAYS, PARTNER, CREW, MANAGERS, PAY_DAYS, PAY_MIN, PAY_MAX, PAY_RAISE, capacity, byId, r250, rand, clamp } from './data.js';
 
 export const MAIN_KEY = 'kurdish-market-v2', WEEK_KEY = 'kurdish-market-week'; const OLD = 'kurdish-market-v1';
 /** ئایا یاریزان لەناو تەحەدای هەفتانەدایە؟ */
@@ -10,7 +10,7 @@ const KEY = WEEK ? WEEK_KEY : WHITE ? WHITE_KEY : MAIN_KEY; let weekSetup = null
 export const onWeek = f => { weekSetup = f; };
 /** هەڕەمەکیی جێگیر: لە تەحەدادا هەموو یاریزانێک هەمان نرخ، کەشوهەوا و ڕووداوی بەردەکەوێت */
 export function seeded(k, f) { if (!S.week) return f(); const r = Math.random; let a = (S.week.n * 7919 + S.day * 104729 + k) >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; try { return f(); } finally { Math.random = r; } }
-export const newFixture = (kind, x, z, r) => ({ kind, x, z, r, slots: Array.from({ length: kind === 'till' ? 0 : 6 }, () => ({ id: null, n: 0, exp: 0 })) });
+export const newFixture = (kind, x, z, r) => ({ kind, x, z, r, slots: Array.from({ length: isTill(kind) ? 0 : 6 }, () => ({ id: null, n: 0, exp: 0 })) });
 export const startFixtures = () => [newFixture('shelf', -4.66, -5.3, 1), newFixture('shelf', -4.66, -7.75, 1), newFixture('fridge', -1.7, -8.66, 0)];
 export const startFront = () => FRONT.map(([kind, , L]) => ({ kind, slots: L.map(() => ({ id: null, n: 0, exp: 0 })) }));
 /** هەموو ڕەفەکان: ناوەوە و بەردەم دووکان */
@@ -137,9 +137,14 @@ export function demand(p) {
 }
 
 // ───────── دانان لەسەر ڕەفە ─────────
+/** خانەکانی قاتی سەرەوە، و ئەو جۆرە ڕەفانەی لەوێ هەن؛ world.js پڕیان دەکاتەوە */
+export const upSlots = new Set(), upKinds = new Set();
+/** ئایا ئەم کاڵایە تەنها لە قاتی سەرەوە دادەنرێت؟ */
+export const upOnly = id => { const p = byId[id]; return upKinds.size > 0 && UP_DEPT.has(p.dept) && p.zones.some(z => upKinds.has(z)); };
 export function canPlace(kind, slot, id) {
   const p = byId[id];
   if (!p.zones.includes(kind)) return 'zone';
+  if (kind !== 'counter' && slot.id !== id && !upSlots.has(slot) && upOnly(id)) return 'up';
   if (slot.n > 0 && slot.id !== id) return 'other';
   return slot.n >= capacity(p) ? 'full' : '';
 }

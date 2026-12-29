@@ -78,6 +78,7 @@ export const sfx = {
   step: (v = 1) => burst({ type: 'lowpass', f: 420 + Math.random() * 160, to: 130, dur: 0.09, vol: 0.2 * v }),
   toot: () => steady(425, 0.85, 0.2),      // تووت
   hang: () => { for (const d of [0, 0.16]) tone(480, 480, 0.09, 0.1, d); }, sms: () => { tone(1320, 1320, 0.09, 0.11); tone(1760, 1760, 0.16, 0.11, 0.12); },
+  alarm: (v = 1) => { tone(980, 1240, 0.24, 0.11 * v); tone(1240, 940, 0.26, 0.11 * v, 0.27); },
   scan: () => tone(1850, 1850, 0.09, 0.13),                       // سکانەری ڕاستەقینە
   place: () => { burst({ f: 900, to: 300, dur: 0.07, vol: 0.32 }); burst({ type: 'lowpass', f: 220, to: 90, dur: 0.1, vol: 0.4 }); },
   box: () => { burst({ type: 'lowpass', f: 600, to: 140, dur: 0.2, vol: 0.45 }); burst({ f: 2200, to: 900, dur: 0.12, vol: 0.08, delay: 0.05 }); },

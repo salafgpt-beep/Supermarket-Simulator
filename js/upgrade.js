@@ -1,6 +1,6 @@
 // ───────── گەورەبوونی دووکان: کاشێری دووەم، پارکینگ، نهۆمی دووەم (فرۆشتنی بە کۆ) ─────────
 import * as THREE from '../vendor/three.module.min.js';
-import { S, save, crewOf, present, costNow, avgCost, unlocked, addDayHook, canPlace, addTo, newFixture } from './state.js';
+import { S, save, crewOf, present, costNow, avgCost, unlocked, canPlace, upOnly, addTo, newFixture } from './state.js';
 import { t } from './i18n.js';
 import { byId, num, iqd, r250, rand, pick, STYLES, FLOORS, WALLS_C, FIXTURES } from './data.js';
 import { A, part, merge, at, box, cyl, ball, soft, canvas, texture, fitText } from './assets.js';
@@ -11,6 +11,7 @@ import { person, animate } from './people.js';
 import { me, ext } from './player.js';
 import { LV, LINKS, setFloor } from './floors.js';
 import * as F from './homefit.js';
+import { tickWhole, setWhole, price, report } from './whole.js';
 import { soldNow, bump } from './goals.js';
 import { unload, bagIn } from './carts.js';
 import { sfx } from './audio.js';
@@ -18,22 +19,30 @@ import { ui } from './ui.js';
 
 export const up = k => !!S.up?.[k];
 
-// ───── کاشێری دووەم ─────
-export const lane2 = []; let sv = null;
-export const tillFix = () => S.fixtures.find(f => f.kind === 'till');
-export const till2 = () => !!tillFix() && present('cashier2');
+// ───── مێزەکانی کاشێر: یەکێکی تر لە خوارەوە، دووان لە سەرەوە، و خۆخزمەتگوزاری ─────
+const LK = ['cashier2', 'cashier3', 'cashier4', 'self'];
+/** ناو ← {line: ڕیزی کڕیار, sv: ئەوەی ئێستا دەژمێردرێت} */
+export const lanes = Object.fromEntries(LK.map(k => [k, { line: [], sv: null }]));
+export const laneFix = k => (k === 'self' ? S.fixtures.find(f => f.kind === 'self') : k === 'cashier2' ? S.fixtures.find(f => f.kind === 'till' && !f.fl) : S.fixtures.filter(f => f.kind === 'till' && f.fl)[k === 'cashier3' ? 0 : 1]);
+export const laneOn = k => { const f = laneFix(k); return !!f && (!f.fl || !!W.stair) && (k === 'self' || present(k)); };
+/** مێزە کراوەکانی نهۆمێک */
+export const openLanes = fl => LK.filter(k => laneOn(k) && !!laneFix(k).fl === !!fl);
 const local = (f, x, z) => { const a = f.r * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); return [f.x + x * c + z * s, f.z - x * s + z * c]; };
-/** شوێنی کاشێرەکە لە پشت مێزی دووەم */
-export const till2Home = () => { const f = tillFix(); if (!f) return [3.4, -4.6, 0]; const [x, z] = local(f, 0.35, -0.42); return [x, z, f.r * Math.PI / 2]; };
-export const laneSpot = i => { const f = tillFix(); return local(f, 0.35 - i * 0.92, 1.2); };
-export const laneFace = i => { const f = tillFix(), a = f.r * Math.PI / 2; return i ? a + Math.PI / 2 : a + Math.PI; };
-export function tickTill(dt, leave) {
-  if (!sv) { const c = lane2[0]; if (!c?.ready || !till2()) return; sv = { c, i: 0, t: 0.8, sum: 0, m: [] }; unload(c); c.items.forEach((it, i) => { const [x, z] = local(tillFix(), 0.95 - (i % 4) * 0.26, 0.28 + Math.floor(i / 4) * 0.24), m = new THREE.Mesh(A.product[it.id].geo, A.mat); m.position.set(x, 0.945, z); m.rotation.y = laneFace(0); m.castShadow = true; W.scene.add(m); sv.m.push(m); }); return; }
-  const c = sv.c; if (!lane2.includes(c)) return stop(); if ((sv.t -= dt * (till2() ? crewOf('cashier2').sp : 0)) > 0) return; if (sv.i < c.items.length) { const m = sv.m[sv.i]; W.scene.remove(m); sv.sum += c.items[sv.i].price; sv.i++; sv.t = 0.85; if (Math.hypot(me.x - c.x, me.z - c.z) < 9) sfx.scan(); c.pay = sv.i === c.items.length; return; }
-  const d = S.today, v = sv.sum; S.money += v; S.total += v; d.revenue += v; d.cogs += c.items.reduce((a, i) => a + avgCost(i.id) * i.n, 0); d.served++; bump('served'); soldNow(c.items); d.sold += c.items.length; S.xp += c.items.length; c.pay = false; c.items = []; if (!bagIn(c)) c.o.bag.visible = true; if (Math.hypot(me.x - c.x, me.z - c.z) < 9) sfx.drawer(); ui.hud(); stop(); leave(c, true); save();
+/** شوێنی کاشێرەکە لە پشت مێزەکەی */
+export const laneHome = k => { const f = laneFix(k); if (!f) return [3.4, -4.6, 0, 0]; const [x, z] = local(f, 0.35, -0.42); return [x, z, f.r * Math.PI / 2, f.fl ? 1 : 0]; };
+export const laneSpot = (i, k) => { const f = laneFix(k); return [...local(f, 0.35 - i * 0.92, 1.2), f.fl ? 1 : 0]; };
+export const laneFace = (i, k) => { const f = laneFix(k), a = f.r * Math.PI / 2; return i ? a + Math.PI / 2 : a + Math.PI; };
+export function tickTill(dt, leave) { for (const k of LK) if (lanes[k].line.length || lanes[k].sv) tickLane(k, lanes[k], dt, leave); }
+function tickLane(k, Q, dt, leave) {
+  const f = laneFix(k); if (!f) return stop(Q); const H = f.fl ? W.stair?.y || 0 : 0;
+  if (!Q.sv) { const c = Q.line[0]; if (!c?.ready || !laneOn(k)) return; Q.sv = { c, i: 0, t: 0.8, sum: 0, m: [] }; unload(c); c.items.forEach((it, i) => { const [x, z] = local(f, 0.95 - (i % 4) * 0.26, 0.28 + Math.floor(i / 4) * 0.24), m = new THREE.Mesh(A.product[it.id].geo, A.mat); m.position.set(x, 0.945 + H, z); m.rotation.y = laneFace(0, k); m.castShadow = true; W.scene.add(m); Q.sv.m.push(m); }); return; }
+  const sv = Q.sv, c = sv.c; if (!Q.line.includes(c)) return stop(Q); if (H) for (const m of sv.m) m.visible = !!W.upOn; if ((sv.t -= dt * (laneOn(k) ? (k === 'self' ? 0.62 : crewOf(k).sp) : 0)) > 0) return; const near = Math.hypot(me.x - c.x, me.z - c.z) < 9 && !!f.fl === (me.fl === 1); if (sv.i < c.items.length) { const m = sv.m[sv.i]; W.scene.remove(m); sv.sum += c.items[sv.i].price; sv.i++; sv.t = 0.85; if (near) sfx.scan(); c.pay = k === 'self' || sv.i === c.items.length; return; }
+  const d = S.today, v = sv.sum; S.money += v; S.total += v; d.revenue += v; d.cogs += c.items.reduce((a, i) => a + avgCost(i.id) * i.n, 0); d.served++; bump('served'); soldNow(c.items); d.sold += c.items.length; S.xp += c.items.length; c.pay = false; c.items = []; if (!bagIn(c)) c.o.bag.visible = true; if (near) sfx.drawer(); ui.hud(); stop(Q); leave(c, true); save();
 }
-function stop() { sv?.m.forEach(m => W.scene.remove(m)); sv = null; }
-export const resetTill = () => { stop(); lane2.length = 0; };
+function stop(Q) { Q.sv?.m.forEach(m => W.scene.remove(m)); Q.sv = null; }
+export const resetTill = () => { for (const k of LK) { stop(lanes[k]); lanes[k].line.length = 0; } };
+/** خۆخزمەتگوزاری: دوو شاشە و سکانەر، بێ کاشێر */
+export function selfBody(K) { tillBody(K); for (const s of [-0.35, 0.75]) { K.q(0.06, 0.5, 0.06, s, 1.16, 0.18, '#2b2d33'); K.p(at(box(0.44, 0.34, 0.03).rotateX(-0.12), s, 1.5, 0.2), '#16323a'); K.p(at(box(0.38, 0.28, 0.01).rotateX(-0.12), s, 1.5, 0.219), '#4fb3a5'); K.q(0.05, 0.62, 0.05, s + 0.32, 1.62, 0.1, '#c9d0d3'); K.p(at(ball(0.06, 10, 8), s + 0.32, 1.96, 0.1), '#58c46a'); } K.q(2.3, 0.5, 0.05, 0, 0.55, 0.69, '#1f6f6b'); }
 export function tillBody(K) { K.w(2.3, 0.74, 0.6, 0, 0.5, 0.36, '#ffe8bd'); K.q(2.26, 0.13, 0.56, 0, 0.065, 0.36, '#6f767a'); K.q(2.42, 0.035, 0.72, 0, 0.905, 0.36, '#d3d8da'); K.q(2.44, 0.03, 0.74, 0, 0.88, 0.36, '#9aa2a6'); for (const s of [-1.15, 1.15]) K.q(0.03, 0.75, 0.03, s, 0.5, 0.66, '#b9c0c3'); K.q(1.3, 0.012, 0.44, 0.45, 0.937, 0.4, '#3a4a48'); K.q(0.4, 0.09, 0.34, -0.55, 0.975, 0.26, '#2b2d33'); K.q(0.05, 0.24, 0.05, -0.55, 1.12, 0.26, '#2b2d33'); K.p(at(box(0.4, 0.27, 0.035).rotateX(0.18), -0.55, 1.33, 0.26), '#22242a'); K.q(0.2, 0.045, 0.11, -0.95, 0.96, 0.5, '#26313a'); }
 
 // ───── پارکینگ ─────
@@ -54,7 +63,7 @@ export function tickLot(dt) {
 export function clearLot() { for (const q of slots) if (q.s) { W.scene.remove(q.o); Object.assign(q, { s: '', o: null }); } }
 
 // ───── قاتی دووەم: جل و پێڵاو و نوسینگە. ژێرزەمین: کۆگای گەورەی کۆ ─────
-const Y = 4.72, YB = -4.1, PAL = 16, MAXC = 6; let F2 = null, B1 = null, rects = [], hits = [], rB = [], hB = [], stackG = null, crowdB = [], sale = 20;
+const Y = 4.72, YB = -4.1, PAL = 16, MAXC = 6; let F2 = null, B1 = null, rects = [], hits = [], rB = [], hB = [], stackG = null;
 const f2 = () => { const f = (S.f2 ??= { pal: [], sold: 0 }); while (f.pal.length < PAL) f.pal.push({ id: null, n: 0 }); return f; };
 const palAt = i => { const n = PAL / 2, w = W.hw * 2 - 1.6; return [-W.hw + 0.8 + (i % n + 0.5) * w / n, i < n ? -W.D + 1.2 : -W.D / 2 - 0.6]; };
 const inR = (R, x, z) => x > -W.hw + 0.35 && (x < W.hw - 0.4 || inCab(x, z)) && x < W.hw - 0.32 && z > -W.D + 0.35 && z < -0.4 && !R.some(r => x > r[0] - 0.28 && x < r[1] + 0.28 && z > r[2] - 0.28 && z < r[3] + 0.28);
@@ -113,6 +122,10 @@ function openUp() {
   if (S.f2u) return; S.f2u = 1; for (const k of ['shelf', 'shelf', 'fridge', 'wear', 'shelf', 'shelf']) { const s = autoSpot(k, 1); if (s) S.fixtures.push({ ...newFixture(k, s.x, s.z, s.r), fl: 1 }); }
   for (const s of S.f2?.st || []) { if (!s.id) continue; let n = s.n; const p = byId[s.id]; for (const f of S.fixtures) if (f.fl) for (const q of f.slots) while (n > 0 && p.zones.includes(f.kind) && !canPlace(f.kind, q, s.id)) { addTo(q, s.id, S.day + (p.life || 400)); n--; } if (n > 0) S.boxes.push({ id: s.id, n, exp: S.day + (p.life || 400), y: 0, r: 0, x: 0, z: -99 }); s.id = null; s.n = 0; }
 }
+/** یەک جار: ئەو کاڵایانەی تەنها لە سەرەوە دادەنرێن، لە ڕەفەکانی خوارەوە دەگوازرێنەوە */
+export function liftGoods() {
+  if (!up('floor2') || S.upm) return; S.upm = 1; const U = W.slots.filter(s => s.fl); for (const s of W.slots) { const q = s.slot; if (s.fl || !q.n || !upOnly(q.id)) continue; while (q.n > 0) { const d = U.find(u => !canPlace(u.kind, u.slot, q.id)); if (!d) break; addTo(d.slot, q.id, q.exp); q.n--; } if (!q.n) q.id = null; }
+}
 export function buildUp(add) {
   rects = []; hits = []; rB = []; hB = []; F2 = B1 = null; stackG = null; const { hw, D } = W; if (up('floor2') && !S.f2v) { S.f2v = 1; if (S.f2?.pal?.some(p => p.n)) (S.up ??= {}).depot = 1; }      // کۆی پێشوو دەچێتە کۆگای ژێرزەمین
   if (up('floor2')) {
@@ -128,7 +141,7 @@ export function buildUp(add) {
   }
   if (up('depot')) {
     const g = B1 = room(YB, 3.3, '#a9a49a', '#d9d3c4', me.fl === 4); add(g, 0, YB, 0); const { K, a, box3, W2, end } = tools(g, rB, hB); for (let i = 0; i < PAL; i++) { const [x, z] = palAt(i); for (let k = 0; k < 5; k++) K.w(0.2, 0.05, 1.05, x - 0.5 + k * 0.25, 0.16, z, k % 2 ? '#c98d55' : '#b98550'); for (const e of [-0.42, 0, 0.42]) K.w(1.2, 0.09, 0.1, x, 0.08, z + e, '#8a5a30'); W2(x, z, 0.62, 0.55); box3(1.3, 1.7, 1.2, x, 0.85, z, { type: 'pallet', ref: i }); }
-    const dx = -hw + 1.9; K.w(2.2, 0.84, 0.7, dx, 0.44, -1.6, '#9a6234'); K.w(2.3, 0.07, 0.8, dx, 0.89, -1.6, '#c98d55'); K.q(0.46, 0.32, 0.04, dx - 0.4, 1.16, -1.65, '#22242a'); K.q(0.05, 0.12, 0.05, dx - 0.4, 0.98, -1.65, '#22242a'); W2(dx, -1.6, 1.15, 0.42); box3(2.4, 1.5, 1, dx, 0.8, -1.6, { type: 'desk2' }); cabin(a, 4, hw - 0.04, -1.6, box3, (...q) => rB.push(q)); for (const x of [-hw + 0.1, hw - 0.1]) for (let z = -3; z > -D; z -= 3.5) K.q(0.3, 3.3, 0.3, x, 1.65, z, '#b9b2a2'); for (const x of [-hw / 2, hw / 2]) for (let z = -2.4; z > -D + 1; z -= 3.6) { K.q(1.6, 0.06, 0.16, x, 3.2, z, '#fffbe8'); } board(a, 'کۆگای کۆ', 0, 2.65, -D + 0.06, 3.4); stackG = new THREE.Group(); g.add(stackG); end(); stack(); crowdB.forEach(c => g.add(c.o.g));
+    const dx = -hw + 1.9; K.w(2.2, 0.84, 0.7, dx, 0.44, -1.6, '#9a6234'); K.w(2.3, 0.07, 0.8, dx, 0.89, -1.6, '#c98d55'); K.q(0.46, 0.32, 0.04, dx - 0.4, 1.16, -1.65, '#22242a'); K.q(0.05, 0.12, 0.05, dx - 0.4, 0.98, -1.65, '#22242a'); W2(dx, -1.6, 1.15, 0.42); box3(2.4, 1.5, 1, dx, 0.8, -1.6, { type: 'desk2' }); cabin(a, 4, hw - 0.04, -1.6, box3, (...q) => rB.push(q)); for (const x of [-hw + 0.1, hw - 0.1]) for (let z = -3; z > -D; z -= 3.5) K.q(0.3, 3.3, 0.3, x, 1.65, z, '#b9b2a2'); for (const x of [-hw / 2, hw / 2]) for (let z = -2.4; z > -D + 1; z -= 3.6) { K.q(1.6, 0.06, 0.16, x, 3.2, z, '#fffbe8'); } board(a, 'کۆگای کۆ', 0, 2.65, -D + 0.06, 3.4); stackG = new THREE.Group(); g.add(stackG); end(); stack();
   }
 }
 /** دەرگای ئاسانسۆر لە کۆگا */
@@ -137,10 +150,10 @@ function stack() { if (!stackG) return; stackG.clear(); f2().pal.forEach((p, i) 
 
 /** کارتۆنێک لەسەر پالێت دادەنێت؛ true ئەگەر دانرا */
 export function putPallet(i, b) { const p = f2().pal[i]; if (b.n < byId[b.id].box) return ui.toast(t('تەنها کارتۆنی پڕ بە کۆ دەفرۆشرێت'), 'bad'); if (p.n && p.id !== b.id) return ui.toast(t('ئەم خانەیە کاڵای تری تێدایە'), 'bad'); if (p.n >= MAXC) return ui.toast(t('پڕە'), 'bad'); p.id = b.id; p.n++; S.boxes.splice(S.boxes.indexOf(b), 1); stack(); sfx.box(); save(); return true; }
-const price = id => r250(byId[id].market * 0.92 * byId[id].box);
+setWhole({ f2, stack: () => stack(), palAt, MAXC });
 export const palLabel = (i, hand) => { const p = f2().pal[i]; if (hand && !hand.parcel) return `${t('دانانی')} ${t(byId[hand.id].name)} (${num(p.n)}/${num(MAXC)})`; return p.n ? `${t(byId[p.id].name)} · ${t('{x} کارتۆن', { x: num(p.n) })}` : ''; };
 export function deskUp() {
-  const L = unlocked().filter(p => !p.made), p2 = f2().pal; ui.modal(`<h2>${t('فرۆشتنی بە کۆ')}</h2><p>${t('دووکاندارانی گەڕەک کارتۆنی پڕ دەکڕن. کارتۆن لە کۆگاوە بە ئاسانسۆر بهێنە، یان لێرەوە ڕاستەوخۆ داوا بکە.')}</p><p>${t('کارتۆنی فرۆشراو')}: <b>${num(f2().sold)}</b></p><div class="pals">${p2.map((p, i) => `<button data-pal="${i}">${p.n ? `<img src="${A.thumb[p.id]}" alt=""><b>${num(p.n)}/${num(MAXC)}</b><small>${iqd(price(p.id))}</small>` : `<b>+</b><small>${t('بەتاڵ')}</small>`}</button>`).join('')}</div><button class="go" data-resume>${t('گەڕانەوە')}</button>`, 'wide'); void L;
+  const L = unlocked().filter(p => !p.made), p2 = f2().pal; ui.modal(`<h2>${t('فرۆشتنی بە کۆ')}</h2><p>${t('دووکاندارانی گەڕەک کارتۆنی پڕ دەکڕن. کارتۆن لە کۆگاوە بە ئاسانسۆر بهێنە، یان لێرەوە ڕاستەوخۆ داوا بکە.')}</p><p>${t('کارتۆنی فرۆشراو')}: <b>${num(f2().sold)}</b></p>${report()}<div class="pals">${p2.map((p, i) => `<button data-pal="${i}">${p.n ? `<img src="${A.thumb[p.id]}" alt=""><b>${num(p.n)}/${num(MAXC)}</b><small>${iqd(price(p.id))}</small>` : `<b>+</b><small>${t('بەتاڵ')}</small>`}</button>`).join('')}</div><button class="go" data-resume>${t('گەڕانەوە')}</button>`, 'wide'); void L;
 }
 export function palMenu(i, id) {
   const p = f2().pal[i]; if (id) { const c = costNow(byId[id]) * byId[id].box; if (S.money < c) return ui.toast(t('پارەت بەش ناکات'), 'bad'); if ((p.n && p.id !== id) || p.n >= MAXC) return; S.money -= c; const have = p.n; p.id = id; p.n++; p.cost = Math.round(((p.cost || c) * have + c) / (have + 1)); stack(); sfx.box(); ui.hud(); save(); return p.n >= MAXC ? deskUp() : palMenu(i); }
@@ -157,15 +170,8 @@ function floorTick() {
 }
 export function tickUp(dt) {
   floorTick(); tickLift(dt);
-  if (S.open && up('depot') && (sale -= dt) < 0) { sale = rand(24, 40); const L = f2().pal.map((p, i) => i).filter(i => f2().pal[i].n); if (L.length) { const i = pick(L), p = f2().pal[i], v = price(p.id), c = p.cost || avgCost(p.id) * byId[p.id].box, id = p.id; p.n--; f2().sold++; if (!p.n) p.cost = 0; S.money += v; S.total += v; const d = S.today; d.revenue += v; d.cogs += c; d.sold += byId[id].box; soldNow([{ id, n: byId[id].box }]); S.xp += 3; stack(); ui.hud(); ui.toast(`${t('بە کۆ')}: ${t(byId[id].name)} · ${iqd(v)} +`, 'good'); } }
-  if (me.fl === 4 && B1) walkers(crowdB, B1, ['men', 'elders', 'stocker'], i => { const [x, z] = palAt(i); return [x, z + 1.05]; }, PAL, dt);
+  tickWhole(dt, B1);
 }
-/** خەڵکی نهۆمەکان: لە دەستگایەکەوە بۆ یەکێکی تر، بە ڕاڕەوی ناوەڕاستدا */
-function walkers(L, g, kinds, spot, n, dt) {
-  if (!L.length) for (const k of kinds) { const o = person(k); o.indoor = 1; o.g.traverse(q => { q.userData.keep = true; }); if (o.basket) o.basket.visible = false; g.add(o.g); const [x, z] = spot(Math.floor(rand(0, n))); L.push({ o, x, z, r: Math.PI, wait: rand(0, 4), path: [] }); }
-  for (const c of L) { if (c.o.g.parent !== g) g.add(c.o.g); let mv = false; if (c.path.length) { const [tx, tz] = c.path[0], dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), s = 1.15 * dt; if (d <= s) { c.x = tx; c.z = tz; c.path.shift(); if (!c.path.length) { c.wait = rand(3, 8); c.r = Math.PI; } } else if (Math.hypot(me.x - c.x - dx / d * 0.7, me.z - c.z - dz / d * 0.7) > 0.5) { c.x += dx / d * s; c.z += dz / d * s; c.r = Math.atan2(dx, dz); mv = true; } } else if ((c.wait -= dt) < 0) { const [x, z] = spot(Math.floor(rand(0, n))), side = c.x > 0 ? W.hw - 0.75 : -W.hw + 0.75; c.path = Math.abs(z - c.z) < 0.3 ? [[x, z]] : [[side, c.z], [side, z], [x, z]]; } animate(c.o, dt, c.x, c.z, c.r, mv, 1.15, { reach: !mv ? Math.max(0, Math.sin(c.o.idle * 0.7)) * 0.6 : 0 }); }
-}
-
 // ───── گواستنەوەی کاڵا: کارمەند لەنێوان کۆگا، ژێرزەمین و قاتی دووەمدا ─────
 /** کارتۆنێک لە ژێرزەمین بۆ دووکان: کاڵایەک کە لە خوارەوە کەمە */
 export function depotTake(low) { if (!up('depot')) return null; const p = f2().pal.find(q => q.n && low(q.id)); if (!p) return null; const id = p.id, c = p.cost || costNow(byId[id]) * byId[id].box; p.n--; if (!p.n) p.cost = 0; stack(); return { id, n: byId[id].box, cost: c / byId[id].box }; }

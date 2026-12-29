@@ -23,7 +23,8 @@ const px = k => [x0 + (k % nx + 0.5) * C, z0 + (Math.floor(k / nx) + 0.5) * C];
 
 /** ڕێگا لە a بۆ b؛ ئەگەر ڕێگا نەبوو null. خانەی سێیەم نهۆمە: ٠ خوارەوە، ١ سەرەوە */
 export function findPath(a, b) {
-  const fa = a[2] ? 1 : 0, fb = b[2] ? 1 : 0; if (!fa && !fb) return ground(a, b); if (!stair || !GR[1]) return null; const { x, zf, zt, y } = stair, foot = [x, zf + 0.35], top = [x, zt - 0.45];
+  const fa = a[2] ? 1 : 0, fb = b[2] ? 1 : 0; a = [a[0], a[1]]; b = [b[0], b[1]];      // خانەی سێیەم لە ڕێگاکەدا بەرزییە، نەک ژمارەی نهۆم
+  if (!fa && !fb) return ground(a, b); if (!stair || !GR[1]) return null; const { x, zf, zt, y } = stair, foot = [x, zf + 0.35], top = [x, zt - 0.45];
   if (fa && fb) { use(1); return inside(a, b); } if (fb) { const p = ground(a, foot); if (!p) return null; use(1); const q = inside(top, b); return q && [...p, [x, zf, 0], [x, zt, y], top, ...q]; }
   use(1); const p = inside(a, top); if (!p) return null; const q = ground(foot, b); return q && [...p, [x, zt, y], [x, zf, 0], foot, ...q];
 }

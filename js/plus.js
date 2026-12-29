@@ -65,7 +65,7 @@ export function act(v, d) {
   if (v === 'more' || v === 'less') {
     const T = d.w === 'b' ? (S.shop2.team ??= {}) : (S.team ??= {}); if (v === 'more' && teamN(T) >= slotsNow()) return; T[d.r] = Math.max(0, (T[d.r] || 0) + (v === 'more' ? 1 : -1));
     d.w === 'b' ? H.world?.() : H.staff?.(); if (v === 'less') ui.toast(t('مووچەی کۆبووەوەی لە ڕۆژی مووچەدا دەدرێت'));
-  } else if (v === 'buy') { const o = offer(d.k); if (S.money < o.price) return; S.money -= o.price; (S.cars ??= []).push({ k: o.k, f: o.f, km: o.km }); S.car = S.cars.length - 1; (S.fuel ??= {}).car = 45; H.rides?.(); sfx.truck(); ui.toast(t('پیرۆزە! ئۆتۆمبێلەکەت لەسەر شەقام ڕاوەستاوە'), 'good'); }
+  } else if (v === 'buy') { const o = offer(d.k); if (S.money < o.price) return; S.money -= o.price; (S.cars ??= []).push({ k: o.k, f: o.f, km: o.km }); S.car = S.cars.length - 1; (S.fuel ??= {}).car = 45; H.rides?.(); sfx.truck(); ui.toast(t(S.home.items.biggar ? 'پیرۆزە! ئۆتۆمبێلەکەت لە گەراجەکەتدایە' : 'پیرۆزە! ئۆتۆمبێلەکەت لەسەر شەقام ڕاوەستاوە'), 'good'); }
   else if (v === 'sell') { const c = S.cars[+d.i]; if (!c || H.riding?.()) return; const p = worth(c); S.cars.splice(+d.i, 1); S.car = 0; S.money += p; H.rides?.(); ui.toast(t('فرۆشرا بە {x}', { x: iqd(p) }), 'good'); }
   else if (v === 'drive') { S.car = +d.i; H.rides?.(); save(); return H.drive?.(); }
   save(); ui.hud(); ui.pc();

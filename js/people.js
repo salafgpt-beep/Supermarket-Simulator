@@ -104,7 +104,7 @@ export function buildLooks() {
     farmer: man({ cloth: '#8a7a4e', sash: '#4f6f2f', skin: s[2], beard: '#2b1c14', hat: 'jamana', vest: '#5f7a3a', shirt: '#f2ead8', shoe: '#2f3a2a' }),
     designer: man({ weave: 11, cloth: '#2f4f6b', sash: '#e2b04a', skin: s[1], beard: '#241812', hat: '', vest: '#8a3f5a', shirt: '#fbf5e6', shoe: '#3a2418' }),
     manager: man({ weave: 11, cloth: '#46505f', sash: '#2d7a72', skin: s[0], beard: '#2b1c14', hat: 'cap', shirt: '#ffffff', shoe: '#2a221d' }),
-    cashier: man({ cloth: '#5d7391', sash: '#f0c75e', skin: s[1], beard: '#2b1c14', hat: 'cap', apron: '#1b8f86' }), cashier2: man({ cloth: '#8a6f4d', sash: '#24405e', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), stocker: man({ weave: 11, cloth: '#a98a55', sash: '#7a2c4a', skin: s[0], beard: '#3a2418', hat: '', apron: '#d0342c' }),
+    cashier: man({ cloth: '#5d7391', sash: '#f0c75e', skin: s[1], beard: '#2b1c14', hat: 'cap', apron: '#1b8f86' }), cashier2: man({ cloth: '#8a6f4d', sash: '#24405e', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), cashier3: man({ cloth: '#4f6a58', sash: '#c98a35', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), cashier4: man({ cloth: '#6a5a74', sash: '#1f6f6b', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), whole: man({ cloth: '#3f4a5c', sash: '#a3242f', skin: s[2], beard: '#3a2418', hat: 'jamana', apron: '#1b8f86' }), stocker: man({ weave: 11, cloth: '#a98a55', sash: '#7a2c4a', skin: s[0], beard: '#3a2418', hat: '', apron: '#d0342c' }),
     cleaner: man({ cloth: '#76905c', sash: '#f2e2b8', skin: s[2], beard: '#5a371f', hat: 'cap', apron: '#2f86d1' }), courier: man({ cloth: '#4b5768', sash: '#f09a2e', skin: s[1], beard: '#241812', hat: 'red', apron: '#f09a2e' }),
   };
 }
@@ -164,6 +164,11 @@ function solve(s, p, pole, qOut) {
 export const eye = { x: 0, z: 0 };
 /** کەس بەناو یاریزاندا تێناپەڕێت: کەمێک لادەدات */
 export const dodge = { on: false, x: 0, z: 0, me: null };
+/** هەردوو دەست لەسەر دوو خاڵی دەرەوەی لەش: دەسکی پاسکیل و ماتۆڕ. at: [x, y, z] لە بۆشایی parent */
+export function grips(o, parent, at) {
+  const B = o.bones; if (!parent) return; parent.updateWorldMatrix(true, false); o.g.updateWorldMatrix(true, false); B.hips.updateWorldMatrix(false, false); B.chest.updateWorldMatrix(false, false);
+  for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1, p = n === 'L' ? tL : tR, k = n === 'L' ? pL : pR, q = n === 'L' ? qL : qR; p.set(at[0] * s, at[1], at[2]); parent.localToWorld(p); B.chest.worldToLocal(p); k.set(0.75 * s, -0.7, -0.3); const be = solve(n, p, k, q); B['arm' + n].quaternion.copy(q); o['e' + n] = be; B['fore' + n].rotation.x = -be; }
+}
 function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > (phone ? 2.6 : 5)) || (phone && d > 6) ? 1 : 0; if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
 const tL = V(), tR = V(), pL = V(), pR = V(), qL = new THREE.Quaternion(), qR = new THREE.Quaternion();
 /** جووڵەی ڕۆیشتن و وەستان.

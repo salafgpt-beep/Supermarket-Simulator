@@ -4,11 +4,13 @@ import * as FIT from './shopfit.js';
 import { cityWalls } from './street.js';
 import { doorFace } from './villa.js';
 import { spans, lower, upper, leaf, display } from './front.js';
-import { buildLot, buildLift, buildUp, tillBody } from './upgrade.js';
+import { buildGarage } from './garage.js';
+import { buildGate } from './gate.js';
+import { liftGoods, buildLot, buildLift, buildUp, tillBody, selfBody } from './upgrade.js';
 import { buildBay } from './carts.js';
 import { FEET } from './customers.js';
-import { FRONT, STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, byId, num } from './data.js';
-import { racks, S, feast, cal } from './state.js';
+import { isTill, FRONT, STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, byId, num } from './data.js';
+import { upSlots, upKinds, racks, S, feast, cal } from './state.js';
 import { t } from './i18n.js';
 import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
@@ -164,6 +166,7 @@ function cloth(w, h) {
 }
 
 export function buildStore() {
+  upSlots.clear(); upKinds.clear();
   if (store) { W.scene.remove(store); store.traverse(o => { if (o.isMesh && !o.userData.keep && o.parent?.parent !== crowd) o.geometry.dispose(); }); }
   const st = STAGES[S.stage], hw = W.hw = st.w / 2, D = W.D = st.d, H = W.CEIL;
   store = new THREE.Group(); ceiling = new THREE.Group(); store.add(ceiling); W.scene.add(store);
@@ -192,11 +195,11 @@ export function buildStore() {
   for (let z = -2; z > -D + 0.8; z -= 2.6) for (let x = -hw + 2.2; x < hw - 1; x += 2.8) if (!(SR && x > SR.x0 - 0.3 && z < SR.zh + 0.4)) lamp(x, H - 0.75, z);
   ceiling.add(mesh(merge(LP), A.mat, false), new THREE.Mesh(merge(LM), lamps));
 
-  facade(add, hw, K); FIT.climate(K, hw, D); counter(add); office(add); props(add, hw, K); rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, mesh }); decor(add, hw, D); details(add, W, K, wall); buildBay(add, wall, FEET); plaque(add); storeroom(add, hw); buildLift(add); buildUp(add); bins(add, hw); W.after?.(add);
+  facade(add, hw, K); FIT.climate(K, hw, D); counter(add); office(add); props(add, hw, K); rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, mesh }); decor(add, hw, D); details(add, W, K, wall); buildBay(add, wall, FEET); plaque(add); storeroom(add, hw); buildLift(add); buildGate(add); buildUp(add); bins(add, hw); W.after?.(add);
   K.into(store); { const o = mesh(merge(N), T.stone, false); store.add(o); }
 
   // ڕەفەکان
-  if (W.F2) W.upArt.forEach(f => W.F2.add(f)); S.fixtures.forEach(f => { if (!f.fl || W.F2) placeFixture(f); });
+  if (W.F2) W.upArt.forEach(f => W.F2.add(f)); S.fixtures.forEach(f => { if (!f.fl || W.F2) placeFixture(f); }); liftGoods();
   goods = {};
   for (const p of PRODUCTS) {
     const items = new THREE.InstancedMesh(A.product[p.id].geo, A.mat, 420), tags = new THREE.InstancedMesh(A.tagGeo[p.id], A.tagMat, 60);
@@ -237,8 +240,8 @@ function facade(add, hw, K) {
   flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: cloth(1.75, 1.08), side: THREE.FrontSide, roughness: 0.85 })); const bk = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: '#123f3b', side: THREE.BackSide, roughness: 0.85 })); flag.add(bk); add(flag, hw - 0.55, 5.6, 2.1); flag.position.x -= 1.75; flag.castShadow = true;
   dress(add, hw, K);
   // خانووی دراوسێکان
-  const P = [], lot = buildLot(add); villa(P, { x: -hw - 14.2 - NB, z: -0.2, w: 8, d: 6, i: 51 }); if (!lot) villa(P, { x: hw + 16.2 + SIDE, z: -0.2, w: 8, d: 6, i: 52 }); delete P.mode; delete P.plate; home(add, hw, P); mosque(add, hw, P); add(cityWalls(P)); add(mesh(merge(P), A.outMat, false));
-  wall(-hw - 0.3, -3.02, -0.18, 0.18); wall(-0.98, hw + 0.3, -0.18, 0.18); for (const x of [-hw - 14.2 - NB, ...(lot ? [] : [hw + 16.2 + SIDE])]) wall(x - 4, x + 4, -6.2, -0.1);
+  const P = [], lot = buildLot(add); buildGarage(P, add); if (!lot) villa(P, { x: hw + 16.2 + SIDE, z: -0.2, w: 8, d: 6, i: 52 }); delete P.mode; delete P.plate; home(add, hw, P); mosque(add, hw, P); add(cityWalls(P)); add(mesh(merge(P), A.outMat, false));
+  wall(-hw - 0.3, -3.02, -0.18, 0.18); wall(-0.98, hw + 0.3, -0.18, 0.18); for (const x of lot ? [] : [hw + 16.2 + SIDE]) wall(x - 4, x + 4, -6.2, -0.1);
 }
 
 /** ئایا ڕازاندنەوەیەک ئێستا دیارە؟ */
@@ -304,10 +307,10 @@ export function updateDoors(dt, movers, p) {
   }
 }
 // ───────── شەقام: یاریزان دەتوانێت بپەڕێتەوە بۆ ئەوبەر ─────────
-const STREET = [...[[-19.4, 4.4], [39.5, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-25.4, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
+export const STREET = [...[[-19.4, 4.4], [39.5, 4.4], [-28, 4.4], [28, 4.4], [-27.4, 13.8], [31, 13.8]].map(p => [...p, 0.2]), ...[-25.4, -9.2, 8.6, 12.8, 15.2].map(x => [x, 4.75, 0.2]), ...[-19.4, -11.7, -3.9, 7.9, 13.6, 22.8].map(x => [x, 13.7, 0.2]), ...LAMPS.map(([x, z]) => [x, z, 0.12]), ...BITS];
 /** دار، گوڵدان، ستوونی گڵۆپ، ئۆتۆمبێل و بارهەڵگر */
 export function streetHit(x, z, r) {
-  if (z < 3.5) return false; if (STREET.some(([a, b, k]) => Math.hypot(x - a, z - b) < k + r)) return true; if (W.truckAt !== undefined && Math.abs(x - W.truckAt) < 3.1 + r && Math.abs(z - 6.95) < 1.1 + r) return true;
+  if (z < 3.5) return false; if (STREET.some(([a, b, k]) => !(W.gone && b < 6 && a > W.gone[0] && a < W.gone[1]) && Math.hypot(x - a, z - b) < k + r)) return true; if (W.truckAt !== undefined && Math.abs(x - W.truckAt) < 3.1 + r && Math.abs(z - 6.95) < 1.1 + r) return true;
   return cars.some(c => Math.abs(x - c.position.x) < 2.05 + r && Math.abs(z - c.position.z) < 0.9 + r);
 }
 let curb2 = null; export const setCurb = f => { curb2 = f; };
@@ -430,12 +433,12 @@ const stairPlan = () => (S.up?.floor2 ? { x: W.hw - 0.72, x0: W.hw - 1.36, x1: W
 /** چەند بەرز بوویتەوە لەسەر پلیکانەکە: ٠ تا ١، یان −١ ئەگەر لەسەری نیت */
 export const stairK = (x, z) => { const p = W.stair; return p && x > p.x0 - 0.02 && x < p.x1 + 0.1 && z < p.zf && z > p.zt ? (p.zf - z) / (p.zf - p.zt) : -1; };
 const stairKeep = () => { const p = stairPlan(); return p ? [{ x0: p.x0 - 0.12, x1: W.hw + 0.1, z0: p.zt - 0.15, z1: p.zf + 0.9 }] : []; };
-function clearGate() { for (const f of S.fixtures) { if (f.fl) continue; const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2, k = stairKeep()[0]; if ((f.x + hx > W.hw - 1.05 && f.z + hz > GATE - 0.7 && f.z - hz < GATE + 0.7) || (k && f.x + hx > k.x0 && f.z + hz > k.z0 && f.z - hz < k.z1)) { const s = autoSpot(f.kind), u = !s && k && !['till', 'oven'].includes(f.kind) && autoSpot(f.kind, 1); if (s) Object.assign(f, s); else if (u) Object.assign(f, u, { fl: 1 }); } } }
+function clearGate() { for (const f of S.fixtures) { if (f.fl) continue; const F = FIXTURES[f.kind], hx = (f.r % 2 ? F.d : F.w) / 2, hz = (f.r % 2 ? F.w : F.d) / 2, k = stairKeep()[0]; if ((f.x + hx > W.hw - 1.05 && f.z + hz > GATE - 0.7 && f.z - hz < GATE + 0.7) || (k && f.x + hx > k.x0 && f.z + hz > k.z0 && f.z - hz < k.z1)) { const s = autoSpot(f.kind), u = !s && k && !isTill(f.kind) && f.kind !== 'oven' && autoSpot(f.kind, 1); if (s) Object.assign(f, s); else if (u) Object.assign(f, u, { fl: 1 }); } } }
 export function hit(geo, x, y, z, data, to = store) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, to === store ? z + OZ : z); m.userData = data; to.add(m); W.hits.push(m); return m; }
 
 // ───────── ڕەفەکان ─────────
 const BODY = {
-  till: K => tillBody(K),
+  till: K => tillBody(K), self: K => selfBody(K),
   shelf: K => FIT.shelf(K), bakery: K => FIT.bakery(K), fridge: K => FIT.fridge(K, 1), produce: K => FIT.produce(K),
   oven(K) {                                                             // تەنووری گڵ و مێزی نان
     for (const [y, z, d] of [[0.62, 0.3, 0.44], [1.02, 0, 0.44]]) { K.w(1.16, 0.04, d, -0.6, y - 0.02, z, '#c98d55'); K.w(1.16, 0.1, 0.03, -0.6, y - 0.07, z + d / 2, '#8a5426'); } for (const s of [-1.17, -0.03]) { K.w(0.05, 1, 0.98, s, 0.5, 0.02, '#7a4c26'); } K.w(1.16, 0.1, 0.94, -0.6, 0.05, 0.02, '#6b421f'); K.w(1.14, 0.9, 0.04, -0.6, 0.5, -0.45, '#a87040');
@@ -467,7 +470,7 @@ function placeFixture(f) {
     if (f.kind === 'meat') { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.32, f.kind === 'meat' ? 0.78 : 1.9), new THREE.MeshStandardMaterial({ color: '#d9f2f7', transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false })); m.position.set(0, f.kind === 'meat' ? 0.82 : 1.08, f.kind === 'meat' ? 0.44 : 0.315); g.add(m); }
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.05), new THREE.MeshBasicMaterial({ color: '#f4fdff' })); gl.position.set(0, f.kind === 'meat' ? 1.18 : 2.02, 0.232); g.add(gl); const pd = new THREE.Mesh(new THREE.CircleGeometry(0.55, 26).rotateX(-Math.PI / 2).scale(1.5, 1, 0.75), new THREE.MeshStandardMaterial({ color: '#8fc3d6', transparent: true, opacity: 0.55, roughness: 0.04, metalness: 0.1, depthWrite: false })), wr = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color: '#ff5a3c' })); pd.position.set(-0.35, 0.02, F.d / 2 + 0.28); wr.position.set(0, F.h + 0.32, 0.1); g.add(pd, wr); lit = b => { gl.material.color.set(b ? '#3a4448' : '#f4fdff'); pd.visible = wr.visible = b; }; lit(!!f.broken);
   }
-  if (!['shelf', 'till'].includes(f.kind)) { const dark = f.kind === 'produce'; const [c, x] = canvas(1024, 104); x.fillStyle = { bakery: '#7a4c26', meat: '#7d1f28', oven: '#8a4a2a', wear: '#6b421f', paper: '#2d6f94', toys: '#c23a3a', tech: '#26323c', libr: '#123f3b', scent: '#6b3d1c' }[f.kind] || '#2f6f6b'; x.fillRect(0, 0, 1024, 104); x.fillStyle = '#fbf0d6'; fitText(x, t({ fridge: 'ساردەمەنی', bakery: 'نانەواخانە', meat: 'گۆشتی حەڵاڵ', produce: 'میوە و سەوزە', oven: 'نانی گەرم', wear: 'جلی کوردی', paper: 'قورتاسییە', toys: 'یاریی منداڵان' , tech: 'مۆبایل و کارەبا', libr: 'کتێبخانەی ئیسلامی', scent: 'عەتر و بخوور' }[f.kind]), 512, 54, 900, 70); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.213), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.7 })); m.position.set(0, { fridge: 2.19, bakery: 2.2, meat: 0.19, produce: 0.3, oven: 1.72, wear: 2.31, paper: 2.2, toys: 2.2 }[f.kind], { fridge: 0.322, bakery: 0.228, meat: 0.432, produce: 0.428, oven: -0.43, wear: 0.3, paper: 0.228, toys: 0.228 }[f.kind]); g.add(m); }
+  if (f.kind !== 'shelf' && !isTill(f.kind)) { const dark = f.kind === 'produce'; const [c, x] = canvas(1024, 104); x.fillStyle = { bakery: '#7a4c26', meat: '#7d1f28', oven: '#8a4a2a', wear: '#6b421f', paper: '#2d6f94', toys: '#c23a3a', tech: '#26323c', libr: '#123f3b', scent: '#6b3d1c' }[f.kind] || '#2f6f6b'; x.fillRect(0, 0, 1024, 104); x.fillStyle = '#fbf0d6'; fitText(x, t({ fridge: 'ساردەمەنی', bakery: 'نانەواخانە', meat: 'گۆشتی حەڵاڵ', produce: 'میوە و سەوزە', oven: 'نانی گەرم', wear: 'جلی کوردی', paper: 'قورتاسییە', toys: 'یاریی منداڵان' , tech: 'مۆبایل و کارەبا', libr: 'کتێبخانەی ئیسلامی', scent: 'عەتر و بخوور' }[f.kind]), 512, 54, 900, 70); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.213), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.7 })); m.position.set(0, { fridge: 2.19, bakery: 2.2, meat: 0.19, produce: 0.3, oven: 1.72, wear: 2.31, paper: 2.2, toys: 2.2 }[f.kind], { fridge: 0.322, bakery: 0.228, meat: 0.432, produce: 0.428, oven: -0.43, wear: 0.3, paper: 0.228, toys: 0.228 }[f.kind]); g.add(m); }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(F.w + 0.6, F.d + 0.6).rotateX(-Math.PI / 2), blobMat()); sh.position.y = 0.009; g.add(sh);
   g.position.set(f.x, 0, f.z); g.rotation.y = f.r * Math.PI / 2; (f.fl ? W.F2 : store).add(g); g.updateWorldMatrix(true, true);
   const [hx, hz] = f.r % 2 ? [F.d / 2, F.w / 2] : [F.w / 2, F.d / 2]; if (f.fl) W.upWalls.push({ x0: f.x - hx, x1: f.x + hx, z0: f.z - hz, z1: f.z + hz }); else wall(f.x - hx, f.x + hx, f.z - hz, f.z + hz);
@@ -475,7 +478,7 @@ function placeFixture(f) {
   LAYOUT[f.kind].forEach((L, i) => {
     const h = new THREE.Mesh(new THREE.BoxGeometry(L.sw, L.sh, L.sd + 0.06), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(L.x, L.y + L.sh / 2 - 0.05, L.z - L.sd / 2 + 0.05); g.add(h); h.updateMatrixWorld();
     const s = { slot: f.slots[i], kind: f.kind, L, matrix: g.matrixWorld.clone(), hit: h, front: g.localToWorld(new THREE.Vector3(L.x, 0, F.d / 2 + 0.6)), face: f.r * Math.PI / 2, rec, fl: f.fl ? 1 : 0 };
-    h.userData = { type: 'slot', ref: s }; (f.fl ? W.upHits : W.hits).push(h); W.slots.push(s); rec.slots.push(s);
+    h.userData = { type: 'slot', ref: s }; if (f.fl) { upSlots.add(s.slot); upKinds.add(f.kind); } (f.fl ? W.upHits : W.hits).push(h); W.slots.push(s); rec.slots.push(s);
   });
 }
 W.syncBroken = () => { for (const r of W.fix) r.lit?.(!!r.f.broken); };
@@ -510,12 +513,15 @@ export function slotPos(s, id, i, out) {
   const p = byId[id], [cols, rows] = p.grid, a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows, l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); out.set(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).applyMatrix4(s.matrix); return s.face;
 }
 export function refreshGoods() {
+  const ST = S.up?.gate && W.secTag; if (ST) ST.count = 0;
   for (const k in goods) goods[k].items.count = goods[k].tags.count = 0;
   for (const s of W.upOn && W.me?.fl === 1 ? [...W.slots].sort((a, b) => b.fl - a.fl) : W.slots) {
     const { id, n } = s.slot; if (!id || (s.fl && !W.upOn) || (!s.fl && W.downOff)) continue; const p = byId[id], [cols, rows] = p.grid, G = goods[id], a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows;
     if (G.tags.count < 60) { M.makeTranslation(L.x, L.y - (s.kind === 'counter' ? 0.035 : 0.082), L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); if (s.kind === 'counter') M.multiply(new THREE.Matrix4().makeScale(0.75, 0.6, 1)); G.tags.setMatrixAt(G.tags.count++, M); }
+    if (ST && ST.count < 1200 && n && s.kind !== 'produce' && s.kind !== 'bakery') { M.makeTranslation(L.x - (cols - 1) / 2 * sx + a.w * 0.24, L.y + a.layer * 0.3, L.z + 0.012).premultiply(s.matrix); ST.setMatrixAt(ST.count++, M); }
     for (let i = 0; i < n - (s.air || 0) && G.items.count < 420; i++) { const l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); G.items.setMatrixAt(G.items.count++, M); }
   }
+  if (W.secTag) { W.secTag.visible = !!W.secTag.count && tagsOn; W.secTag.instanceMatrix.needsUpdate = true; }
   for (const k in goods) for (const m of [goods[k].items, goods[k].tags]) { m.visible = (m === goods[k].tags ? tagsOn : goodsOn) && m.count > 0; m.instanceMatrix.needsUpdate = true; }
 }
 export function refreshBoxes() {
@@ -546,7 +552,7 @@ function logoImg() { if (!S.logo) return logo = null; if (logo?.src === S.logo) 
 export function drawScreen() { const g = screenCtx; g.fillStyle = '#f7eed9'; g.fillRect(0, 0, 512, 308); g.fillStyle = '#1c2230'; g.fillRect(0, 0, 512, 60); g.fillStyle = '#e0a83a'; fitText(g, t('دەفتەری دووکان'), 256, 32, 460, 38); g.fillStyle = '#1c2230'; ['کڕین', 'نرخ', 'گەورەکردن', 'ڕاپۆرت'].forEach((s, i) => { const x = i % 2 ? 134 : 378, y = 124 + Math.floor(i / 2) * 104; g.fillStyle = ['#a3242f', '#1f6f6b', '#8a5a24', '#2f4a7a'][i]; g.fillRect(x - 112, y - 42, 224, 84); g.fillStyle = '#fff6e0'; fitText(g, t(s), x, y, 196, 42); }); screenTex.needsUpdate = true; }
 export function animateStore(dt, near, tm) {
   tickInterior();
-  W.door.open += ((near ? 1 : 0) - W.door.open) * Math.min(1, dt * 5); if (W.glass) { leafL.position.x = -3 - W.door.open * 0.93; leafR.position.x = -1 + W.door.open * 0.93; } else { leafL.rotation.y = W.door.open * 1.75; leafR.rotation.y = -W.door.open * 1.75; }
+  W.door.open += ((near && !W.locked ? 1 : 0) - W.door.open) * Math.min(1, dt * 5); if (W.glass) { leafL.position.x = -3 - W.door.open * 0.93; leafR.position.x = -1 + W.door.open * 0.93; } else { leafL.rotation.y = W.door.open * 1.75; leafR.rotation.y = -W.door.open * 1.75; }
   const p = flag.geometry.attributes.position, b = flag.geometry.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], u = (1.75 - x) / 1.75; p.setZ(i, Math.sin(x * 4.2 + tm * 3.6) * 0.09 * u + Math.sin(x * 2 + tm * 2.1) * 0.05 * u); p.setY(i, b[i * 3 + 1] - u * u * 0.08); } p.needsUpdate = true;
 }
 /** سێبەر: ٠ نییە، ١ ناوەند، ٢ ورد */
@@ -554,5 +560,5 @@ export function setShadows(q) { hemi.userData.lite = !lite() ? 1 : q ? 2.75 : 1.
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
 /** کاڵای سەر ڕەفەکان لە دوورەوە نابینرێن، بۆیە ناکێشرێن */
-let goodsOn = true, tagsOn = true; export const seeGoods = (on, tags = on) => { if (on === goodsOn && tags === tagsOn) return; goodsOn = on; tagsOn = tags; for (const k in goods) { goods[k].items.visible = on && goods[k].items.count > 0; goods[k].tags.visible = tags && goods[k].tags.count > 0; } };
+let goodsOn = true, tagsOn = true; export const seeGoods = (on, tags = on) => { if (on === goodsOn && tags === tagsOn) return; goodsOn = on; tagsOn = tags; if (W.secTag) W.secTag.visible = tags && W.secTag.count > 0; for (const k in goods) { goods[k].items.visible = on && goods[k].items.count > 0; goods[k].tags.visible = tags && goods[k].tags.count > 0; } };
 export const seeStore = on => { if (store && store.visible !== on) store.visible = on; };

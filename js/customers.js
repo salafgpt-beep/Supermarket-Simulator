@@ -15,7 +15,7 @@ import { sfx, voice, later, hears, talkingNow } from './audio.js';
 import { line } from './lines.js';
 import { TAKE, takeCart, giveCart, carry, unload, tickCart, clearCarts } from './carts.js';
 import { pull } from './goals.js';
-import { lane2, till2, laneSpot, laneFace, tickTill, resetTill, driveIn, driveOut, exitTo, clearLot, tickLot, up } from './upgrade.js';
+import { lanes, laneOn, openLanes, laneSpot, laneFace, tickTill, resetTill, driveIn, driveOut, exitTo, clearLot, tickLot, up } from './upgrade.js';
 import { ui } from './ui.js';
 import { whiteNews } from './plus.js';
 import { tier } from './look.js';
@@ -132,13 +132,19 @@ const LINE = [[1.85, -1.8], [1.85, -3.4], [-3.4, -3.4], [-3.4, -2]], room = c =>
 function onLine(d) { for (let i = 1; i < LINE.length; i++) { const [ax, az] = LINE[i - 1], [bx, bz] = LINE[i], l = Math.hypot(bx - ax, bz - az); if (d <= l || i === LINE.length - 1) { const k = Math.min(1, d / l); return [ax + (bx - ax) * k, az + (bz - az) * k, Math.atan2(ax - bx, az - bz)]; } d -= l; } }
 /** نیشانەی پێ لەسەر زەوی */
 export const FEET = [0, 1, 2, 3, 4].map(i => { const p = onLine(i * 0.95); if (!i) p[2] = Math.PI / 2; return p; });
-function joinQueue(c) { if (till2() && lane2.length < Math.min(4, queue.length + (S.staff.cashier ? 0 : 1))) { c.state = 'queue'; c.lane = 2; lane2.push(c); c.spot = -1; return alignLane(); } c.state = 'queue'; queue.push(c); c.spot = -1; alignQueue(); }
-function alignLane() { lane2.forEach((c, i) => { if (c.spot === i) return; c.spot = i; c.ready = false; go(c, laneSpot(i), () => { c.ready = true; c.face = laneFace(i); }); }); }
+/** هەر قاتێک پارەی خۆی: کڕیار لەو قاتە پارە دەدات کە دوا کاڵای لێ هەڵگرتووە؛ ئەگەر لەوێ کاشێر نەبوو، دادەبەزێت */
+function joinQueue(c) {
+  const best = L => L.sort((a, b) => lanes[a].line.length - lanes[b].line.length)[0], up = c.y > 2 ? best(openLanes(1)) : null, dn = best(openLanes(0)), k = up || (dn && lanes[dn].line.length < Math.min(4, queue.length + (S.staff.cashier ? 0 : 1)) ? dn : null);
+  c.state = 'queue'; c.spot = -1; if (k) { c.lane = k; lanes[k].line.push(c); return alignLane(k); } c.lane = 0; queue.push(c); alignQueue();
+}
+function alignLane(k) { lanes[k].line.forEach((c, i) => { if (c.spot === i) return; c.spot = i; c.ready = false; go(c, laneSpot(i, k), () => { c.ready = true; c.face = laneFace(i, k); }); }); }
+/** ئەگەر کاشێرێک ڕۆیشت، کڕیارەکانی دەچنە ڕیزێکی تر */
+function freeLanes(all) { for (const k in lanes) if (lanes[k].line.length) { if (!laneOn(k)) lanes[k].line.splice(0).forEach(joinQueue); else if (all) alignLane(k); } }
 function alignQueue() {
   let d = 0; queue.forEach((c, i) => { if (i && c.cart) d += 0.42; const p = onLine(d), at = Math.round(d * 100); d += room(c); if (c.spot === i && c.at === at) return; c.spot = i; c.at = at; c.ready = false; go(c, p, () => { c.ready = true; c.face = i ? p[2] : Math.PI / 2; }); });
 }
 export function leave(c, happy) {
-  if (!happy) unload(c); { const j = lane2.indexOf(c); if (j >= 0) { lane2.splice(j, 1); alignLane(); } } const i = queue.indexOf(c); if (i >= 0) { queue.splice(i, 1); alignQueue(); }
+  if (!happy) unload(c); for (const k in lanes) { const j = lanes[k].line.indexOf(c); if (j >= 0) { lanes[k].line.splice(j, 1); if (laneOn(k)) alignLane(k); } } const i = queue.indexOf(c); if (i >= 0) { queue.splice(i, 1); alignQueue(); }
   c.state = 'leaving'; if (happy && c.nb) friend(c.nb, c.items); if (!happy) S.today.left++; const out = pick([-15, 15]), z = rand(3.3, 4);
   go(c, [-2, -0.7], () => { if (c.quiet) { if (c.bye) voice({ id: c.byeV }, '', false, false, { show: d => say(c, c.bye, Math.max(2.6, d + 0.4)) }); } else c.kind === 'elders' && happy && Math.random() < 0.6 ? talk(c, 'elderbye', 2.6) : salam(c); const end = () => { c.gone = true; if (c.car !== undefined) driveOut(c.car); }, way = c.car !== undefined ? exitTo(c.car) : [[out, z]]; if (!c.cart) { c.path = [[-2, 0.4], [-2, 1.6], [-2 + rand(-0.4, 0.4), z], ...way]; c.then = end; return; } c.path = [[-2, 0.4], [-2, 1.7], TAKE]; c.then = () => { giveCart(c); sfx.box(); c.path = [[TAKE[0], z], ...way]; c.then = end; }; });
 }
@@ -150,18 +156,19 @@ let timer = 1.5;
 export function updateCustomers(dt, serving, paused) {
   const st = STAGES[S.stage]; if (!paused) timer -= dt;
   if (S.open && !paused) whiteNews(); if (S.open && !paused && timer < 0) {
-    if (customers.filter(c => c.state !== 'leaving').length < st.max + (till2() ? 2 : 0) + (isWhite() ? (tier() ? 9 : 5) : 0) && !(up('park') && Math.random() < 0.34 && driveIn(spawn))) spawn();
+    if (customers.filter(c => c.state !== 'leaving').length < st.max + (openLanes(0).length + openLanes(1).length) * 2 + (isWhite() ? (tier() ? 9 : 5) : 0) && !(up('park') && Math.random() < 0.34 && driveIn(spawn))) spawn();
     const f = feast(), h = S.time / 60, rush = f === 'ramadan' ? (h > 15 && h < 18.3 ? 0.55 : 1.35) : f ? 0.6 : isFriday() && h < 13 ? 1.4 : 1, wx = { rain: 1.2, snow: 1.35 }[S.weather] || 1;
     timer = (isWhite() ? 0.28 : WHITE ? 0.7 : 1) * rand(0.7, 1.3) * 10.5 * rush * wx * (S.rival ? 1.1 : 1) / (flow() * pull() * (up('park') ? 1.1 : 1) * (1 + S.stage * 0.42 + level() * 0.04));
   }
-  if (!paused) tickTill(dt, leave); tickLot(dt); let near = false;
+  if (!paused) { freeLanes(); tickTill(dt, leave); } tickLot(dt); let near = false;
   for (let i = customers.length - 1; i >= 0; i--) {
     const c = customers[i], { o } = c;
     if (c.bubble && (c.bubbleT -= dt * (c.path?.length && !(c.eye > 0) ? 3 : 1)) <= 0) hush(c);
-    let moving = false;
-    if (c.eye > 0) c.eye -= dt; else if (c.path?.length) {
+    let moving = false; const shut = W.locked && c !== W.locked && c.path?.length && Math.abs(c.x + 2) < 1.4 && Math.abs(c.z) < 2.2;      // دەرگاکە داخراوە: چاوەڕێ دەکات
+    if (c.eye > 0) c.eye -= dt; else if (shut) { /* */ } else if (c.path?.length) {
       const [tx, tz] = c.path[0], dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), step = c.speed * dt;
-      const ty = c.path[0][2]; if (d <= step) { c.x = tx; c.z = tz; if (ty !== undefined) { c.y = ty; c.fl = ty > 1 ? 1 : 0; } c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(c); } }
+      const ty = c.path[0][2]; if (ty === undefined && c.y && !(W.stair && c.x > W.stair.x0 - 0.3 && c.z < W.stair.zf + 0.4 && c.z > W.stair.zt - 0.3)) { const H = W.stair?.y || 0, u = c.y > H / 2 ? H : 0; c.y = u; c.fl = u ? 1 : 0; }      // ناکەوێتە ناوەڕاستی هەوا
+      if (d <= step) { c.x = tx; c.z = tz; if (ty !== undefined) { c.y = ty; c.fl = ty > 1 ? 1 : 0; } c.path.shift(); if (!c.path.length) { const f = c.then; c.then = null; f?.(c); } }
       else { if (ty !== undefined) c.y = (c.y || 0) + (ty - (c.y || 0)) * step / d; c.x += dx / d * step; c.z += dz / d * step; c.face = Math.atan2(dx, dz); moving = true; soil(c, step); }
     } else if (c.wait > 0 && (c.wait -= dt) <= 0) { const f = c.then; c.then = null; f?.(c); }
     if (c.state === 'queue' && !paused && c !== serving && !c.pay) { const b = c.patience; if ((c.patience -= dt * calm()) < 0) giveUp(c); else if (b >= 55 && c.patience < 55) talk(c, 'queue'); }
@@ -196,5 +203,5 @@ function soil(c, step) {
 export function clearCustomers() { resetTill(); clearLot(); clearCarts(customers); for (const c of customers) { W.scene.remove(c.o.g); c.mates?.forEach(m => W.scene.remove(m.o.g)); } customers.length = queue.length = 0; }
 /** کاتێک ڕەفەکان دەجووڵێن، ڕێگاکان سەرلەنوێ دەدۆزرێنەوە */
 export function reroute() { for (const c of customers) { const s = W.stair; if (c.y && (!s || (c.y > 0.05 && c.y < s.y - 0.05))) { c.fl = s && c.y > 2.3 ? 1 : 0; c.y = c.fl ? s.y : 0; if (s) { c.x = s.x; c.z = c.fl ? s.zt - 0.45 : s.zf + 0.35; } } }
-  for (const c of customers) if (c.state === 'shopping') { c.path = []; c.wait = 0.2; c.then = nextWish; } else if (c.state === 'queue' && c.spot >= 0) { c.spot = -1; } alignQueue(); if (lane2.length) till2() ? alignLane() : lane2.splice(0).forEach(c => { c.lane = 0; joinQueue(c); }); }
+  for (const c of customers) if (c.state === 'shopping') { c.path = []; c.wait = 0.2; c.then = nextWish; } else if (c.state === 'queue' && c.spot >= 0) { c.spot = -1; } alignQueue(); freeLanes(1); }
 export const inHands = () => customers.flatMap(c => c.items.flatMap(i => Array(i.n).fill(i.id)));

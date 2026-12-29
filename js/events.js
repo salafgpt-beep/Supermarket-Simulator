@@ -1,5 +1,6 @@
 // ───────── ڕووداوەکان: تاقیکردنەوەی ئەمانەت، میوانە تایبەتەکان و ڕووداوە کتوپڕەکان ─────────
 // هەر ڕووداوێک لە لیستی POOLدایە. بۆ زیادکردنی ڕووداوێکی نوێ تەنها دێڕێک لەوێ زیاد بکە.
+import { gateOn, alarm, unlock, honest, halt, release } from './gate.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { STAFF, PAY_RAISE, PAY_DAYS, byId, FIXTURES, GOUGE, iqd, num, pick, rand, r250 } from './data.js';
 import { racks, S, seeded, crewOf, owed, present, unlocked, onShelf, inBoxes, consume, priceNow, avgCost, level, fasting, save } from './state.js';
@@ -124,6 +125,8 @@ export function updateEvents(dt, free) {
 }
 /** ڕێنمایی لە سەرەوەی شاشە و تیرەکە */
 export function eventHint() {
+  if (act?.key === 'beep') return act.c ? { x: 'زەنگەکە لێیدا. بڕۆ لای کڕیارەکە و بە جوانی قسەی لەگەڵ بکە', at: { x: act.c.x, z: act.c.z, y: 2.15 } } : null;
+  if (act?.key === 'thief' && act.trap) return { x: 'دزەکە لای دەروازەکە گیراوە. بڕۆ لای', at: { x: act.c.x, z: act.c.z, y: 2.15 } };
   if (act?.key === 'thief' && act.run) return { x: 'دزەکە ڕادەکات! پێی بگە!', at: { x: act.c.x, z: act.c.z, y: 2.15 } };
   if (act?.key === 'thief' && E().camera) return { x: 'کامێرا: ئەو پیاوە جێی گومانە. چاوت لێی بێت.', at: { x: act.c.x, z: act.c.z, y: 2.15 } };
   if (act?.key === 'wallet') return { x: 'شتێک لەسەر زەوی کەوتووە. سەیرێکی بکە.', at: { x: act.o.position.x, z: act.o.position.z, y: 0.7 } };
@@ -229,19 +232,36 @@ function thief() {
     c.then = () => {
       act.run = true; c.speed = 2.35; c.o.bag.visible = true; sfx.no(); speak(VO.thief); ui.toast(t('دزێک! بیگرن!'), 'bad'); say(c, '!', 6); if (hooks.mode() === 'cashier') hooks.stand();
       const p = findPath([c.x, c.z], [-2, -0.7]) || [[-2, -0.7]]; c.path = [...p, [-2, 1.6], [-2, 3.6], [-15, 3.8]]; c.then = () => { c.gone = true; escaped(); };
+      if (gateOn()) { c.path = p; c.then = trap; return; }
       if (present('guard')) act.guard = crewOf('guard').trait === 'sharp' ? 0.35 : 1.1;
     };
   } });
 }
+/** دەروازەکە زەنگ لێدەدات و دەرگاکە دادەخرێت: دزەکە ناتوانێت بڕوات */
+function trap() { const { c } = act; act.trap = 60; c.x = -2; c.z = -0.95; c.face = Math.PI; alarm(c); ui.toast(t(present('guard') ? 'زەنگی دەروازەکە لێیدا و دەرگاکە داخرا! پاسەوانەکە دەیگرێت.' : 'زەنگی دەروازەکە لێیدا و دەرگاکە داخرا! دزەکە گیراوە، بڕۆ لای.'), 'bad'); if (present('guard')) act.guard = 2.2; }
+/** زەنگی هەڵە: کەسێکی بێتاوان. تاقیکردنەوەی ئەمانەت و زمان */
+function falseAlarm() {
+  act = { key: 'beep', T: 90, tick: dt => {
+    if (!act.c) { if ((act.T -= dt) < 0) return end(); const c = honest(); if (!c) return; act.c = c; halt(c); c.face = Math.atan2(me.x - c.x, me.z - c.z); act.T = 28; alarm(c, 4); say(c, '!', 4); ui.toast(t('زەنگی دەروازەکە لێیدا! بڕۆ لای کڕیارەکە.'), 'bad'); return; }
+    const c = act.c, over = () => { release(c); act = null; save(); }; if (!customers.includes(c)) { act = null; return; }
+    if (Math.hypot(c.x - me.x, c.z - me.z) < 2.3 && hooks.mode() === 'play') { act.tick = null; scene({ who: 'کڕیارەکە', text: 'زەنگەکە لێیدا و خەڵکەکە سەیری دەکەن. ڕووی سوور بووەتەوە و دەڵێت: پارەم داوە، ئەمە پسوولەکەیە.', opts: [
+      ['ببورە، هەڵەی ئامێرەکەیە نەک هی تۆ', () => ({ text: 'نیشانەکەت لە کاڵاکە کردەوە. بزەیەکی هاتێ و وتی: خوا ڕزقت زیاد بکات، ئابڕووت پاراستم.', d: fx(0, 4, 4, 'بەڕێزەوە داوای لێبوردنت لە کڕیارێک کرد') })],
+      ['پسوولەکەت پیشان بدە، دڵنیا دەبمەوە', () => ({ text: 'پسوولەکە ڕاستە. نیشانەیەک لەسەر کاڵاکە مابووەوە. داوای لێبوردنت کرد.', d: fx(0, 1, 0) })],
+      ['دزیت کردووە! جانتاکەت بکەرەوە!', () => ({ text: 'جانتاکەی کردەوە و هەموو شتێک پارەی درابوو. بە دڵشکاوی ڕۆیشت، و خەڵکەکە سەریان سوڕما.', d: fx(0, -8, -5, 'کەسێکی بێتاوانت بە دز ناوبرد') })],
+    ], then: over }); return; }
+    if ((act.T -= dt) < 0) { if (present('guard')) { ui.toast(t('پاسەوانەکە پسوولەکەی بینی و داوای لێبوردنی لێ کرد.'), 'good'); amana(1); } else { ui.toast(t('کڕیارەکە چاوەڕێی کرد و بە شەرمەوە ڕۆیشت. کەس داوای لێبوردنی لێ نەکرد.'), 'bad'); amana(-1); } over(); }
+  } };
+}
 function chase(dt) {
   const { c } = act; if (!act.run) return;
+  if (act.trap && (act.trap -= dt) < 0) { const L = act.loot; act.run = false; giveBack(L); unlock(); ui.toast(t('دزەکە کاڵاکانی دانا و دەرگاکەت بۆ کردەوە.'), 'good'); c.path = []; c.then = null; c.wait = 0; c.state = 'guest'; c.o.bag.visible = false; return end(); }
   if (act.guard && (act.guard -= dt) <= 0) { act.guard = 0; return caught(true); }
   if (Math.hypot(c.x - me.x, c.z - me.z) < 1.35 && hooks.mode() === 'play') caught(false); else if (c.x < -9) { c.gone = true; escaped(); }
 }
 function escaped() { if (!act?.loot) return; const { id, n } = act.loot; act = null; ui.toast(t('دزەکە {n} {x}ی برد. کامێرا یان پاسەوان یارمەتیت دەدات.', { n: num(n), x: t(byId[id].name) }), 'bad'); S.today.event = (S.today.event || 0) - avgCost(id) * n; amana(-1); save(); }
 function giveBack({ id, n }) { S.boxes.push({ id, n, exp: S.day + 2, x: -0.6, z: -1.5, y: 0, r: 0.3 }); refreshBoxes(); }
 function caught(guard) {
-  const { c, loot } = act; act.run = false; act.tick = null; c.path = []; c.then = null; c.wait = 0; c.state = 'guest'; c.o.bag.visible = false; c.face = Math.atan2(me.x - c.x, me.z - c.z); sfx.box();
+  const { c, loot } = act; unlock(); act.run = false; act.tick = null; c.path = []; c.then = null; c.wait = 0; c.state = 'guest'; c.o.bag.visible = false; c.face = Math.atan2(me.x - c.x, me.z - c.z); sfx.box();
   const done = () => end(), pay = priceNow(loot.id) * loot.n;
   scene({ who: guard ? 'پاسەوانەکە دزەکەی گرت' : 'دزەکەت گرت!', text: t('پیاوەکە دەلەرزێت. {n} {x}ی لەژێر کراسەکەیدا شاردبووەوە.', { n: num(loot.n), x: t(byId[loot.id].name) }), opts: [
     ['لێی دەپرسم: بۆچی؟', () => ({ stay: 1, ...ask() })],
@@ -449,7 +469,7 @@ const POOL = {
   staffer: { w: 3, cool: 3, ok: () => STAFFERS.some(k => S.staff[k]) && S.day > 3, go: staffer },
   cat: { w: 2, cool: 2, ok: () => !E().pet, go: catVisit }, wallet: { w: 3, cool: 5, ok: () => !E().wallet, go: wallet }, owner: { go: owner },
   lender: { w: 2, cool: 8, ok: () => !E().riba, go: lender }, repent: { go: repent }, bribe: { w: 2, cool: 7, go: bribe }, trader: { w: 3, cool: 5, ok: () => !E().fake && brands().length, go: trader }, complaint: { go: complaint },
-  thief: { w: 3, cool: 3, go: thief }, thanks: { go: thanks }, forged: { w: 3, cool: 2, go: () => { forge.next = true; ui.toast(t('دەڵێن پارەی ساختە لە بازاڕدایە. پارەی کڕیار بپشکنە.'), 'bad'); } },
+  beep: { w: 2.2, cool: 4, ok: () => gateOn(), go: falseAlarm }, thief: { w: 3, cool: 3, go: thief }, thanks: { go: thanks }, forged: { w: 3, cool: 2, go: () => { forge.next = true; ui.toast(t('دەڵێن پارەی ساختە لە بازاڕدایە. پارەی کڕیار بپشکنە.'), 'bad'); } },
   power: { w: 2, cool: 5, ok: () => !power, go: powerCut }, flood: { w: 2, cool: 6, ok: () => !['hot', 'snow'].includes(S.weather), go: flood }, fire: { w: 1.5, cool: 12, go: fireNext },
   wedding: { w: 2, cool: 8, ok: () => !E().wedding && level() >= 3, go: wedding }, weddingEnd: { go: weddingEnd },
   tourist: { w: 3, cool: 4, ok: () => guessable().length > 0, go: tourist }, hajji: { w: 1.5, cool: 10, go: hajji }, tuber: { w: 1.5, cool: 9, ok: () => level() >= 2, go: tuber }, inspector: { w: 2, cool: 6, go: inspector }, odd: { w: 4, cool: 1, go: odd },
@@ -466,7 +486,7 @@ export function eventMorning() {
   if (e.hype >= S.day) out.push(t('خەڵک باسی دووکانەکەت دەکەن، ئەمڕۆ کڕیار زیاترە.')); if (e.wedding) { e.wedding = null; amana(-10, 'بەڵێنی زەماوەندەکەت نەبردە سەر'); bad(t('داواکاریی زەماوەندەکەت لەبیر چوو. باوکی زاوا زۆر دڵگران بوو.')); }
   return out;
 }
-export function clearEvents() { kept = null; if (act?.o) act.o.userData.off(); act = null; power = null; W.dark = 0; mini = null; ui.mini(false); if (cat && !E().pet) dropCat(); if (fire) { W.scene.remove(fire.g); fire = null; } }
+export function clearEvents() { unlock(); kept = null; if (act?.o) act.o.userData.off(); act = null; power = null; W.dark = 0; mini = null; ui.mini(false); if (cat && !E().pet) dropCat(); if (fire) { W.scene.remove(fire.g); fire = null; } }
 
 // ───────── لەدەستدانی دووکان، و هاوکاریی دراوسێکان ─────────
 export function helpOffer(next) {
