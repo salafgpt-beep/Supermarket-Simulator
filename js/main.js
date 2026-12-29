@@ -38,6 +38,7 @@ import { visit } from './places.js';
 import { toolUse, toolLabel, tickTools, setToolHooks, flyGoods, handPos, trash, tr, putTrolley, releaseTrolley, working, FULL } from './tools.js';
 import { leaveUp, floorHits, linkLabel, climbTo, tickRamps } from './floors.js';
 import { OUT } from './home.js';
+import { tickJumua, noWork } from './jumua.js';
 import { parkedLabel } from './garage.js';
 import { tickGate } from './gate.js';
 import { pressLift, liftLabel, putPallet, palLabel, deskUp, palMenu, tickUp, hideDown } from './upgrade.js';
@@ -105,6 +106,7 @@ function act(p) {
   if (mode === 'play') { if (me.ride) return p ? null : rideAct(); holdT = 0.32; const u = aimAt(p); if (u || !p || S.tap === 0) return use(u); ray.far = 60; if (ray.ray.direction.y < -0.02 && ray.ray.intersectPlane(floor, hitP) && Math.hypot(hitP.x - me.x, hitP.z - me.z) < 26) walkTo(hitP.x, hitP.z); }
 }
 function use(u) {
+  if (W.jum === 2 && u && !['stairs', 'lift', 'liftd', 'door', 'mat', 'waqf', 'ride', 'bike', 'truck', 'gcar', 'jar', 'bed'].includes(u.type) && noWork()) return;
   if (u?.type === 'stairs') { if (tr.on) releaseTrolley(); if (hand) dropBox(); return climbTo(u.ref, x => ui.toast(t(x))); } if (u?.type === 'lift') { if (tr.on) releaseTrolley(); return pressLift(u.ref); } if (u?.type === 'liftd') return ui.toast(liftLabel(u)); if (u?.type === 'desk2') return deskUp(); if (u?.type === 'pallet') { if (hand && !hand.parcel) { if (putPallet(u.ref, hand)) setHand(null); } else if (!hand) palMenu(u.ref); return; }
   if (placing()) return decoBtn('ok'); if (u?.type === 'deco') return hand ? null : touchDeco(u.ref);
   if (u?.type === 'lib') return libUse(); if (u?.type === 'gcar') { if (hand) dropBox(); S.car = u.ref; syncRides(); save(); mount('car'); return; } if (u?.type === 'gfix') { if (!S.cars?.length) return ui.toast(t('هێشتا هیچ سەیارەیەکت نییە')); paused = true; return plus.fixMenu(); } if (u?.type === 'ride') { if (tr.on) releaseTrolley(); if (hand) dropBox(); mount(u.ref); return; } if (u?.type === 'bike' && !hand && !tr.on) return mount('moto');
@@ -138,7 +140,7 @@ function takeBack() {
 }
 function enterCashier() { setMode('cashier'); ui.checkout(); }
 function exitCashier() { setMode('play'); Object.assign(me, { x: 4.1, z: -2.6, yaw: Math.PI / 2, pitch: -0.1 }); relock(); }
-function openPC(tab) { if (mode === 'title' || mode === 'pray' || mode === 'edit' || (paused && $('pc').hidden)) return; paused = true; unlock(); ui.pc(true, tab); }
+function openPC(tab) { if (mode === 'title' || mode === 'pray' || mode === 'edit' || (paused && $('pc').hidden)) return; if (noWork()) return; paused = true; unlock(); ui.pc(true, tab); }
 function showMap() { if (paused || mode !== 'play' || pr.on) return; paused = true; unlock(); openMap(() => { paused = false; relock(); }); }
 function openMobile() { if (PH.phoneOpen()) return PH.closePhone(); if (mode === 'title' || mode === 'pray' || mode === 'edit' || paused || pr.on) return; paused = true; unlock(); sfx.tap(); PH.openPhone(); }
 function closePC() { paused = false; ui.pc(false); relock(); }
@@ -265,7 +267,7 @@ export function tick(dt, twice) {
     tickStudio(dt); updateDoors(dt, [...movers(), ...branchMovers(), porter(), ...kids], me); const at = { x: camera.position.x, z: camera.position.z }; tickLights(dt); carD = updateCars(dt, at.x, at.z); updateWeather(dt, T); updateHome(dt, at, false); updateTown(dt, at, true); wheelUI(mode === 'play' && !!me.ride && !paused); tickRide(dt); tickDistrict(dt, { x: at.x, z: at.z, cam: 1 }); from(inShop(at), () => { updateCustomers(dt, null, true); updateStaff(dt, false); }); updateBody(dt, mode, !!hand); animateStore(dt, Math.abs(at.x + 2) < 1.8 && Math.abs(at.z) < 2.6, T); handMesh.position.y = -9; showArrow(null, T); showHighlight(null);
     if ((uiT -= dt) < 0) { uiT = 0.1; setDaylight(studioTime(), T); ambience(0.1, { outside: at.z > 0 ? 1 : 0.2, night, fridge: 0, car: carD }); } return;
   }
-  W.walker = mode === 'play' ? me : null; if (!twice) tickWorship(dt); updateDoors(dt, [...movers(), ...branchMovers(), porter(), ...kids], me); life.tickLife(dt); updateHome(dt, me, !$('modal').hidden); updateTown(dt, me, true);
+  W.walker = mode === 'play' ? me : null; if (!twice) { tickWorship(dt); if (mode !== 'title') tickJumua(dt); } updateDoors(dt, [...movers(), ...branchMovers(), porter(), ...kids], me); life.tickLife(dt); updateHome(dt, me, !$('modal').hidden); updateTown(dt, me, true);
   tickLights(dt); carD = updateCars(paused ? 0 : dt, me.x, me.z); updateWeather(dt, T); let near = mode === 'title' ? false : Math.abs(me.x + 2) < 1.5 && Math.abs(me.z) < 1.7;
   if (mode !== 'title' && mode !== 'edit' && !paused) {
     if (S.open && !pr.on) { S.time += dt * (WHITE ? WHITE_PACE : pace(S.time) * (WEEK ? 1 : S.dayLen || 1)); if (!WHITE) { needs(dt); checkPrayer(); } if (collectT > 0 && (collectT -= dt) <= 0) { S.visited = yearOf(); spawnCollector(() => ui.collector()); } if (S.time >= CLOSE_MIN) { S.time = CLOSE_MIN; S.open = false; sfx.door(); ui.toast(t('کاتژمێر ١٠ی شەوە، دووکان داخرا.')); if (mode === 'cashier') ui.checkout(); } }

@@ -19,7 +19,7 @@ export function tickDelivery(dt) {
   let own = 0; for (let i = S.pending.length - 1; i >= 0; i--) { const b = S.pending[i]; if (b.t > 0) b.t -= dt; if (b.own && b.t <= 0) { put(b); own++; } } if (own) arrived(own);
   const wait = S.pending.filter(b => !b.own), due = wait.filter(b => b.t <= 0);
   if (!D) {
-    if (!wait.some(b => b.t < 4) || W.bulk) return;
+    if (!wait.some(b => b.t < 4) || W.bulk || W.jum) return;
     if (!truck) { truck = lorry('#c9402f'); man = person('courier'); box = mesh(A.boxGeo, A.boxMat.rice); box.userData.keep = true; box.position.set(0, 0.92, 0.36); box.scale.setScalar(0.85); man.g.add(box); W.scene.add(truck, man.g); }
     truck.visible = true; man.g.visible = false; D = { phase: 'in', tx: W.room.cx + 38, v: 15, n: 0, man: false, T: 0 }; ui.toast(t('بارهەڵگرەکە بەڕێوەیە')); sfx.truck();
   }

@@ -52,8 +52,8 @@ export function buildRival() {
 }
 function drawTags() { const k = [S.day, S.lang, S.rival?.id].join(); if (k === tagKey) return; tagKey = k; const g = tagC.getContext('2d'); L.forEach((id, i) => { const x = (i % 4) * 256, y = Math.floor(i / 4) * 96, off = S.rival?.id === id; g.fillStyle = '#fffdf4'; g.fillRect(x, y, 256, 96); g.fillStyle = off ? '#d8402f' : '#33567f'; g.fillRect(x, y + 42, 256, 54); g.fillStyle = '#1c2230'; fitText(g, t(byId[id].name), x + 128, y + 23, 236, 32); g.fillStyle = '#ffffff'; fitText(g, num(rivalPrice(id)), x + 128, y + 71, 220, 46); }); tagT.needsUpdate = true; }
 export function tickRival(dt, me) {
-  if (!G) return; const d = Math.hypot(me.x - CX, me.z - Z0 - 3), near = d < 17 && me.z > -2.5; inn.visible = near; for (const h of own) if (!W.things.includes(h)) W.things.push(h); for (const f of folk) f.o.g.visible = near; if (!near) return; drawTags();
-  const go = Math.abs(me.x - wx(-2)) < 1.8 && Math.abs(me.z - Z0) < 2.6 ? 1 : 0, o0 = open; open += (go - open) * Math.min(1, dt * 5); if (go && o0 < 0.05 && open >= 0.02) sfx.door(); for (const [g, s] of leaves) g.position.x = (s > 0 ? -3 : -1) - s * open * 0.93;
+  if (!G) return; const d = Math.hypot(me.x - CX, me.z - Z0 - 3), near = d < 17 && me.z > -2.5; inn.visible = near; for (const h of own) if (!W.things.includes(h)) W.things.push(h); for (const f of folk) f.o.g.visible = near && W.jum !== 2; if (!near) return; drawTags();
+  const go = !W.jum && Math.abs(me.x - wx(-2)) < 1.8 && Math.abs(me.z - Z0) < 2.6 ? 1 : 0, o0 = open; open += (go - open) * Math.min(1, dt * 5); if (go && o0 < 0.05 && open >= 0.02) sfx.door(); for (const [g, s] of leaves) g.position.x = (s > 0 ? -3 : -1) - s * open * 0.93;
   for (const f of folk) { let r = f.r; if (f.tp && Math.hypot(me.x - f.x, me.z - f.z) < 4) r = Math.atan2(me.x - f.x, me.z - f.z); f.a = f.a ?? r; const q = r - f.a; f.a += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 5); animate(f.o, dt, f.x, f.z, f.a, false, 1, {}); }
 }
 export const rivalLabel = u => (u.type === 'rkeeper' ? t('قسەکردن لەگەڵ حاجی نەجم') : `${t(byId[u.ref].name)}: ${iqd(rivalPrice(u.ref))}`);

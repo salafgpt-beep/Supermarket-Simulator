@@ -14,7 +14,7 @@ import { ui } from './ui.js';
 
 /** H: ئەوەی upgrade.js دەیدات: f2، stack، palAt، MAXC */
 let H = null; export const setWhole = h => { H = h; };
-export const boss = () => !!S.up?.depot && present('whole');
+export const boss = () => !!S.up?.depot && present('whole') && W.jum !== 2;
 const F2 = () => H.f2(), box1 = id => byId[id].box, sp = () => (boss() ? crewOf('whole').sp : 0);
 export const today = () => { const f = F2(); if (f.day?.day !== S.day) f.day = { day: S.day, buy: 0, spent: 0, out: 0, rev: 0, cost: 0, big: 0 }; return f.day; };
 export const BUDGETS = [0, 250000, 500000, 1000000, 2500000];
@@ -50,8 +50,8 @@ const done = r => { ui.hud(); ui.toast(`${t('بە کۆ')}: ${t(byId[r.id].name)}
 export function tickWhole(dt, g) {
   tickBig(dt); if (!S.up?.depot) return; const on = boss();
   if (on && (work -= dt) < 0) { work = rand(3, 5.5) / sp(); restock(); }
-  if (S.open && (shop -= dt) < 0) { shop = on ? rand(13, 24) / Math.max(0.8, sp()) : rand(24, 40); if (me.fl === 4 && g) { if (buyers.length < 4) serve(g); } else { const L = full(); if (L.length) done(sell(pick(L))); } }
-  if (S.open && on && !big && !deliveryAt()) { const w = today(), n = F2().pal.reduce((a, p) => a + p.n, 0); if (n >= 6 && ((w.big < 1 && S.time > 660) || (w.big < 2 && S.time > 1000)) && S.time < 1260) { w.big++; load(Math.min(8, Math.ceil(n * 0.4))); } }
+  if (S.open && !W.jum && (shop -= dt) < 0) { shop = on ? rand(13, 24) / Math.max(0.8, sp()) : rand(24, 40); if (me.fl === 4 && g) { if (buyers.length < 4) serve(g); } else { const L = full(); if (L.length) done(sell(pick(L))); } }
+  if (S.open && on && !W.jum && !big && !deliveryAt()) { const w = today(), n = F2().pal.reduce((a, p) => a + p.n, 0); if (n >= 6 && ((w.big < 1 && S.time > 660) || (w.big < 2 && S.time > 1000)) && S.time < 1260) { w.big++; load(Math.min(8, Math.ceil(n * 0.4))); } }
   if (!g || me.fl !== 4) { if (buyers.length) for (const c of buyers.splice(0)) c.o.g.removeFromParent(); return; }
   for (let i = buyers.length - 1; i >= 0; i--) { const c = buyers[i]; if (c.o.g.parent !== g) g.add(c.o.g); step(c, dt); if (c.gone) { c.o.g.removeFromParent(); buyers.splice(i, 1); } }
   if (!on) { if (man) man.o.g.visible = false; return; }

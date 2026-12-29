@@ -5,7 +5,7 @@ import { A } from './assets.js';
 import { tier } from './look.js';
 import { rand, pick } from './data.js';
 import { person, animate, lookAt } from './people.js';
-import { hit } from './world.js';
+import { hit, W } from './world.js';
 import { mopMesh } from './staff.js';
 import { me } from './player.js';
 
@@ -71,6 +71,7 @@ export const mgrAt = () => { const b = boss(); return b ? { x: X + b.x, z: b.z }
 /** بۆ دەرگاکە: کێ لە نزیکییەتی */
 export const branchMovers = () => (Math.abs(me.x - X) < 34 && S.shop2 ? L.filter(c => c.o.g.visible && Math.abs(c.z) < 2 && !c.till).map(c => ({ x: X + c.x, z: c.z })) : []);
 export function tickBranch(dt) {
+  if (W.jum === 2) { for (const c of L) if (c.o.g.visible) { c.o.g.visible = false; c.jv = 1; } return; } for (const c of L) if (c.jv) { c.jv = 0; c.o.g.visible = true; }
   if (!S.shop2 || !L.length) return; const d = Math.hypot(me.x - X, me.z + 3); if (d > (tier() === 0 ? 26 : 38)) return; step(Math.min(dt, 0.1), true); const b = boss(); if (mh) { mh.position.set(X + (b.post ? 3 : b.x), 1, b.z); mh.scale.set(b.post ? 1 : 0.42, 1, b.post ? 1 : 0.4); }
 }
 export const branchCrew = () => L;

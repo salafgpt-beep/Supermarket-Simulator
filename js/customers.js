@@ -155,9 +155,9 @@ function giveUp(c) { talk(c, 'waited'); amana(-3, 'کڕیارێک زۆر چاو�
 let timer = 1.5;
 export function updateCustomers(dt, serving, paused) {
   const st = STAGES[S.stage]; if (!paused) timer -= dt;
-  if (S.open && !paused) whiteNews(); if (S.open && !paused && timer < 0) {
+  if (S.open && !paused) whiteNews(); if (S.open && !paused && !W.jum && timer < 0) {
     if (customers.filter(c => c.state !== 'leaving').length < st.max + (openLanes(0).length + openLanes(1).length) * 2 + (isWhite() ? (tier() ? 9 : 5) : 0) && !(up('park') && Math.random() < 0.34 && driveIn(spawn))) spawn();
-    const f = feast(), h = S.time / 60, rush = f === 'ramadan' ? (h > 15 && h < 18.3 ? 0.55 : 1.35) : f ? 0.6 : isFriday() && h < 13 ? 1.4 : 1, wx = { rain: 1.2, snow: 1.35 }[S.weather] || 1;
+    const f = feast(), h = S.time / 60, rush = f === 'ramadan' ? (h > 15 && h < 18.3 ? 0.55 : 1.35) : f ? 0.6 : isFriday() && h > 12.4 && h < 14.2 ? 0.6 : 1, wx = { rain: 1.2, snow: 1.35 }[S.weather] || 1;
     timer = (isWhite() ? 0.28 : WHITE ? 0.7 : 1) * rand(0.7, 1.3) * 10.5 * rush * wx * (S.rival ? 1.1 : 1) / (flow() * pull() * (up('park') ? 1.1 : 1) * (1 + S.stage * 0.42 + level() * 0.04));
   }
   if (!paused) { freeLanes(); tickTill(dt, leave); } tickLot(dt); let near = false;

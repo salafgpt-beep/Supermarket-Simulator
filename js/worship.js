@@ -30,8 +30,8 @@ function goBar() { const el = $('prayer'); el.hidden = false; el.className = 'li
 function quick() { const at = hooks.where(); goPray(); $('prayer').hidden = true; stopTrack(); hooks.go(); hooks.pause(true); pr.phase = 'skip'; hooks.fade(() => { hooks.pause(false); done(['fajr', 'eid'].includes(pr.on) ? null : at); }); }
 /** نەچوون: بەرەکەت دادەبەزێت و موحتەسیب غەرامە دەسەنێت */
 function refuse() {
-  const k = pr.on; finish(); baraka(-7, 'نەچوویت بۆ نوێژ'); S.money -= PRAYER_FINE; S.today.fine += PRAYER_FINE; ui.hud(); if (S.open) amana(-2);
-  ui.notice(k === 'jumua' ? 'jumua' : 'tijara', t('نەچوویت بۆ نوێژ. موحتەسیبی بازاڕ {x} غەرامەی لێ سەندیت.', { x: iqd(PRAYER_FINE) }));
+  const k = pr.on; finish(); if (k === 'jumua') S.time += PRAYER_MINUTES; baraka(-7, 'نەچوویت بۆ نوێژ'); S.money -= PRAYER_FINE; S.today.fine += PRAYER_FINE; ui.hud(); if (S.open) amana(-2);
+  ui.notice(k === 'jumua' ? 'jumua' : 'tijara', t(k === 'jumua' ? 'نەچوویت بۆ نوێژی هەینی. بازاڕ هەمووی داخرابوو و هیچ کارێک نەکرا، و موحتەسیب {x} غەرامەی لێ سەندیت.' : 'نەچوویت بۆ نوێژ. موحتەسیبی بازاڕ {x} غەرامەی لێ سەندیت.', { x: iqd(PRAYER_FINE) }));
 }
 function finish() { stopTrack(); pr.on = null; pr.phase = ''; $('prayer').hidden = true; W.imamOnMinbar?.(false); congregation(false); }
 

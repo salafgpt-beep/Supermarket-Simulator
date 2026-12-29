@@ -6,6 +6,7 @@ import { T, tint, kilimTexture } from './textures.js';
 import { tag, TAG } from './look.js';
 import { M, move, metal } from './interior.js';
 import { person, animate, lookAt, chatter } from './people.js';
+import { W } from './world.js';
 import { talkState } from './neighbour.js';
 
 /** پانیی دووکانەکە: ماڵ و خانووەکانی دوای ئەو ئەوەندە دوورترن */
@@ -46,5 +47,5 @@ export function rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, me
 let glass = null;
 /** مام ڕەحیم کە نزیک دەبیتەوە ڕووت تێدەکات */
 export function tickRahim(dt, me) {
-  if (!here || Math.abs(me.x - here.x) > 16) return; for (const [i, m] of men.entries()) { const dx = me.x - m.x, dz = me.z - m.z, d = Math.hypot(dx, dz), near = d < 5 && dz > 0.3; let y = Math.atan2(dx, dz) - m.r; y = Math.atan2(Math.sin(y), Math.cos(y)); lookAt(m.o, Math.max(-1, Math.min(1, y)), 0.02, near); if (!i && talkState.on) chatter(m.o, 0.4); animate(m.o, dt, m.x, m.z, m.r, false, 1); }
+  if (here) for (const m of men) m.o.g.visible = W.jum !== 2; if (!here || W.jum === 2 || Math.abs(me.x - here.x) > 16) return; for (const [i, m] of men.entries()) { const dx = me.x - m.x, dz = me.z - m.z, d = Math.hypot(dx, dz), near = d < 5 && dz > 0.3; let y = Math.atan2(dx, dz) - m.r; y = Math.atan2(Math.sin(y), Math.cos(y)); lookAt(m.o, Math.max(-1, Math.min(1, y)), 0.02, near); if (!i && talkState.on) chatter(m.o, 0.4); animate(m.o, dt, m.x, m.z, m.r, false, 1); }
 }
