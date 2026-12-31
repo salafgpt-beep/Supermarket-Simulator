@@ -434,9 +434,9 @@ function bins(add, hw) {
 export const inStore = (x, z) => x > W.room.x0 - 0.3 && x < W.room.x1 + 0.2 && z < 0 && z > W.room.z - 0.3;
 /** شوێنە بەردەستەکانی کۆگا بۆ کارتۆن */
 export function storeSpot(id) {
-  const cold = id && S.tools?.cold && ['cold', 'meat', 'produce'].includes(byId[id].dept), side = () => { for (const y of [0.12, 0.72, 1.32, 1.92]) for (const zz of [-4.32, -3.7, -3.08]) if (!used(W.room.x1 - 0.36, y, zz)) return { x: W.room.x1 - 0.36, y, z: zz }; };
+  const cold = id && S.tools?.cold && ['cold', 'meat', 'produce'].includes(byId[id].dept), side = () => { for (const y of [0.72, 1.32, 0.12, 1.92]) for (const zz of [-4.32, -3.7, -3.08]) if (!used(W.room.x1 - 0.36, y, zz)) return { x: W.room.x1 - 0.36, y, z: zz }; };
   const x0 = W.room.x0 + 0.45, z = W.room.z + 0.28, used = (x, y, zz) => S.boxes.some(b => !b.held && Math.hypot(b.x - x, b.z - zz) < 0.3 && Math.abs((b.y || 0) - y) < 0.2);
-  if (cold) { const s = side(); if (s) return s; } for (const y of [0.12, 0.72, 1.32, 1.92]) for (let i = 0; i < 9; i++) if (!used(x0 + i * 0.58, y, z)) return { x: x0 + i * 0.58, y, z }; if (!S.tools?.cold) { const s = side(); if (s) return s; }
+  if (cold) { const s = side(); if (s) return s; } for (const y of [0.72, 1.32, 0.12, 1.92]) for (let i = 0; i < 9; i++) if (!used(x0 + i * 0.58, y, z)) return { x: x0 + i * 0.58, y, z }; if (!S.tools?.cold) { const s = side(); if (s) return s; }
   for (let k = 0; k < 4; k++) for (let i = 0; i < 5; i++) if (!used(x0 + 1.5 + i * 0.6, k * 0.365, z + 1.35)) return { x: x0 + 1.5 + i * 0.6, y: k * 0.365, z: z + 1.35 };
   return { x: x0 + 1.5, y: 1.5, z: z + 1.35 };
 }
