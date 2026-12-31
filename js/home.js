@@ -2,6 +2,7 @@
 import { homeFridge } from './cooler.js';
 import { NB } from './rahim.js';
 import * as F from './homefit.js';
+import { kk } from './kk.js';
 import { villa, potted, bush, globe, ironGate } from './villa.js';
 import { cityWalls } from './street.js';
 import { natural, tag, TAG } from './look.js';
@@ -155,7 +156,6 @@ function frontYard(add, cx) {
   } else { W.garage = null; wl(cx + 1.05, cx + 4.4); for (let i = 0; i < 3; i++) bush(P, q => q, cx + 4.2, 0.02, 1.0 + i * 1.5, 1.1, ['#e0457b', '#ffffff', '#f2b93b'][i]); K.w(1.7, 0.07, 0.5, cx + 2.8, 0.46, 0.7, '#b5793f'); for (const e of [-0.7, 0.7]) K.w(0.08, 0.45, 0.45, cx + 2.8 + e, 0.23, 0.7, '#7a4c26'); wall(cx + 1.9, cx + 3.7, 0.4, 1.0); }
   add(cityWalls({ walls: N })); add(mesh(merge(P), A.outMat)); { const g = new THREE.Group(); K.into(g); add(g); }
 }
-function bedFor(K, x, z, w, l, c) { K.w(w, 0.22, l, x, 0.13, z, '#8a5a30'); K.p(at(soft(w - 0.08, 0.2, l - 0.09, 0.07), x, 0.32, z), '#f7f0e0'); K.p(at(soft(w - 0.04, 0.12, l * 0.65, 0.05), x, 0.43, z + l * 0.158), c); K.p(at(soft(w * 0.41, 0.13, 0.36, 0.06), x, 0.47, z - l * 0.353), '#ffffff'); K.w(w, 0.7, 0.07, x, 0.4, z - l / 2, '#8a5a30'); }
 /** دیوەخان: بەڕەی دیوار، سەماوەر و پشتیی زیاتر */
 function diwan(add, K, cx) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.25), new THREE.MeshStandardMaterial({ map: kilimTexture(9, 4), roughness: 0.97 })); m.rotation.y = Math.PI / 2; add(m, cx - 4.55, 1.78, -2.75); K.wg(at(cyl(0.028, 0.028, 2.8, 8).rotateX(Math.PI / 2), cx - 4.52, 2.43, -2.75), '#7a4c26');
@@ -168,7 +168,7 @@ function books(K, x, dz) {
 }
 /** ژووری منداڵان: دوو جێگای خەو، سندوقی یاری و تابلۆی ناویان */
 function kidsRoom(add, K, cx, lo) {
-  bedFor(K, cx - 4.05, -7.75, 0.95, 1.8, '#e2a93b'); bedFor(K, cx - 4.05, -10.6, 0.95, 1.8, '#d9573f'); wall(cx - 4.6, cx - 3.5, -8.7, -6.8); wall(cx - 4.6, cx - 3.5, -11.55, -9.65); F.carpet(add, 1.9, 2.6, cx - 2.4, -9.6, 1);
+  for (const [z, c] of [[-7.72, 3], [-10.62, 1]]) K.plain.push(at(kk('bed1', [0.62, 0.8, 0.63], c), cx - 4.05, 0, z)); K.plain.push(at(kk('side', [0.46, 0.5, 0.42], 2), cx - 4.28, 0, -9.2)); wall(cx - 4.6, cx - 3.5, -8.7, -6.8); wall(cx - 4.6, cx - 3.5, -11.55, -9.65); F.carpet(add, 1.9, 2.6, cx - 2.4, -9.6, 1);
   K.w(1.2, 0.5, 0.5, cx - 1.85, 0.25, -6.88, '#4a86c5'); K.w(1.26, 0.05, 0.56, cx - 1.85, 0.52, -6.88, '#c98d55'); for (let i = 0; i < 4; i++) K.p(at(soft(0.16, 0.16, 0.16, 0.02), cx - 2.25 + i * 0.27, 0.63 + (i === 1 ? 0.16 : 0), -6.88), ['#d9342b', '#f0c75e', '#5fa04e', '#2f86d1'][i]); wall(cx - 2.55, cx - 1.2, -7.15, -6.6);
   K.p(at(soft(0.32, 0.13, 0.18, 0.04), cx - 2.0, 0.12, -10.6), '#d9342b'); K.p(at(soft(0.17, 0.1, 0.16, 0.03), cx - 2.02, 0.22, -10.6), '#fff6e6'); for (const a of [-0.1, 0.1]) for (const b of [-0.08, 0.08]) K.p(at(cyl(0.035, 0.035, 0.03, 10).rotateX(Math.PI / 2), cx - 2.0 + a, 0.045, -10.6 + b), '#26262b');
   const [c, g] = canvas(420, 250); g.fillStyle = '#fdf8ea'; g.fillRect(0, 0, 420, 250); g.strokeStyle = '#2f86d1'; g.lineWidth = 10; g.strokeRect(8, 8, 404, 234); g.fillStyle = '#d9342b'; fitText(g, t('ئەحمەد و یوسف'), 210, 90, 360, 66); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(60 + i * 60, 185, 18, 0, 7); g.fillStyle = ['#f0c75e', '#5fa04e', '#2f86d1', '#d9573f', '#8a4fd0', '#f09a2e'][i]; g.fill(); } const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.71), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.8 })); m.rotation.y = Math.PI / 2; add(m, cx - 4.58, 1.75, -9.2);

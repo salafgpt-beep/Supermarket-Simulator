@@ -174,6 +174,8 @@ function solve(s, p, pole, qOut) {
   v4.set(0, -EL, 0).applyQuaternion(qOut); if (v4.dot(pole) - v4.dot(v1) * v1.dot(pole) < 0) { v3.negate(); m1.makeBasis(v1, v3, v4.crossVectors(v1, v3)); m1.multiply(m2); qOut.setFromRotationMatrix(m1); } return be;
 }
 /** لە دوورەوە شێوەی سووک بەکاردێت */
+/** ئەوانەی لەم وێنەیەدا دیارن: shadows.js سێبەریان دەخاتە ژێر پێ */
+export const feet = [];
 export const eye = { x: 0, z: 0, fx: 0, fz: 0, cos: -2, on: 0, skip: 0 };
 /** کەس بەناو یاریزاندا تێناپەڕێت: کەمێک لادەدات */
 export const dodge = { on: false, x: 0, z: 0, me: null };
@@ -184,7 +186,7 @@ export function grips(o, parent, at) {
 }
 function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > (phone ? 1.7 : 5)) || (phone && d > 6) ? 1 : 0;
   if (phone) { const k = [1, 0.8, 0.62][Q.eco]; o.cold = eye.on && !o.hot && d > 2.5 && ((x - eye.x) * eye.fx + (z - eye.z) * eye.fz) / d < eye.cos ? 1 : 0; o.dist = d; if (!o.bare && !o.cold) { const g = o.away, n = d > (tier() ? 13 : 8.5) * k ? 3 : tier() ? 1 : d > 4.4 * k ? 2 : 1, w = n === 1 ? o.L.far : slim(o.L, n); if (g.geometry !== w && !(o.L.far !== g.geometry && !o.L.sl?.includes(g.geometry))) g.geometry = w; } }
-  if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
+  if (tier() === 0 && !o.cold && d < 17) feet.push(o); if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
 const tL = V(), tR = V(), pL = V(), pR = V(), qL = new THREE.Quaternion(), qR = new THREE.Quaternion();
 /** جووڵەی ڕۆیشتن و وەستان.
  *  reach ٠-١ دەست بردن، h بەرزیی شتەکە، hold کارتۆنی بە دەستەوەیە، write دەنووسێت */

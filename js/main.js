@@ -50,6 +50,8 @@ import { buildDistrict, tickDistrict, libUse, libLabel } from './district.js';
 import { walkTo, stopWalk, tickWalk } from './walk.js';
 import { tickHud } from './hud.js';
 import { setTruck } from './data.js';
+import { tickShadows } from './shadows.js';
+import { tickLead, openedToday } from './newbie.js';
 import { tickGoals, setStars, seedStats, weekEnd } from './goals.js';
 import { drawStars } from './world.js';
 import { buildNotes } from './notes.js';
@@ -65,7 +67,7 @@ import { warm as warmVoices } from './audio.js';
 import * as PH from './phone.js';
 import { tickSuburb } from './suburb.js';
 import { bankPage, bankAct } from './bank.js';
-import { buildLights, tickLights } from './fleet.js';
+import { hideLights, buildLights, tickLights } from './fleet.js';
 import * as EMP from './empire.js';
 import * as ROAD from './road.js';
 import * as TUBE from './tube.js';
@@ -217,7 +219,7 @@ let night10 = false, dressed = '';
 function nightChoice() { ui.modal(`<h2>${t('دە شەوی کۆتایی ڕەمەزان')}</h2>${ui.quote('qadr')}<div class="btns"><button class="go" data-itikaf="1">${t('ئیعتیکاف لە مزگەوت')}</button><button class="pale" data-itikaf="">${t('چوونەوە بۆ ماڵ')}</button></div>`); }
 function next() { const f = steps.shift(); if (f) f(); else ui.closeModal(); }
 const runSteps = () => { if (steps.length) next(); };
-function morning() {
+function morning() { const nw = openedToday(); if (nw.length) setTimeout(() => ui.toast(t('لە دەفتەرەکەت کرایەوە: {x}', { x: nw.map(k => ui.tabName(k)).join('، ') }), 'good'), 2600);
   S.time = Math.max(S.time, WHITE ? 8 * 60 : 7 * 60); const paid = collectDebts(), f = feast(), out = [], line = s => out.push(`<p>${s}</p>`); eventMorning().forEach(line); if (!WHITE) life.lifeMorning().forEach(line); else line(`<b>${plus.whiteLine()}</b>`); setDaylight(S.time);
   if (f) line(t({ ramadan: 'مانگی ڕەمەزانە: خورما و شەربەت و نیسک زۆر دەخوازرێن، کڕیار پێش بەربانگ زۆر دەبێت.', fitr: 'جەژنی ڕەمەزانتان پیرۆز! کولێچە و شیرینی ئامادە بکە.', adha: 'جەژنی قوربانتان پیرۆز! گۆشت و برنج زۆر دەخوازرێن.' }[f])); if (isFriday()) line(t('ئەمڕۆ هەینییە. لە کاتی نوێژی هەینیدا دووکان دابخە.'));
   if (S.weather !== 'clear') line(t({ rain: 'ئەمڕۆ باران دەبارێت، زەوی زووتر پیس دەبێت.', snow: 'ئەمڕۆ بەفر دەبارێت، کڕیار کەمترن و چای و هەنگوین دەخوازرێن.', hot: 'ئەمڕۆ زۆر گەرمە، ئاو و شەربەت و ماستاو دەخوازرێن.', cloudy: 'ئەمڕۆ هەورە.' }[S.weather]));
@@ -270,7 +272,7 @@ export function tick(dt, twice) {
     if ((uiT -= dt) < 0) { uiT = 0.1; setDaylight(studioTime(), T); ambience(0.1, { outside: at.z > 0 ? 1 : 0.2, night, fridge: 0, car: carD }); } return;
   }
   W.walker = mode === 'play' ? me : null; if (!twice) { tickWorship(dt); if (mode !== 'title') tickJumua(dt); } updateDoors(dt, [...movers(), ...branchMovers(), porter(), ...kids], me); life.tickLife(dt); updateHome(dt, me, !$('modal').hidden); updateTown(dt, me, true);
-  tickLights(dt); carD = updateCars(paused ? 0 : dt, me.x, me.z); updateWeather(dt, T); let near = mode === 'title' ? false : Math.abs(me.x + 2) < 1.5 && Math.abs(me.z) < 1.7;
+  tickLights(dt); hideLights(mode === 'title' || !!cam.intro); carD = updateCars(paused ? 0 : dt, me.x, me.z); updateWeather(dt, T); let near = mode === 'title' ? false : Math.abs(me.x + 2) < 1.5 && Math.abs(me.z) < 1.7;
   if (mode !== 'title' && mode !== 'edit' && !paused) {
     if (S.open && !pr.on) { S.time += dt * (WHITE ? WHITE_PACE : pace(S.time) * (WEEK ? 1 : S.dayLen || 1)); if (!WHITE) { needs(dt); checkPrayer(); } if (collectT > 0 && (collectT -= dt) <= 0) { S.visited = yearOf(); spawnCollector(() => ui.collector()); } if (S.time >= CLOSE_MIN) { S.time = CLOSE_MIN; S.open = false; sfx.door(); ui.toast(t('کاتژمێر ١٠ی شەوە، دووکان داخرا.')); if (mode === 'cashier') ui.checkout(); } }
     tickDelivery(dt); if (mode === 'play' && !twice) { edgeLook(dt); move(dt); } const here = inShop(); if (was && !here && !pr.on) hushVoice(); was = here;
@@ -284,7 +286,8 @@ export function tick(dt, twice) {
   wheelUI(mode === 'play' && !!me.ride && !paused); tickRide(dt); tickDeco(); tickUp(dt); tickGate(dt); tickRamps(); tickDistrict(dt, mode === 'title' ? camera.position : me); tickSuburb(dt, mode === 'play' && !paused); tickDesign(mode === 'play' && !paused); if (mode === 'play') tickWalk(dt); tickHud(dt, ['play', 'cashier'].includes(mode), mode === 'play'); tickGuide(dt, mode === 'play' && !pr.on);
   if (mode !== 'title') tickTools(dt, { playing: mode === 'play' && !paused && !me.ride, hand }); animateStore(dt, near, T); updateBody(dt, mode, !!hand || tr.on); placeCamera(dt, mode, T); handMesh.position.set(0, S.view === 3 ? -9 : -0.6, -0.78);
   if (mode === 'play') { camera.updateMatrixWorld(); target = me.ride ? null : aimAt(null); if (hand && !hand.parcel && target?.type === 'slot') showHighlight(target.ref, !canPlace(target.ref.kind, target.ref.slot, hand.id)); else showHighlight(null); if (input.hold && (hand || tr.on) && target?.type === 'slot' && (holdT -= dt) < 0) { holdT = 0.13; tr.on ? putTrolley(target.ref, true) : put(target.ref, true); } }
-  showArrow(mode === 'play' && !hidden() ? hint : null, T);
+  tickShadows(dt, mode !== 'stage' && mode !== 'drive');
+  showArrow(mode === 'play' && !hidden() ? hint : null, T); tickLead(hint, mode === 'play' && !paused && !hidden() && !me.ride && !pr.on);
   if ((uiT -= dt) < 0) {
     uiT = 0.15; setDaylight(mode === 'title' ? 17.3 * 60 : S.time, T); const inside = me.z < 0;
     if (mode !== 'title') { ui.hud(); if (!paused) guide(); }
@@ -344,7 +347,7 @@ async function warm() {
 }
 const wide = () => { try { Promise.resolve(document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* پشتگیری ناکرێت */ } };
 function start() {
-  $('title').hidden = true; startAudio(); sfx.door(); if (S.day === 1 && !S.history.length && S.step === 0) S.weather = 'clear'; save();
+  $('title').hidden = true; startAudio(); sfx.door(); if (S.day === 1 && !S.history.length && S.step === 0) { S.weather = 'clear'; Object.assign(me, { x: -1.7, z: -3.6, yaw: Math.atan2(-(W.desk.x - -1.7), -(W.desk.z - -3.6)) - 0.25, pitch: -0.12 }); } save();
   if (input.touch) wide(); else input.lock?.();
   setMode('play'); ui.hud(); guide(); if (!S.asked && !navigator.webdriver) return ui.askView(() => { S.asked = 1; save(); if (S.intro !== 0) openIntro(); }); if (S.intro !== 0 && (!navigator.webdriver || window.INTRO)) openIntro();
 }

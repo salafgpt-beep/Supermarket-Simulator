@@ -384,3 +384,13 @@ svg{width:1.5em;height:1.5em;flex:none;display:block}svg use{pointer-events:none
 /* لیستی جلەکان: دەبێت بە ڕاکێشانی سەر دوگمەکانیش بجووڵێت */
 #stage .wear,#stage .wear .ls,#stage .wear button{touch-action:pan-x pan-y}#stage .wear .ls{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .box-btns.bud{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0 14px}.box-btns.bud button{width:100%;margin:0;padding:9px 4px;min-height:0;font-size:14px}
+
+.date b,.date>span{background:#1c2230b0;padding:0 10px;border-radius:3px;width:max-content;margin-inline:auto}.date>span{display:block;margin-top:1px;text-shadow:none}
+#goal.lesson{top:calc(68px + var(--t));background:#1c2230ec;border-inline-start:5px solid var(--gold);border-radius:4px;padding:9px 13px 11px;font-size:16px;line-height:1.45;text-shadow:none;width:min(320px,37cqw);max-width:none;box-sizing:border-box}#goal.lesson{flex-wrap:wrap}#goal.lesson em{flex:0 0 100%;display:block;font-style:normal;font-size:12.5px;color:var(--gold)}#goal.lesson i{flex:0 0 100%;width:100%;display:flex;gap:5px;margin-top:8px}#goal.lesson u{height:4px;flex:1;border-radius:2px;background:#ffffff2e}#goal.lesson u.d{background:#5fc3a0}#goal.lesson u.n{background:var(--gold)}
+#lead{position:absolute;top:50%;width:58px;height:58px;margin-top:-52px;color:var(--gold);display:none;pointer-events:none;filter:drop-shadow(0 1px 4px #000a);animation:lead 1s ease-in-out infinite}#lead.l,#lead.r{display:block}#lead.r{right:calc(27cqw)}#lead.l{left:calc(27cqw);transform:scaleX(-1)}#lead.l{animation-name:leadl}@keyframes lead{50%{transform:translateX(12px)}}@keyframes leadl{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) translateX(12px)}}
+#game:has(#pc:not([hidden])) #lead,#game:has(#modal:not([hidden])) #lead,#game.clean #lead{display:none}
+#b-pc.ping{animation:ping 1.2s ease-in-out infinite}@keyframes ping{50%{background:var(--gold);color:#1c2230}}
+.first{display:flex;align-items:center;gap:16px;background:#1f6f6b;color:#fff;border-radius:6px;padding:14px 18px;margin-bottom:16px}.first h3{font-size:20px;margin:0;color:#fff}.first p{margin:2px 0 10px;color:#fff;opacity:.92;font-size:14.5px}.first>div{flex:1}.first span{display:grid;grid-template-columns:repeat(3,58px);gap:6px}.first img{width:58px;height:58px;object-fit:contain;background:#ffffff24;border-radius:5px}
+.desk .soon{margin:14px 22px 0;color:#fff;text-shadow:0 1px 3px #0008;font-size:14.5px}.desk .soon button{background:#ffffff2b;color:#fff;border:0;border-radius:4px;padding:6px 12px;font:inherit;min-height:36px}
+@media (prefers-reduced-motion:reduce){#lead,#b-pc.ping{animation:none!important}}
+#game:has(#goal.lesson) #facts{display:none}

@@ -23,7 +23,7 @@ const KIND = {
 };
 export function goal() {
   if (S.week) return null; if (S.goal?.day === S.day) return S.goal; const o = ['served', 'sold', 'rev', 'item', 'happy', 'clean']; if (level() >= 2) o.push('orders'); let k = S.day === 1 ? 'served' : o[(S.day * 5 + Math.floor(S.day / o.length)) % o.length]; const g = { day: S.day, k, done: 0 };
-  if (k === 'item') { const h = [...new Set(allSlots().filter(s => s.n).map(s => s.id))].filter(id => byId[id] && !byId[id].made && !byId[id].kg); if (h.length) g.p = h[(S.day * 7) % h.length]; else g.k = k = 'sold'; } g.n = KIND[k].n(g); g.pay = r250(clamp((past('revenue') || 150000) * 0.04, 6000, 45000)); return S.goal = g;
+  if (k === 'item') { const h = [...new Set(allSlots().filter(s => s.n).map(s => s.id))].filter(id => byId[id] && !byId[id].made && !byId[id].kg); if (h.length) g.p = h[(S.day * 7) % h.length]; else g.k = k = 'sold'; } g.n = S.day === 1 ? 15 : KIND[k].n(g); g.pay = r250(clamp((past('revenue') || 150000) * 0.04, 6000, 45000)); return S.goal = g;
 }
 export const goalText = g => KIND[g.k].text(g);
 export function goalState(g = goal()) { if (!g) return null; const K = KIND[g.k], v = K.now(g); return { v, n: g.n, k: g.done ? 1 : K.low ? 0 : Math.min(1, v / g.n), low: K.low, cash: K.cash, late: !!K.end }; }

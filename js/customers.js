@@ -21,7 +21,7 @@ import { whiteNews } from './plus.js';
 import { tier } from './look.js';
 
 /** کاشێری دڵخۆش: کڕیار درەنگتر بێزار دەبێت */
-const calm = () => (isWhite() ? 0.55 : 1) * (S.staff.cashier && crewOf('cashier').trait === 'charm' ? 0.55 : 1);
+const calm = () => (isWhite() ? 0.55 : S.day === 1 && S.today.served < 12 ? 0.45 : 1) * (S.staff.cashier && crewOf('cashier').trait === 'charm' ? 0.55 : 1);
 export const customers = [], queue = [];
 const REACH = 1, smooth = v => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 const SALAM = 'السلام عليكم ورحمة الله وبركاته';
