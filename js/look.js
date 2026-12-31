@@ -10,7 +10,8 @@ export const U = { uNight: v(0), uWet: v(0), uSnow: v(0), uRain: v(0), uTm: v(0)
 export const TAG = { win: 5, leaf: 6, glow: 7, block: 8, wall: 9 };
 
 // ───── پلەی گرافیک: ٠ سووک، ١ ناوەند، ٢ بەرز ─────
-export const Q = { auto: 2, scale: 1, fit: 1, lite: false };
+/** eco ٠-٢: کاتێک کەمکردنەوەی وردی بەس نەبوو، شتی دوور و خەڵکی دوور سووکتر دەبن. cap: ماوەی نێوان وێنەکان بە میلیچرکە */
+export const Q = { auto: 2, scale: 1, fit: 1, lite: false, eco: 0, cap: 0 };
 export const tier = () => ({ low: 0, mid: 1, high: 2 })[S.gfx] ?? Q.auto;
 /** ئەنجامی خێراییی ئەم مۆبایلە لە جارەکانی پێشوو: tier و وردی. بۆیە هەموو جارێک لە سفرەوە تاقی ناکرێتەوە */
 const KEY = 'market-gpu'; export const phone = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
@@ -20,8 +21,8 @@ const RUN = 'market-run';
 /** ئەگەر جاری پێشوو لە کاتی «بەرز»دا یارییەکە لەناکاو داخرابوو، یەک پلە سووکتر دەستپێدەکات */
 export function mark(on) { try { on && S.gfx === 'high' ? localStorage.setItem(RUN, '1') : localStorage.removeItem(RUN); } catch { /* */ } }
 export function guard() { try { if (localStorage.getItem(RUN) && S.gfx === 'high' && phone) S.gfx = 'mid'; } catch { /* */ } mark(true); }
-export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.8 : 1); setLite(lite()); }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ t: next ?? Q.auto, s: Math.round(Q.scale * 100) / 100 })); } catch { /* */ } }; let next = null;
+export function initLook() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* */ } Q.auto = o?.t ?? (phone ? 0 : 2); Q.scale = o?.s ?? (phone ? 0.75 : 1); Q.eco = phone ? Math.min(2, o?.e || 0) : 0; Q.cap = phone ? 16.67 : 0; setLite(lite()); }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ t: next ?? Q.auto, s: Math.round(Q.scale * 100) / 100, e: Q.eco })); } catch { /* */ } }; let next = null;
 /** گرافیکی سووک: سێبەرکارێکی زۆر سادەتر بۆ هەموو ماددەکان، بێ ڕەنگدانەوەی دەوروبەر */
 const FULL = THREE.ShaderLib.physical.fragmentShader, inc = a => a.map(k => `#include <${k}>`).join('\n');
 const LITE = `#define LAMBERT
@@ -44,6 +45,13 @@ export function applyTier() { const q = shade(); for (const m of mats) if (m.def
 let slow = 0, n = 0, sum = 0, good = 0, hold = 1, calm = 0;
 export function measure(ms) {
   if (document.hidden || ms > 700) return false; n++; sum += ms; if (sum < 900 || n < 6) return false; const a = sum / n; n = sum = 0;
+  // پلەی سووک لە مۆبایل: وردی، ئینجا شتی دوور، ئینجا ٣٠ وێنەی جێگیر لە جیاتی پەڕینی ناڕێک
+  if (phone && tier() === 0) {
+    if (hold > 0) { hold--; return false; } const auto = S.gfx === 'auto', sc = () => (auto ? Q.scale : Q.fit), set = v => { if (auto) Q.scale = v; else Q.fit = v; };
+    if (Q.cap > 30) { if (a < 35.5 && ++good > 24) { good = 0; Q.cap = 16.67; hold = 1; } return false; }
+    if (a > 23) { good = 0; calm = 14; hold = 1; const v = sc(); if (v > 0.68) set(Math.max(0.66, v * 0.86)); else if (Q.eco < 1) { Q.eco = 1; keep(); return false; } else if (v > 0.57) set(0.56); else if (Q.eco < 2) { Q.eco = 2; keep(); return false; } else if (v > 0.5) set(0.48); else { if (a > 26) Q.cap = 33.33; return false; } keep(); return true; }
+    if (a < 18.6 && calm-- <= 0 && ++good > 7) { good = 0; const v = sc(); if (v < 0.99) { set(Math.min(1, v + 0.07)); calm = 6; hold = 1; keep(); return true; } if (Q.eco) { Q.eco--; calm = 12; } else if (auto && next === null) next = 1; keep(); } return false;
+  }
   if (S.gfx !== 'auto') { if (hold-- > 0 || a < 30) return false; if (Q.fit <= 0.72) { if (!phone || a < 42 || S.gfx === 'low' || ++slow < 3) return false; slow = 0; S.gfx = 'auto'; Q.auto = 0; Q.scale = 0.7; keep(); return 2; } Q.fit = Math.max(0.7, Q.fit * 0.88); hold = 2; return true; } if (hold-- > 0) return false; const q0 = Q.scale, min = [phone ? 0.5 : 0.62, 0.66, 0.6][Q.auto];
   if (a > 23) { good = 0; if (Q.scale > min + 0.01) Q.scale = Math.max(min, Q.scale * Math.max(0.62, Math.min(0.9, Math.sqrt(18 / a)))); else if (Q.auto > 0) { Q.auto--; Q.scale = 0.8; next = null; } else return false; hold = 1; calm = 12; keep(); return true; }
   // خێرا بوو: وردی کەم کەم زیاد دەبێت. پلەی بەرزتر تەنها لە کردنەوەی داهاتوودا دادەنرێت تا لەناو یاریدا نەوەستێت

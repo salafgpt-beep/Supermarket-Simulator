@@ -161,7 +161,7 @@ export function palMenu(i, id) {
 }
 /** سەرکەوتن بە پێ: لە نیوەی پلیکانەکەدا نهۆمەکە دەگۆڕێت، و قاتی سەرەوە تەنها کاتێک دەکێشرێت کە پێویستە */
 /** کە لە سەرەوەیت، کەلوپەلی قاتی خوارەوە ناکێشرێت، تا مۆبایل قورس نەبێت */
-export function hideDown(off) { W.downOff = off ? 1 : 0; for (const r of W.fix) if (!r.f.fl) r.g.visible = !off; refreshGoods(); }
+export function hideDown(off) { W.downOff = off ? 1 : 0; for (const r of W.fix) if (!r.f.fl) r.g.visible = !off; W.hideBats?.(off); refreshGoods(); }
 function floorTick() {
   if (W.editing) return; const p = W.stair; if (!p) { if (W.upOn) W.upOn = 0; if (W.downOff) hideDown(0); return; } const k = stairK(me.x, me.z), P = me.path;
   if (!me.fl && k > 0.5) { me.dip = (me.dip || 0) - k * p.y; setFloor(1); me.path = P; } else if (me.fl === 1 && k >= 0 && k < 0.46) { me.dip = (me.dip || 0) + k * p.y; me.fl = 0; me.path = P; } if (me.fl === 1) me.fy = k >= 0 ? k * p.y : p.y;

@@ -12,7 +12,7 @@ import { cloud, connect, openCloud, bindCloud, panel, autosave } from './cloud.j
 import { pr, startPrayer, setWorship, beginPrayer, tickWorship, checkPrayer, tarawih, itikaf } from './worship.js';
 import { A, buildAssets, renderThumbs, drawTags, texture, canvas } from './assets.js';
 import { environment } from './textures.js';
-import { seeGoods, W, buildOutside, buildStore, refreshGoods, refreshBoxes, setDaylight, aimShadow, showHighlight, showArrow, decorKey, mosqueKey, stairK, showGhost, animateStore, setShadows, night, fits, editView, drawSign, drawScreen, updateCars, storeSpot, inStore, updateDoors, toggleDoor, setDoor } from './world.js';
+import { seeGoods, viewGoods, W, buildOutside, buildStore, refreshGoods, refreshBoxes, setDaylight, aimShadow, showHighlight, showArrow, decorKey, mosqueKey, stairK, showGhost, animateStore, setShadows, night, fits, editView, drawSign, drawScreen, updateCars, storeSpot, inStore, updateDoors, toggleDoor, setDoor } from './world.js';
 import { loadCars } from './vehicles.js';
 import { buildLooks, portraits, loadFolk } from './people.js';
 import { buildWeather, updateWeather } from './weather.js';
@@ -163,7 +163,7 @@ function edit(type, p) {
 }
 function turn(f) { if (!f) return; for (let k = 1; k < 4; k++) { const r = (f.r + k) % 4, F = FIXTURES[f.kind], h = (r % 2 ? F.d : F.w) / 2 + 0.03, v = (r % 2 ? F.w : F.d) / 2 + 0.03, x = Math.max(-W.hw + h, Math.min(W.hw - h, f.x)), z = Math.max(-W.D + v, f.z); if (fits(f.kind, x, z, r, f, f.fl)) { Object.assign(f, { r, x, z }); S.handmade = 1; sfx.box(); return rebuild(); } } sfx.no(); ui.toast(t('لێرە ناسووڕێت، سەرەتا بیبە بۆ شوێنێکی کراوە'), 'bad'); }
 function rebuild() { buildStore(); syncRides(); editView(mode === 'edit'); reroute(); sendHome(); }
-function endEdit() { showGhost(null); grab = null; W.ef = 0; W.upOn = me.fl === 1 ? 1 : 0; floor.constant = 0; editView(false); hideDown(0); setMode('play'); if (me.fl === 1 && !can(me.x, me.z)) Object.assign(me, { x: 0, z: -W.D / 2 }); if (!me.fl && W.colliders.some(c => me.x > c.x0 - 0.25 && me.x < c.x1 + 0.25 && me.z > c.z0 - 0.25 && me.z < c.z1 + 0.25)) Object.assign(me, { x: -1.6, z: -2.6 }); save(); }
+function endEdit() { showGhost(null); grab = null; W.ef = 0; W.upOn = me.fl === 1 ? 1 : 0; floor.constant = 0; editView(false); hideDown(0); setMode('play'); cut(); if (me.fl === 1 && !can(me.x, me.z)) Object.assign(me, { x: 0, z: -W.D / 2 }); if (!me.fl && W.colliders.some(c => me.x > c.x0 - 0.25 && me.x < c.x1 + 0.25 && me.z > c.z0 - 0.25 && me.z < c.z1 + 0.25)) Object.assign(me, { x: -1.6, z: -2.6 }); save(); }
 
 // ───────── نوێژ و ماڵەوە ─────────
 const fade = f => { const e = $('fade'); e.className = 'on'; setTimeout(() => { f(); e.className = ''; }, 480); };
@@ -256,7 +256,9 @@ function promptFor(u) {
 /** ئایا یاریزان لە دووکان (یان کۆگا، یان بەردەرگا) یە؟ ئەگەر نا، دەنگی ناو دووکان نابیستێت */
 const inShop = (p = me) => !(p === me && (me.ride || (me.fl && false))) &&  mode === 'cashier' || mode === 'edit' || (p.x > -W.hw - 0.4 && p.x < W.room.x1 + 0.2 && p.z > -W.D - 0.4 && p.z < 1.9); let was = true;
 let last = 0, fr = 0, stopped = false, carD = 99;
-let odd = false; function frame(now) { if (stopped) return; requestAnimationFrame(frame); const ms = now - last; last = now; if (!$('cloudbox').hidden) return; const st = Math.min(0.05, ms / 1000 || 0.016); tick(st); if (fast()) tick(st, true); if (tier() && lite() && (odd = !odd)) renderer.shadowMap.needsUpdate = true; { const st2 = mode === 'stage' || mode === 'drive'; if (st2) { eye.x = camera.position.x; eye.z = camera.position.z; } W.haze = phone && ['play', 'cashier'].includes(mode); cull(st, W.scene, camera, st2 || mode === 'cam' || mode === 'title'); slimGoods(); } renderer.render(W.scene, camera); watch(ms); }
+/** بۆ خەڵک: کامێرا بەرەو کوێ دەڕوانێت، تا ئەوانەی لە پشتەوەن ژمێریاریی جووڵەیان بۆ نەکرێت */
+function gaze() { const q = ['play', 'cashier'].includes(mode), e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; eye.on = phone && q && Math.abs(e[9]) < 0.7 ? 1 : 0; eye.fx = -e[8] / l; eye.fz = -e[10] / l; eye.cos = Math.cos(Math.min(1.5, Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + 0.42)); }
+let odd = false, due = 0; function frame(now) { if (stopped) return; requestAnimationFrame(frame); const ms = now - last; if (Q.cap) { if (now < due - 4) return; due = Math.max(due + Q.cap, now + Q.cap * 0.5); } last = now; if (!$('cloudbox').hidden) return; const st = Math.min(0.05, ms / 1000 || 0.016); gaze(); tick(st); if (fast()) { eye.skip = phone ? 1 : 0; tick(st, true); eye.skip = 0; } if (tier() && lite() && (odd = !odd)) renderer.shadowMap.needsUpdate = true; { const st2 = mode === 'stage' || mode === 'drive'; if (st2) { eye.x = camera.position.x; eye.z = camera.position.z; } W.haze = phone && ['play', 'cashier'].includes(mode); cull(st, W.scene, camera, st2 || mode === 'cam' || mode === 'title' || mode === 'edit'); slimGoods(); } renderer.render(W.scene, camera); watch(ms); }
 /** خێرایی ×٢: تەنها لە کاتی کاری دووکاندا، نەک لە نوێژ و ڕووداو و پەیامدا */
 const fast = () => S.fast && !paused && !pr.on && !running() && ['play', 'cashier'].includes(mode);
 /** twice: گەڕی دووەمی خێرایی ×٢؛ یاریزان و کامێرا ناگرێتەوە */
@@ -292,7 +294,7 @@ export function tick(dt, twice) {
 }
 /** ئەگەر ئامێرەکە خاو بوو، گرافیک خۆکارانە سووک دەبێت */
 /** لە مۆبایل: لە دەرەوە کارتی نرخ و کاڵاکانی ناوەوە ناکێشرێن */
-function slimGoods() { if (!phone) return; const z = camera.position.z, t = tier(), out = ['play', 'cashier'].includes(mode) ? z : 0; seeGoods(out < [6, 10, 16][t], out < [1.2, 3, 6][t]); }
+function slimGoods() { if (!phone) return; const z = camera.position.z, t = tier(), out = ['play', 'cashier'].includes(mode) ? z : 0; seeGoods(out < [6, 10, 16][t], out < [1.2, 3, 6][t]); viewGoods(camera, !['play', 'cashier'].includes(mode), 0.017); }
 function watch(ms) { const r = measure(ms); if (r) graphics(); if (r === 2) ui.toast(t('گرافیکم سووک کرد تا یارییەکە خێراتر بێت'), 'good'); }
 
 // ───────── ئامادەکردن ─────────
@@ -363,7 +365,7 @@ function photo() {
 /** وێنەیەک بە قەبارەی دیاریکراو: front بەردەم دووکان، in ناو دووکان، now دیمەنی ئێستا */
 function shoot(w, h, v) {
   uncull(W.scene); const P = camera.position.clone(), Q = camera.quaternion.clone(), f = camera.fov, hm = handMesh?.visible, D = W.D; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = v === 'now' ? f : 58;
-  if (v === 'front') { camera.position.set(Math.min(W.hw, 9) * 0.55 + 1.2, 2.7, 10.2 + Math.max(0, W.hw - 7) * 0.5); camera.lookAt(0.2, 2.3, -0.6); } else if (v === 'in') { camera.position.set(-1.6, 2.5, -0.9); camera.lookAt(0.5, 0.9, -D * 0.62); } if (v !== 'now' && handMesh) handMesh.visible = false; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); renderer.render(W.scene, camera);
+  if (v === 'front') { camera.position.set(Math.min(W.hw, 9) * 0.55 + 1.2, 2.7, 10.2 + Math.max(0, W.hw - 7) * 0.5); camera.lookAt(0.2, 2.3, -0.6); } else if (v === 'in') { camera.position.set(-1.6, 2.5, -0.9); camera.lookAt(0.5, 0.9, -D * 0.62); } if (v !== 'now' && handMesh) handMesh.visible = false; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); viewGoods(camera, 2, 9); renderer.render(W.scene, camera);
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage($('view'), 0, 0, w, h); camera.position.copy(P); camera.quaternion.copy(Q); camera.fov = f; if (handMesh) handMesh.visible = hm; resizeKeep(); return c;
 }
 function resizeKeep() { const v = camera.fov; graphics(); camera.fov = v; camera.updateProjectionMatrix(); }
@@ -373,4 +375,4 @@ function pwa() {
 }
 boot().catch(e => { console.error(e); window.bootFail?.(e?.message || e, /WebGL/i.test(e?.message || '')); $('b-start').firstElementChild.textContent = 'ئەم وێبگەڕە 3D پشتگیری ناکات'; });
 // بۆ تاقیکردنەوە لە کۆنسۆڵی وێبگەڕ
-window.__game = { slim: n => { const st2 = mode === 'stage' || mode === 'drive'; if (st2) { eye.x = camera.position.x; eye.z = camera.position.z; } W.haze = phone && ['play', 'cashier'].includes(mode); recull(); for (let i = 0; i < (n || 3); i++) cull(0.1, W.scene, camera, st2); slimGoods(); }, feasts: { iftar, market }, tube: TUBE, shoot, pressLift, palMenu, deskUp, mount, dismount, rideAct, walkTo, parcel, jump, gfx: graphics, tr, working, dropBox, visit, extra, staging, games: { playStack, playFish }, setMode, cam, closeStudio, photo, life, drive: driveState, endDrive, event: run, running,  S, W, me, customers, queue, pos, camera, tick, use, ui, call, hand: () => hand, pr, mode: () => mode, stop: () => { stopped = true; }, render: () => renderer.render(W.scene, camera), info: () => renderer.info.render, newDayWorld, seasonOf, edit, startEdit, endEdit, turn };
+window.__game = { slim: n => { gaze(); const st2 = mode === 'stage' || mode === 'drive'; if (st2) { eye.x = camera.position.x; eye.z = camera.position.z; } W.haze = phone && ['play', 'cashier'].includes(mode); recull(); for (let i = 0; i < (n || 3); i++) cull(0.1, W.scene, camera, st2 || mode === 'edit'); slimGoods(); }, mem: () => renderer.info.memory, feasts: { iftar, market }, tube: TUBE, shoot, pressLift, palMenu, deskUp, mount, dismount, rideAct, walkTo, parcel, jump, gfx: graphics, tr, working, dropBox, visit, extra, staging, games: { playStack, playFish }, setMode, cam, closeStudio, photo, life, drive: driveState, endDrive, event: run, running,  S, W, me, customers, queue, pos, camera, tick, use, ui, call, hand: () => hand, pr, mode: () => mode, stop: () => { stopped = true; }, render: () => renderer.render(W.scene, camera), info: () => renderer.info.render, newDayWorld, seasonOf, edit, startEdit, endEdit, turn };

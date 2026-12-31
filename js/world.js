@@ -6,13 +6,14 @@ import { doorFace } from './villa.js';
 import { spans, lower, upper, leaf, display } from './front.js';
 import { buildGarage } from './garage.js';
 import { buildGate } from './gate.js';
+import { thin, join, sig } from './lod.js';
 import { liftGoods, buildLot, buildLift, buildUp, tillBody, selfBody } from './upgrade.js';
 import { buildBay } from './carts.js';
 import { FEET } from './customers.js';
 import { isTill, FRONT, STYLES, WALLS_C, FLOORS, DECOR, PRODUCTS, FIXTURES, LAYOUT, STAGES, byId, num } from './data.js';
 import { upSlots, upKinds, racks, S, feast, cal } from './state.js';
 import { t } from './i18n.js';
-import { pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
+import { TX, pack, A, part, merge, at, box, cyl, ball, lathe, soft, canvas, texture, fitText } from './assets.js';
 import { T, tint, kilimTexture, buildTextures } from './textures.js';
 import { TEXTS, WALLS } from './faith.js';
 import { buildNav, setStair } from './nav.js';
@@ -165,7 +166,18 @@ function cloth(w, h) {
   return texture(c);
 }
 
-export function buildStore() {
+/** شێوەی زۆر سووکی کاڵا بۆ دوورەوە */
+const farGeo = q => { if (q.far) return q.far; const n = g => (g.index ? g.index.count : g.attributes.position.count) / 3, b = Math.cbrt(q.w * q.d * q.h); let g = q.geo; for (const k of [0.16, 0.24, 0.33, 0.42]) { if (n(g) <= 110) break; g = thin(q.geo, b * k) || g; } return q.far = g; };
+/** مۆبایل: لەشی ڕەفەکان بەپێی ماددە و گۆشەی دووکان دەکرێنە چەند پارچەیەکی گەورە. لە کاتی ڕێکخستندا هەڵدەوەشێنرێتەوە */
+let bats = []; export function unbatch() { for (const b of bats) { b.removeFromParent(); b.geometry.dispose(); } for (const r of W.fix) for (const m of r.g.children) if (m.userData.bt) { m.userData.bt = 0; m.visible = true; } bats = []; }
+export function batchFix() {
+  if (!phone) return; unbatch(); if (W.editing) return; const C = {}, cnt = {};
+  for (const r of W.fix) for (const m of r.g.children) if (m.isMesh && !m.isInstancedMesh && m.visible && m.material.visible !== false && !m.userData.type && !m.children.length && !m.geometry.groups.length) { const u = m.material.uuid; cnt[u] = (cnt[u] || 0) + 1; const k = [u, r.f.fl ? 1 : 0, Math.floor((r.f.x + W.hw) / Math.max(6, W.hw * 2 / 3)), Math.floor(-r.f.z / 8), m.castShadow ? 1 : 0, sig(m.geometry)].join(); (C[k] ??= []).push(m); }
+  const I = new THREE.Matrix4(); for (const k in C) { const L = C[k]; if (L.length < 2 || cnt[L[0].material.uuid] < 3) continue; const fl = k.split(',')[1] === '1', par = fl ? W.F2 : store; if (!par) continue; par.updateWorldMatrix(true, false); L.forEach(m => m.updateWorldMatrix(true, false)); I.copy(par.matrixWorld).invert(); const b = new THREE.Mesh(join(L, I), L[0].material); b.castShadow = L[0].castShadow; b.receiveShadow = L[0].receiveShadow; b.renderOrder = L[0].renderOrder; b.userData.down = !fl; b.visible = fl || !W.downOff; L.forEach(m => { m.userData.bt = 1; m.visible = false; }); par.add(b); bats.push(b); }
+}
+W.hideBats = off => { for (const b of bats) if (b.userData.down) b.visible = !off; };
+export function buildStore() { for (const x of TX.old) x.dispose(); TX.list = []; bats = []; try { build0(); batchFix(); } finally { TX.old = TX.list; TX.list = null; } }
+function build0() {
   upSlots.clear(); upKinds.clear();
   if (store) { W.scene.remove(store); store.traverse(o => { if (o.isMesh && !o.userData.keep && o.parent?.parent !== crowd) o.geometry.dispose(); }); }
   const st = STAGES[S.stage], hw = W.hw = st.w / 2, D = W.D = st.d, H = W.CEIL;
@@ -191,8 +203,8 @@ export function buildStore() {
   top.into(ceiling, false);
   if (S.ev.camera) for (const s of [-1, 1]) { K.q(0.05, 0.2, 0.05, s * (hw - 0.3), H - 0.12, s < 0 ? -0.35 : -D + 0.35, '#3a3f45'); K.p(at(soft(0.13, 0.12, 0.26, 0.03).rotateX(s < 0 ? -0.35 : 0.35).rotateY(-s * 0.5), s * (hw - 0.36), H - 0.27, s < 0 ? -0.45 : -D + 0.45), '#f2f2ee'); K.p(at(ball(0.045, 10, 8), s * (hw - 0.42), H - 0.31, s < 0 ? -0.58 : -D + 0.58), '#15171b'); }
   lamps ??= new THREE.MeshBasicMaterial({ color: '#ffe9b0' }); const LP = [], LM = [];
-  const lamp = (x, y, z) => { LP.push(part(at(cyl(0.012, 0.012, 0.5, 5), x, y + 0.42, z), '#5b3f22'), part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.18, 0], [0.16, 0.01], [0.02, 0.18]], 16), x, y, z), '#b77c33'), part(at(ball(0.03, 8, 6), x, y + 0.2, z), '#d9a24a')); LM.push(part(at(ball(0.085, 12, 9), x, y - 0.01, z), '#ffffff')); };
-  for (let z = -2; z > -D + 0.8; z -= 2.6) for (let x = -hw + 2.2; x < hw - 1; x += 2.8) if (!(SR && x > SR.x0 - 0.3 && z < SR.zh + 0.4)) lamp(x, H - 0.75, z);
+  const lq = phone && tier() < 2, lamp = (x, y, z) => { if (lq) { LP.push(part(at(cyl(0.014, 0.014, 0.5, 3), x, y + 0.42, z), '#5b3f22'), part(at(lathe([[0.03, 0.2], [0.18, 0.01], [0.02, 0.18]], 10), x, y, z), '#b77c33')); LM.push(part(at(ball(0.085, 7, 5), x, y - 0.01, z), '#ffffff')); return; } LP.push(part(at(cyl(0.012, 0.012, 0.5, 5), x, y + 0.42, z), '#5b3f22'), part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.18, 0], [0.16, 0.01], [0.02, 0.18]], 16), x, y, z), '#b77c33'), part(at(ball(0.03, 8, 6), x, y + 0.2, z), '#d9a24a')); LM.push(part(at(ball(0.085, 12, 9), x, y - 0.01, z), '#ffffff')); };
+  for (let z = -2; z > -D + 0.8; z -= lq && D > 14 ? 3.9 : 2.6) for (let x = -hw + 2.2; x < hw - 1; x += lq && hw > 8 ? 3.9 : 2.8) if (!(SR && x > SR.x0 - 0.3 && z < SR.zh + 0.4)) lamp(x, H - 0.75, z);
   ceiling.add(mesh(merge(LP), A.mat, false), new THREE.Mesh(merge(LM), lamps));
 
   facade(add, hw, K); FIT.climate(K, hw, D); counter(add); office(add); props(add, hw, K); rahimShop(add, W, { roomShell, lampAt, board, hit, wall, kit, mesh }); decor(add, hw, D); details(add, W, K, wall); buildBay(add, wall, FEET); plaque(add); storeroom(add, hw); buildLift(add); buildGate(add); buildUp(add); bins(add, hw); W.after?.(add);
@@ -200,10 +212,11 @@ export function buildStore() {
 
   // ڕەفەکان
   if (W.F2) W.upArt.forEach(f => W.F2.add(f)); S.fixtures.forEach(f => { if (!f.fl || W.F2) placeFixture(f); }); liftGoods();
-  goods = {};
+  goods ??= {};
   for (const p of PRODUCTS) {
-    const items = new THREE.InstancedMesh(A.product[p.id].geo, A.mat, 420), tags = new THREE.InstancedMesh(A.tagGeo[p.id], A.tagMat, 60);
-    items.frustumCulled = tags.frustumCulled = false; items.userData.keep = tags.userData.keep = true; items.receiveShadow = items.castShadow = true; goods[p.id] = { items, tags }; store.add(items, tags);
+    const had = goods[p.id]; if (had) { store.add(had.items, had.tags); if (had.far) store.add(had.far); continue; }      // دووبارە بەکاردێنەوە: ئەگینا هەموو جارێک یادگەی کارتی گرافیک پڕ دەبێت
+    const q = A.product[p.id], big = phone && tier() < 2 && (q.geo.index ? q.geo.index.count : q.geo.attributes.position.count) > 1300, items = new THREE.InstancedMesh(big ? (q.low ??= thin(q.geo, Math.max(0.011, Math.cbrt(q.w * q.d * q.h) * 0.085))) : q.geo, A.mat, 420), tags = new THREE.InstancedMesh(A.tagGeo[p.id], A.tagMat, 60);
+    items.frustumCulled = tags.frustumCulled = false; items.userData.keep = tags.userData.keep = true; items.receiveShadow = items.castShadow = true; goods[p.id] = { items, tags }; store.add(items, tags); if (phone) { const f = goods[p.id].far = new THREE.InstancedMesh(farGeo(q), A.mat, 420); f.frustumCulled = false; f.userData.keep = true; f.visible = items.visible = tags.visible = false; f.receiveShadow = true; for (const m of [items, tags, f]) { m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } store.add(f); }
   }
   highlight ??= new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false })); highlight.userData.keep = true; highlight.visible = false; store.add(highlight);
   if (!arrow) { arrow = new THREE.Mesh(merge([part(new THREE.ConeGeometry(0.17, 0.3, 4).rotateX(Math.PI), '#f2b632'), part(at(new THREE.OctahedronGeometry(0.08), 0, 0.27), '#f2b632')]), new THREE.MeshBasicMaterial({ vertexColors: true })); W.scene.add(arrow); arrow.visible = false; }
@@ -317,7 +330,7 @@ let curb2 = null; export const setCurb = f => { curb2 = f; };
 export const curb = (z, x) => (!W.me?.fl && W.ramp?.(x, z) > 0 ? W.ramp(x, z) : W.stair && !W.me?.fl && stairK(x, z) >= 0 ? stairK(x, z) * W.stair.y : Math.abs(x) > 76 || z > 86 || z < -28 ? (x < -76 && z < 76 && !cityArea(x, z) ? curb2?.(z, x) || 0 : cityCurb(x, z)) : z > 5.3 && z < 13.1 ? (Math.abs(x) < 71 ? -0.12 : -0.12 + (Math.abs(x) - 71) * 0.018) : z > 13 && curb2 ? curb2(z, x) : 0);
 export const doorShut = (x, z, r) => W.doors.some(d => d.open < 0.55 && x > d.col.x0 - r && x < d.col.x1 + r && z > d.col.z0 - r && z < d.col.z1 + r);
 export const lampMat = () => lamps;
-export function lampAt(add, x, y, z) { add(new THREE.Mesh(ball(0.09, 12, 9), lamps), x, y, z); add(mesh(merge([part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.02, 0.18]], 14), 0, 0), '#b77c33'), part(at(cyl(0.01, 0.01, 0.45, 5), 0, 0.4), '#5b3f22')]), A.mat, false), x, y, z); }
+export function lampAt(add, x, y, z) { add(new THREE.Mesh(phone ? ball(0.09, 8, 6) : ball(0.09, 12, 9), lamps), x, y, z); add(mesh(merge([part(at(lathe([[0.03, 0.2], [0.17, 0.02], [0.02, 0.18]], 14), 0, 0), '#b77c33'), part(at(cyl(0.01, 0.01, 0.45, 5), 0, 0.4), '#5b3f22')]), A.mat, false), x, y, z); }
 /** مزگەوتی گەڕەک: سادە و بێ ڕازاندنەوە */
 const CROWD = []; let crowd, mine;
 /** ren نوێکراوەتەوە (پڕۆژەی شار)، big گەورەکراوە (کارەکانم)، work کرێکار لەسەرییەتی */
@@ -503,7 +516,7 @@ export function autoSpot(kind, fl = 0) {
   for (let z = -5.2; z >= -D + 2; z -= 0.25) for (let x = -hw + 2.2; x <= hw - 2; x += 0.25) list.push([x, z, 1], [x, z, 3]);
   if (fl) for (let x = hw - 1.25; x > -hw + 5.8; x -= 0.25) list.push([x, -0.25 - F.d / 2, 2]); const s = list.find(([x, z, r]) => fits(kind, x, z, r, null, fl)); return s && { x: s[0], z: s[1], r: s[2] };
 }
-export const editView = on => { W.editing = on; const e = on && W.ef; ceiling.visible = !on; if (W.F2) { W.F2.visible = on ? !!e : !!W.upOn; W.F2.userData.top.visible = !on; } const u = store?.children.find(o => o.userData.up2); if (u) u.visible = !on; };
+export const editView = on => { W.editing = on; if (phone) on ? unbatch() : bats.length || batchFix(); const e = on && W.ef; ceiling.visible = !on; if (W.F2) { W.F2.visible = on ? !!e : !!W.upOn; W.F2.userData.top.visible = !on; } const u = store?.children.find(o => o.userData.up2); if (u) u.visible = !on; };
 export function showGhost(o) { ghost.visible = !!o; if (!o) return; const F = FIXTURES[o.kind], [w, d] = o.r % 2 ? [F.d, F.w] : [F.w, F.d]; ghost.scale.set(w + 0.06, F.h + 0.06, d + 0.06); ghost.position.set(o.x, F.h / 2 + (W.ef ? W.stair?.y || 0 : 0), o.z); ghost.material.color.set(o.ok ? '#3fbf7a' : '#e2483a'); }
 
 // ───────── نوێکردنەوەی بینین ─────────
@@ -512,7 +525,28 @@ const M = new THREE.Matrix4();
 export function slotPos(s, id, i, out) {
   const p = byId[id], [cols, rows] = p.grid, a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows, l = Math.floor(i / per), j = i % per, c = j % cols, r = Math.floor(j / cols); out.set(L.x + (c - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).applyMatrix4(s.matrix); return s.face;
 }
+/** مۆبایل: تەنها ئەو کاڵایانە دەکێشرێن کە لەبەر چاون؛ دوورەکان بە شێوەیەکی زۆر سووک. L: خانەکان، cache: شوێنی کاڵاکانی هەر خانەیەک */
+let GL = [], gdirty = true, gv = [9, 9, 9, 9], gt = 0; const GC = new WeakMap(), GP = new THREE.Vector3();
+function slotGoods(s) {
+  const { id, n } = s.slot, key = id + '|' + n + '|' + (s.air || 0), o = GC.get(s); if (o && o.key === key) return o; const p = byId[id], [cols, rows] = p.grid, a = A.product[id], L = s.L, sx = Math.min(L.sw * 0.93 / cols, a.w * 1.45), sz = Math.min(L.sd * 0.86 / rows, a.d * 1.25), per = cols * rows, c = Math.max(0, n - (s.air || 0)), m = new Float32Array(c * 16);
+  for (let i = 0; i < c; i++) { const l = Math.floor(i / per), j = i % per, q = j % cols, r = Math.floor(j / cols); M.makeTranslation(L.x + (q - (cols - 1) / 2) * sx + (l % 2) * 0.012, L.y + l * a.layer, L.z - a.d / 2 - r * sz).premultiply(s.matrix); M.toArray(m, i * 16); }
+  M.makeTranslation(L.x, L.y - (s.kind === 'counter' ? 0.035 : 0.082), L.z + (s.kind === 'produce' ? 0.038 : 0.066) + (s.kind === 'meat' ? 0.03 : 0)).premultiply(s.matrix); if (s.kind === 'produce') M.multiply(new THREE.Matrix4().makeTranslation(0, 0.095, 0)); if (s.kind === 'counter') M.multiply(new THREE.Matrix4().makeScale(0.75, 0.6, 1)); const tg = M.toArray(new Float32Array(16)); M.makeTranslation(L.x - (cols - 1) / 2 * sx + a.w * 0.24, L.y + a.layer * 0.3, L.z + 0.012).premultiply(s.matrix); const sec = M.toArray(new Float32Array(16)), e = s.matrix.elements; GP.set(L.x, L.y + 0.15, L.z - L.sd / 2).applyMatrix4(s.matrix);
+  const r = { key, m, c, tg, sec, id, x: GP.x, y: GP.y, z: GP.z, nx: e[8], nz: e[10], fl: s.fl, round: ['produce', 'counter', 'bakery', 'paper', 'libr'].includes(s.kind) || !!s.out, st: s.kind !== 'produce' && s.kind !== 'bakery' }; GC.set(s, r); return r;
+}
+const fill = (m, a, n) => { const k = Math.min(n, m.instanceMatrix.count - m.count); if (k <= 0) return; m.instanceMatrix.array.set(k < n ? a.subarray(0, k * 16) : a, m.count * 16); m.count += k; };
+const flush = (m, on) => { m.visible = on && m.count > 0; if (!m.visible) return; const b = m.instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, m.count * 16); b.needsUpdate = true; };
+/** free: کامێرا ئازادە (دیمەن، وێنە، ڕێکخستن): هەمووی دەردەکەوێت */
+export function viewGoods(cam, free, dt) {
+  if (!phone || !GL.length) return; const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l, p = cam.position, steep = Math.abs(e[9]) > 0.6; gt -= dt; if (!gdirty && gt > 0 && fx * gv[0] + fz * gv[1] > 0.992 && Math.hypot(p.x - gv[2], p.z - gv[3]) < 0.4 && free === gv[4]) return; if (!gdirty && gt > 0.32 && free === gv[4]) return;
+  gdirty = false; gt = 0.4; gv = [fx, fz, p.x, p.z, free]; for (const k in goods) { const G = goods[k]; G.items.count = G.far.count = G.tags.count = 0; } const ST = S.up?.gate && W.secTag; if (ST) ST.count = 0; const co = Math.cos(Math.min(1.5, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.3)), near = tier() ? 8 : 5, up = p.y > (W.CEIL || 3.6) ? 1 : 0;
+  if (goodsOn) for (const o of GL) {
+    const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 0.01; if (!free) { if ((o.fl ? 1 : 0) !== up && Math.abs(p.y - (W.CEIL || 3.6)) > 1.5) continue; if (d > 1.6 && !steep && (dx * fx + dz * fz) / d < co) continue; if (!o.round && dx * o.nx + dz * o.nz > 0.35) continue; }
+    const G = goods[o.id]; fill(d < near ? G.items : G.far, o.m, o.c); if (d < (tier() ? 12 : 7.5)) fill(G.tags, o.tg, 1); if (ST && o.st && d < 4.5 && o.c) fill(ST, o.sec, 1);
+  }
+  for (const k in goods) { const G = goods[k]; flush(G.items, true); flush(G.far, true); flush(G.tags, tagsOn); } if (W.secTag) flush(W.secTag, !!ST && tagsOn);
+}
 export function refreshGoods() {
+  if (phone) { GL = []; for (const s of W.slots) if (s.slot.id && !(s.fl && !W.upOn) && !(!s.fl && W.downOff)) GL.push(slotGoods(s)); if (!GL.length) for (const k in goods) goods[k].items.visible = goods[k].far.visible = goods[k].tags.visible = false; gdirty = true; return; }
   const ST = S.up?.gate && W.secTag; if (ST) ST.count = 0;
   for (const k in goods) goods[k].items.count = goods[k].tags.count = 0;
   for (const s of W.upOn && W.me?.fl === 1 ? [...W.slots].sort((a, b) => b.fl - a.fl) : W.slots) {
@@ -560,5 +594,5 @@ export function setShadows(q) { hemi.userData.lite = !lite() ? 1 : q ? 2.75 : 1.
 
 /** لە کێڵگە دوورەکەوە ناوەوەی دووکان و ماڵەکان نابینرێن، بۆیە ناکێشرێن */
 /** کاڵای سەر ڕەفەکان لە دوورەوە نابینرێن، بۆیە ناکێشرێن */
-let goodsOn = true, tagsOn = true; export const seeGoods = (on, tags = on) => { if (on === goodsOn && tags === tagsOn) return; goodsOn = on; tagsOn = tags; if (W.secTag) W.secTag.visible = tags && W.secTag.count > 0; for (const k in goods) { goods[k].items.visible = on && goods[k].items.count > 0; goods[k].tags.visible = tags && goods[k].tags.count > 0; } };
+let goodsOn = true, tagsOn = true; export const seeGoods = (on, tags = on) => { if (on === goodsOn && tags === tagsOn) return; goodsOn = on; tagsOn = tags; if (phone) { gdirty = true; return; } if (W.secTag) W.secTag.visible = tags && W.secTag.count > 0; for (const k in goods) { goods[k].items.visible = on && goods[k].items.count > 0; goods[k].tags.visible = tags && goods[k].tags.count > 0; } };
 export const seeStore = on => { if (store && store.visible !== on) store.visible = on; };

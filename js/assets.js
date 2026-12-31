@@ -18,8 +18,10 @@ export function canvas(w, h) {
   g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
   return [c, g];
 }
+/** ئەو وێنانەی لە کاتی دروستکردنی دووکاندا دروست دەبن: لە دروستکردنی داهاتوودا یادگەکەیان ئازاد دەکرێت */
+export const TX = { list: null, old: [] };
 export function texture(c) {
-  const t = new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(c); TX.list?.push(t);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }

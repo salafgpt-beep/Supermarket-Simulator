@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { S } from './state.js';
 import { rand, pick } from './data.js';
 import { A, part, merge, at, box, cyl, ball, lathe, soft } from './assets.js';
-import { phone, U, tier } from './look.js';
+import { phone, U, tier, Q } from './look.js';
 
 const SKIN = ['#d8a07a', '#bd8a64', '#e6b896'], PI = Math.PI;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -20,10 +20,19 @@ function piece(name, far) {
   const k = name + far; if (meta.cache[k]) return meta.cache[k]; const e = meta.parts[name]?.[far]; if (!e) return null; const [o0, n, m] = e; let o = bin.o + o0; const P = new Int16Array(bin.b.slice(o, o += n * 6)), N = new Int8Array(bin.b, o, n * 3); o += n * 3; const O = new Uint8Array(bin.b, o, n); o += n; const B = new Uint8Array(bin.b, o, n * 4); o += n * 4; const W = new Uint8Array(bin.b, o, n * 4); o += n * 4; if (o % 2) o++; const I = new Uint16Array(bin.b.slice(o, o + m * 6));
   return meta.cache[k] = { n, P: Float32Array.from(P, v => v / 15000), N, O, B, W, I };
 }
+/** پارچەی زۆر سووک بۆ دوورەوە: خاڵە نزیکەکان دەکرێنە یەک */
+function coarse(name, cell) {
+  const k = name + 'c' + cell; if (meta.cache[k]) return meta.cache[k]; const q = piece(name, 1); if (!q) return null; const M = new Map(), id = new Uint16Array(q.n), P = [], N = [], cnt = [], O = [], B = [], W = [];
+  for (let i = 0; i < q.n; i++) { const key = Math.round(q.P[i * 3] / cell) * 73856093 ^ Math.round(q.P[i * 3 + 1] / cell) * 19349663 ^ Math.round(q.P[i * 3 + 2] / cell) * 83492791; let j = M.get(key); if (j === undefined) { j = cnt.length; M.set(key, j); cnt.push(0); P.push(0, 0, 0); N.push(0, 0, 0); O.push(0); for (let e = 0; e < 4; e++) { B.push(q.B[i * 4 + e]); W.push(q.W[i * 4 + e]); } } id[i] = j; cnt[j]++; O[j] += q.O[i]; for (let e = 0; e < 3; e++) { P[j * 3 + e] += q.P[i * 3 + e]; N[j * 3 + e] += q.N[i * 3 + e]; } }
+  const I = []; for (let i = 0; i < q.I.length; i += 3) { const a = id[q.I[i]], b = id[q.I[i + 1]], c = id[q.I[i + 2]]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
+  for (let j = 0; j < cnt.length; j++) { for (let e = 0; e < 3; e++) P[j * 3 + e] /= cnt[j]; O[j] /= cnt[j]; const l = Math.hypot(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]) || 1; for (let e = 0; e < 3; e++) N[j * 3 + e] = N[j * 3 + e] / l * 126; }
+  return meta.cache[k] = { n: cnt.length, P: Float32Array.from(P), N: Int8Array.from(N), O: Uint8Array.from(O), B: Uint8Array.from(B), W: Uint8Array.from(W), I };
+}
+const part2 = (name, far) => (far < 2 ? piece(name, far) : coarse(name, far === 2 ? 0.026 : 0.045));
 // جۆری ڕوو بۆ سێبەرکار: ١٠ قوماش، ١١ شاڵ و شەپک، ١٢ پشتێن، ١٤ جامانە، ١٥ کڵاو، ٢٠ پێست، ٢١ موو، ٣٠ چەرم
 /** list: [بەش، ڕەنگ، جۆر، {col(i, piece) ڕەنگی جیاواز، cut بەرزیی بڕین}] */
 function sew(list, far, seed) {
-  const L = list.map(([p, c, k, x = {}]) => [piece(p, far), new THREE.Color(c), k, x]).filter(q => q[0]), n = L.reduce((a, q) => a + q[0].n, 0), P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), T = new Float32Array(n * 2), B = new Uint8Array(n * 4), W = new Uint8Array(n * 4), I = []; let o = 0; const c2 = new THREE.Color();
+  const L = list.map(([p, c, k, x = {}]) => [part2(p, far), new THREE.Color(c), k, x]).filter(q => q[0]), n = L.reduce((a, q) => a + q[0].n, 0), P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), T = new Float32Array(n * 2), B = new Uint8Array(n * 4), W = new Uint8Array(n * 4), I = []; let o = 0; const c2 = new THREE.Color();
   for (const [q, c, k, x] of L) {
     P.set(x.fix ? x.fix(q.P) : q.P, o * 3); B.set(q.B, o * 4); W.set(q.W, o * 4);
     for (let i = 0; i < q.n; i++) { N[(o + i) * 4] = q.N[i * 3]; N[(o + i) * 4 + 1] = q.N[i * 3 + 1]; N[(o + i) * 4 + 2] = q.N[i * 3 + 2]; c2.copy(x.col?.(i, q) || c); const a = 0.22 + 0.78 * q.O[i] / 255, w = k === 20 ? 0.45 : 0.85; C[(o + i) * 3] = c2.r * a ** w; C[(o + i) * 3 + 1] = c2.g * a; C[(o + i) * 3 + 2] = c2.b * a ** 1.05; T[(o + i) * 2] = k; T[(o + i) * 2 + 1] = seed; }
@@ -31,10 +40,14 @@ function sew(list, far, seed) {
   }
   const g = new THREE.BufferGeometry(), set = (n0, a, s, z) => g.setAttribute(n0, new THREE.BufferAttribute(a, s, z)); set('position', P, 3); set('normal', N, 4, true); set('color', C, 3); set('uv', T, 2); set('skinIndex', B, 4); set('skinWeight', W, 4, true); g.setIndex(I); g.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 1.25); g.boundingBox = new THREE.Box3(V(-0.9, 0, -0.9), V(0.9, 2, 0.9)); return g;
 }
+/** جەماوەری مزگەوت لەسەر مۆبایل */
+export const bareSlim = l => (l.socks.mid ??= sew(l.socks.a, 2, l.s));
 let seeds = 0;
 const both = list => { const s = (seeds = (seeds * 16807 + 11) % 9973) / 9973; return { near: sew(list, 0, s), far: sew(list, 1, s), list, s }; };
+/** ٢ ناوەند و ٣ زۆر سووک: تەنها لەسەر مۆبایل، و تەنها کە پێویست بوو دروست دەکرێن */
+export const slim = (l, i) => ((l.sl ??= [])[i] ??= sew(l.list, i, l.s));
 /** بێ پێڵاو: بۆ مزگەوت و ناو ماڵ */
-export function barefoot(o) { const l = o.L, q = l.socks ??= (() => { const a = l.list.map(e => (e[0] === 'shoes' || e[0] === 'soles' ? [e[0], '#efe6d2', 10] : e)); return { near: sew(a, 0, l.s), far: sew(a, 1, l.s) }; })(); o.near.geometry = q.near; o.away.geometry = q.far; return o; }
+export function barefoot(o) { const l = o.L, q = l.socks ??= (() => { const a = l.list.map(e => (e[0] === 'shoes' || e[0] === 'soles' ? [e[0], '#efe6d2', 10] : e)); return { near: sew(a, 0, l.s), far: sew(a, 1, l.s), a }; })(); o.near.geometry = q.near; o.away.geometry = q.far; o.bare = 1; return o; }
 /** قەبارە و درێژیی قژ: [پڕی، درێژیی خوارەوە، نووسان بە سەرەوە]؛ ناوەندی سەر (٠، ١.٥٢، ٠) */
 const trim = ([k, long, flat]) => P => {
   const Q = new Float32Array(P); for (let i = 0; i < Q.length; i += 3) {
@@ -138,7 +151,7 @@ export function person(kind) {
   bagGeo ??= merge([part(at(soft(0.27, 0.3, 0.13, 0.03), 0, -0.24), '#f4ead8'), part(at(box(0.274, 0.05, 0.132), 0, -0.22), '#a3202e'), part(at(new THREE.TorusGeometry(0.075, 0.008, 5, 12, PI).scale(1, 1.2, 1), 0, -0.092), '#8a5a30')]);
   o.basket = new THREE.Mesh(basketGeo, A.mat); o.bag = new THREE.Mesh(bagGeo, A.mat); o.basket.visible = o.bag.visible = false; o.basket.castShadow = o.bag.castShadow = true; o.basket.userData.keep = o.bag.userData.keep = true; o.handR.add(o.basket, o.bag); o.grown = !/^(kids|son|cashier|cashier2|stocker|cleaner)/.test(kind); o.umbrella = o.grown && (kind === 'me' || Math.random() < 0.8);
   if (['elders', 'karim'].includes(kind)) { caneGeo ??= merge([part(at(cyl(0.011, 0.013, 0.84, 8), 0, -0.42), '#5b3a20'), part(at(new THREE.TorusGeometry(0.036, 0.013, 6, 10, PI).rotateY(PI / 2), 0, 0, 0.036), '#5b3a20'), part(at(cyl(0.015, 0.015, 0.03, 8), 0, -0.83), '#2a2a2e')]); o.caneM = new THREE.Mesh(caneGeo, A.mat); o.caneM.castShadow = true; o.caneM.userData.keep = true; o.handL.add(o.caneM); o.cane = 1; }
-  const k = kind === 'son0' ? 0.74 : kind === 'son1' ? 0.62 : child ? rand(0.62, 0.72) : look.robe ? rand(0.95, 1) : rand(0.97, 1.05); g.scale.setScalar(k); o.k = k; o.gait = 1 / k; animate(o, 0.5, 0, 0, 0, false, 1); return o;
+  const k = kind === 'son0' ? 0.74 : kind === 'son1' ? 0.62 : child ? rand(0.62, 0.72) : look.robe ? rand(0.95, 1) : rand(0.97, 1.05); g.scale.setScalar(k); o.k = k; o.gait = 1 / k; o.hot = 1; animate(o, 0.5, 0, 0, 0, false, 1); o.hot = 0; const up = b.hips.updateMatrixWorld; b.hips.updateMatrixWorld = function (f) { if (!o.cold) up.call(this, f); }; return o;
 }
 /** ناوچە سەرگیراوەکان: لێرەدا کەس چەتر ناگرێت */
 export const W2 = [];
@@ -161,7 +174,7 @@ function solve(s, p, pole, qOut) {
   v4.set(0, -EL, 0).applyQuaternion(qOut); if (v4.dot(pole) - v4.dot(v1) * v1.dot(pole) < 0) { v3.negate(); m1.makeBasis(v1, v3, v4.crossVectors(v1, v3)); m1.multiply(m2); qOut.setFromRotationMatrix(m1); } return be;
 }
 /** لە دوورەوە شێوەی سووک بەکاردێت */
-export const eye = { x: 0, z: 0 };
+export const eye = { x: 0, z: 0, fx: 0, fz: 0, cos: -2, on: 0, skip: 0 };
 /** کەس بەناو یاریزاندا تێناپەڕێت: کەمێک لادەدات */
 export const dodge = { on: false, x: 0, z: 0, me: null };
 /** هەردوو دەست لەسەر دوو خاڵی دەرەوەی لەش: دەسکی پاسکیل و ماتۆڕ. at: [x, y, z] لە بۆشایی parent */
@@ -169,12 +182,17 @@ export function grips(o, parent, at) {
   const B = o.bones; if (!parent) return; parent.updateWorldMatrix(true, false); o.g.updateWorldMatrix(true, false); B.hips.updateWorldMatrix(false, false); B.chest.updateWorldMatrix(false, false);
   for (const n of ['L', 'R']) { const s = n === 'L' ? -1 : 1, p = n === 'L' ? tL : tR, k = n === 'L' ? pL : pR, q = n === 'L' ? qL : qR; p.set(at[0] * s, at[1], at[2]); parent.localToWorld(p); B.chest.worldToLocal(p); k.set(0.75 * s, -0.7, -0.3); const be = solve(n, p, k, q); B['arm' + n].quaternion.copy(q); o['e' + n] = be; B['fore' + n].rotation.x = -be; }
 }
-function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > (phone ? 2.6 : 5)) || (phone && d > 6) ? 1 : 0; if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
+function lod(o, x, z) { const d = Math.hypot(x - eye.x, z - eye.z), f = d > (o.far ? 8.5 : 9.5) || (tier() === 0 && d > (phone ? 1.7 : 5)) || (phone && d > 6) ? 1 : 0;
+  if (phone) { const k = [1, 0.8, 0.62][Q.eco]; o.cold = eye.on && !o.hot && d > 2.5 && ((x - eye.x) * eye.fx + (z - eye.z) * eye.fz) / d < eye.cos ? 1 : 0; o.dist = d; if (!o.bare && !o.cold) { const g = o.away, n = d > (tier() ? 13 : 8.5) * k ? 3 : tier() ? 1 : d > 4.4 * k ? 2 : 1, w = n === 1 ? o.L.far : slim(o.L, n); if (g.geometry !== w && !(o.L.far !== g.geometry && !o.L.sl?.includes(g.geometry))) g.geometry = w; } }
+  if (f === o.far) return; o.far = f; o.near.visible = !f; o.away.visible = !!f; }
 const tL = V(), tR = V(), pL = V(), pR = V(), qL = new THREE.Quaternion(), qR = new THREE.Quaternion();
 /** جووڵەی ڕۆیشتن و وەستان.
  *  reach ٠-١ دەست بردن، h بەرزیی شتەکە، hold کارتۆنی بە دەستەوەیە، write دەنووسێت */
 export function animate(o, dt, x, z, rot, moving, speed, { reach = 0, hold = false, h = 1.2, write = false, push = false } = {}) {
-  lod(o, x, z); const B = o.bones, k = Math.min(1, dt * 8), T = o.idle += dt; if (o.prayed) unpray(o); o.amp += ((moving ? clamp(0.5 + speed * 0.36, 0, 1.25) : 0) - o.amp) * k; if (moving) o.walk += dt * speed * 3.7 * o.gait; const f = o.walk, a = o.amp * (o.old ? 0.8 : 1), s = Math.sin(f), c = Math.cos(f), idle = 1 - Math.min(1, a); o.sw = s * a;
+  lod(o, x, z);
+  // دوور، لە پشتەوە، یان جووڵەی دووەمی هەمان وێنە: تەنها شوێنەکە نوێ دەبێتەوە
+  if (phone && !o.hot) { if (o.cold || eye.skip || (o.dist > 7 && !o.prayed && (o.odd = ((o.odd || 0) + 1) % (o.dist > 14 || Q.eco > 1 ? 3 : 2)))) { o.lag = (o.lag || 0) + dt; o.g.position.set(x + (o.dx || 0), 0, z + (o.dz || 0)); o.g.rotation.set(0, rot, 0); return; } if (o.lag) { dt = Math.min(0.3, dt + o.lag); o.lag = 0; } }
+  const B = o.bones, k = Math.min(1, dt * 8), T = o.idle += dt; if (o.prayed) unpray(o); o.amp += ((moving ? clamp(0.5 + speed * 0.36, 0, 1.25) : 0) - o.amp) * k; if (moving) o.walk += dt * speed * 3.7 * o.gait; const f = o.walk, a = o.amp * (o.old ? 0.8 : 1), s = Math.sin(f), c = Math.cos(f), idle = 1 - Math.min(1, a); o.sw = s * a;
   // قاچەکان: هەنگاو، ئەژنۆ، پاژنە و پەنجە
   const sk = o.robe ? 0.62 : 1; let low = 9;
   for (const [n, sn, cs] of [['L', s, c], ['R', -s, -c]]) { const sw = Math.max(0, cs), hip = -(0.43 * sn + 0.16 * sw + 0.03) * a * sk, kn = (0.1 + 0.86 * sw ** 1.3 + 0.1 * Math.max(0, -cs) * Math.max(0, sn)) * a * sk + 0.02 * idle; B['leg' + n].rotation.set(hip, 0, 0); B['shin' + n].rotation.x = kn; const st = sm(0.25, -0.35, cs); B['foot' + n].rotation.x = -(hip + kn) * st + (-0.28 * Math.max(0, sn) * (1 - st) + 0.42 * Math.max(0, -sn) * sm(-0.5, 0.3, cs)) * a; low = Math.min(low, -(TH * Math.cos(hip) + SHN * Math.cos(hip + kn)) + (TH + SHN) + (B['foot' + n].rotation.x + hip + kn > 0.02 ? -0.06 * Math.sin(Math.min(1, B['foot' + n].rotation.x + hip + kn)) : 0)); }

@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 import { rand, pick } from './data.js';
 import { A, part, merge, at, box, canvas, texture, fitText } from './assets.js';
 import { W, mesh } from './world.js';
-import { person, barefoot, pray, animate } from './people.js';
+import { bareSlim, person, barefoot, pray, animate } from './people.js';
 import { customers, leave, returnItems, queue } from './customers.js';
 import { resetCheckout, pos } from './checkout.js';
 import { NB } from './rahim.js';
@@ -62,7 +62,7 @@ function walkers(dt) {
 // چەند کەسێکی نموونە دەجووڵێن؛ شێوەکەیان لە هەموو سەفەکاندا دووبارە دەکرێتەوە
 const VAR = ['men', 'men', 'men', 'elders', 'men', 'men']; let cg = null, vs = null, seats = [], ckey = '', bt = 0, ph = '', still = 0, shown = 0;
 function skin(v) {
-  const o = v.o, src = o.away.geometry, P = src.attributes.position.array, N = src.attributes.normal.array, I = src.attributes.skinIndex.array, G = src.attributes.skinWeight.array, B = o.bones.skeleton, out = v.geo.attributes.position.array, on = v.geo.attributes.normal.array, n = src.attributes.position.count, w4 = 1 / 65535, gs = G instanceof Uint16Array ? w4 : G instanceof Uint8Array ? 1 / 255 : 1, ns = N instanceof Int8Array ? 1 / 127 : N instanceof Int16Array ? 1 / 32767 : 1, st4 = src.attributes.normal.itemSize;
+  const o = v.o, src = v.src, P = src.attributes.position.array, N = src.attributes.normal.array, I = src.attributes.skinIndex.array, G = src.attributes.skinWeight.array, B = o.bones.skeleton, out = v.geo.attributes.position.array, on = v.geo.attributes.normal.array, n = src.attributes.position.count, w4 = 1 / 65535, gs = G instanceof Uint16Array ? w4 : G instanceof Uint8Array ? 1 / 255 : 1, ns = N instanceof Int8Array ? 1 / 127 : N instanceof Int16Array ? 1 / 32767 : 1, st4 = src.attributes.normal.itemSize;
   o.g.updateMatrixWorld(true); B.update(); const M = B.boneMatrices;
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * st4] * ns, b = N[i * st4 + 1] * ns, c = N[i * st4 + 2] * ns; let X = 0, Y = 0, Z = 0, U = 0, V = 0, Q = 0;
@@ -79,7 +79,7 @@ function layout() {
 }
 const MX = new THREE.Matrix4(), QT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), PI), PO = new THREE.Vector3(), SC = new THREE.Vector3();
 function build() {
-  if (!vs) { cg = new THREE.Group(); cg.userData.keep = true; W.scene.add(cg); vs = VAR.map(k => { const o = barefoot(person(k)), src = o.away.geometry, geo = new THREE.BufferGeometry(), n = src.attributes.position.count; geo.setIndex(src.index); for (const a of ['color', 'uv']) if (src.attributes[a]) geo.setAttribute(a, src.attributes[a]); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const im = new THREE.InstancedMesh(geo, A.folk, 40); im.userData.keep = true; im.frustumCulled = false; im.castShadow = !phone && tier() > 0; im.receiveShadow = true; im.count = 0; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); cg.add(im); return { o, geo, im }; }); }
+  if (!vs) { cg = new THREE.Group(); cg.userData.keep = true; W.scene.add(cg); vs = VAR.map(k => { const o = barefoot(person(k)), src = phone ? bareSlim(o.L) : o.away.geometry, geo = new THREE.BufferGeometry(), n = src.attributes.position.count; geo.setIndex(src.index); for (const a of ['color', 'uv']) if (src.attributes[a]) geo.setAttribute(a, src.attributes[a]); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const im = new THREE.InstancedMesh(geo, A.folk, 40); im.userData.keep = true; im.frustumCulled = false; im.castShadow = !phone && tier() > 0; im.receiveShadow = true; im.count = 0; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); cg.add(im); return { o, geo, im, src }; }); }
   seats = layout(); seats.forEach((s, i) => { s.v = (i * 7 + Math.floor(i / 6)) % VAR.length; s.k = rand(0.95, 1.05); }); shown = 0; mats();
 }
 /** بەڕە لە حەوشە بۆ ئەوانەی جێگەیان لە ناوەوە نەبووەتەوە */
