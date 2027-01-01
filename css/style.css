@@ -394,3 +394,6 @@ svg{width:1.5em;height:1.5em;flex:none;display:block}svg use{pointer-events:none
 .desk .soon{margin:14px 22px 0;color:#fff;text-shadow:0 1px 3px #0008;font-size:14.5px}.desk .soon button{background:#ffffff2b;color:#fff;border:0;border-radius:4px;padding:6px 12px;font:inherit;min-height:36px}
 @media (prefers-reduced-motion:reduce){#lead,#b-pc.ping{animation:none!important}}
 #game:has(#goal.lesson) #facts{display:none}
+
+#prayer.wait{background:none;place-content:start center;padding-top:calc(74px + var(--t))}#prayer.wait p{background:#143a3ce8;border-bottom:3px solid var(--gold);border-radius:4px;padding:7px 20px 8px;font-size:18px;line-height:1.4}#prayer.wait small{display:block;font-size:14px;color:#fbe7b4}#game:has(#pc:not([hidden])) #prayer.wait,#game:has(#modal:not([hidden])) #prayer.wait{display:none}
+#game:has(#prayer.wait:not([hidden])) :is(#goal,#facts){display:none}

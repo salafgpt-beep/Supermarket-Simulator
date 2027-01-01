@@ -1,6 +1,6 @@
 // Service Worker: یارییەکە بەتەواوی بە ئۆفلاین کاردەکات.
 // هەر کاتێک فایلێکت گۆڕی، ژمارەی VERSION زیاد بکە تا وەشانە نوێیەکە بگاتە یاریزانەکان.
-const VERSION = 'market-v81';
+const VERSION = 'market-v82';
 const VOICE_SET = '10';      // ئەگەر دەنگی ڕستەیەکی کۆنت گۆڕی، ئەمە زیاد بکە تا دەنگە کۆنەکە لە مۆبایلی یاریزانەکان نەمێنێتەوە
 const FILES = [
   'manifest.json', 'css/style.css', 'js/assets.js',
@@ -34,6 +34,7 @@ self.addEventListener('activate', e => {
 });
 
 async function freshVoices() {
+  const c0 = await caches.open('audio-v1'); for (const r of await c0.keys()) if (/\/audio\/(tracks|khutba)\//.test(r.url)) await c0.delete(r);
   const c = await caches.open('audio-v1'), mark = new URL('audio/voice-set', self.location).href, old = await c.match(mark); if (old && await old.text() === VOICE_SET) return;
   await Promise.all((await c.keys()).filter(r => r.url.includes('/audio/voice/')).map(r => c.delete(r))); await c.put(mark, new Response(VOICE_SET));
 }

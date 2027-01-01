@@ -153,8 +153,8 @@ export const EID_TAKBIRS = [46.3, 29];
 export const KHUTBA_SERIES = 'لە پێناو ئیصڵاحی دڵەکان';
 export const KHUTBA_COUNT = 46;
 /** چەند وتار لەگەڵ یارییەکەن: audio/khutba/01.mp3 … کاتێک وتاری نوێت زیاد کرد، ئەم ژمارەیە زیاد بکە */
-export const KHUTBA_FILES = 46;
+export const KHUTBA_FILES = 0;
 /** true: هەموو TRACKS لە audio/tracks/ لەگەڵ یارییەکەن. 'short': هەمووی جگە لە وتاری جەژنەکان */
-export const TRACK_FILES = true;
+export const TRACK_FILES = false;
 /** جۆری فایلی دەنگەکان لە فۆڵدەری audio: 'mp3' یان 'ogg' */
 export const AUDIO_EXT = 'ogg';
